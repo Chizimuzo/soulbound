@@ -65,6 +65,7 @@ function startLevel2(oldCollectables, oldScore)
 		speed:0, // sideways speed of the player, ice keeps you sliding.
 		sinkY:0, // the water line, when falling through the thin ice.
 		isHurt:false,
+		cold:0, // counts up while the player is freezing in the lake.
 		isInside:false, // in the cabin
 		outside_x:0,
 		roomSpeed:0,
@@ -319,11 +320,7 @@ function updateLevel2()
 	for(var i=0; i<snow.penguins.length; i++)
 	{
 		var p = snow.penguins[i];
-		p.x += p.inc;
-		if((p.x > p.to && p.inc > 0) || (p.x < p.from && p.inc < 0))
-		{
-			p.inc *= -1;
-		}
+		movePenguin(p);
 		if(abs(x - p.x) < 32 && abs(gameChar_depth - p.depth) < 15 && feet < 24)
 		{
 			snow.isHurt = true;
@@ -344,6 +341,11 @@ function updateLevel2()
 	}
 	snow.keyTime = max(0, snow.keyTime - 1);
 	
+	if(isPlummeting && !isFlying && x > LAKE_LEFT && x < LAKE_RIGHT) // through the thin ice
+	{
+		startFreezing();
+	}
+	
 	if(snow.isHurt)
 	{
 		snow.isHurt = false;
@@ -360,6 +362,180 @@ function updateLevel2()
 			}
 		}
 	}
+}
+
+// ------------------------------
+// Freezing in the lake
+// ------------------------------
+function startFreezing()
+{
+	if(snow.cold == 0)
+	{
+		snow.cold = 1;
+		snow.sinkY = floorPos_y + gameChar_depth + 4;
+		gameChar_y = snow.sinkY;
+		isPlummeting = false;
+		fallSound.play();
+	}
+}
+
+function movePenguin(p)
+{
+	p.x += p.inc;
+	if((p.x > p.to && p.inc > 0) || (p.x < p.from && p.inc < 0))
+	{
+		p.inc *= -1;
+	}
+}
+
+function updateFreezing() // only the penguins keep moving while this plays, then a life is lost.
+{
+	snow.cold += 1;
+	for(var i=0; i<snow.penguins.length; i++)
+	{
+		movePenguin(snow.penguins[i]);
+	}
+	var t = snow.cold;
+	// drops into the water up to the chest, then bobs up and down
+	gameChar_y = snow.sinkY + 30*min(1, t/10) + (t > 10 ? 2*sin(t*0.12) : 0);
+	
+	if(t > 110)
+	{
+		lives -= 1;
+		if(lives > 0)
+		{
+			startGame();
+		}
+		else
+		{
+			gameState = 'gameover';
+		}
+	}
+}
+
+function drawFreezingPlayer()
+{
+	var t = min(snow.cold, 110);
+	var blue = constrain((t - 12)/40, 0, 1);  // the skin turns blue
+	var ice = constrain((t - 48)/26, 0, 1);   // the ice block grows
+	var shake = ice < 1 ? 2.2*sin(t*2.1)*min(1, t/14) : 0; // shivering
+	var x = gameChar_x;
+	var y = gameChar_y;
+	function chilled(red, green, blue2)
+	{
+		return color(red + (120-red)*blue*0.8, green + (180-green)*blue*0.8, blue2 + (240-blue2)*blue*0.8);
+	}
+	
+	push();
+	noStroke(); // ripples in the hole
+	fill(190,226,248, 90);
+	var ripple = (t % 36)/36;
+	ellipse(x, snow.sinkY, 50 + ripple*22, 12 + ripple*5);
+	
+	drawingContext.save(); // only the part above the water is drawn.
+	drawingContext.beginPath();
+	drawingContext.rect(0, 0, width, snow.sinkY);
+	drawingContext.clip();
+	
+	push();
+	translate(x + shake, y);
+	stroke(40,50,80);
+	fill(chilled(255,127,80));//body
+	rect(-10, -48, 20, 32, 2);
+	fill(chilled(255,222,173));//arms, hugging the body
+	push();
+	translate(-12, -45);
+	rotate(-0.75);
+	rect(-3, 0, 7, 20, 3);
+	pop();
+	push();
+	translate(12, -45);
+	rotate(0.75);
+	rect(-3, 0, 7, 20, 3);
+	pop();
+	fill(chilled(255,222,173));//head
+	ellipse(0, -60, 25, 25);
+	noStroke();
+	fill(255);//eyes
+	ellipse(-5, -62, 8, 9);
+	ellipse(5, -62, 8, 9);
+	fill(0);
+	ellipse(-5, -62, 3, 3);
+	ellipse(5, -62, 3, 3);
+	fill(255);//chattering teeth
+	stroke(40,50,80);
+	rect(-5, -55 + (ice < 1 ? sin(t*2.4) : 0), 10, 5, 1);
+	line(-2, -55, -2, -50);
+	line(2, -55, 2, -50);
+	if(blue > 0.4) // frost on the head
+	{
+		noStroke();
+		fill(255,255,255, 255*(blue - 0.4)/0.6);
+		arc(0, -64, 25, 20, PI, TWO_PI);
+		triangle(-11, -65, -5, -65, -8, -58);
+		triangle(4, -65, 10, -65, 8, -59);
+	}
+	pop();
+	
+	if(ice > 0) // the block grows up out of the water
+	{
+		var top = snow.sinkY - 62*ice;
+		noStroke();
+		fill(160,218,250, 150);
+		quad(x - 27, snow.sinkY, x + 27, snow.sinkY, x + 23, top, x - 21, top - 4);
+		fill(214,242,255, 170);
+		quad(x - 21, top - 4, x + 23, top, x + 15, top - 9, x - 12, top - 11);
+		fill(255,255,255, 150);
+		quad(x - 20, top + 4, x - 13, top + 4, x - 17, snow.sinkY, x - 23, snow.sinkY);
+		stroke(255,255,255, 220*ice);
+		line(x + 8, top + 8, x + 15, top + 20);
+		line(x + 15, top + 20, x + 10, top + 30);
+		noStroke();
+		if(t > 74) // it shines once
+		{
+			var shine = (t - 74)/16;
+			if(shine < 1)
+			{
+				fill(255,255,255, 230*sin(PI*shine));
+				quad(x + 12, top - 8, x + 15, top + 4, x + 12, top + 16, x + 9, top + 4);
+				quad(x, top + 4, x + 12, top + 1, x + 24, top + 4, x + 12, top + 7);
+			}
+		}
+	}
+	drawingContext.restore();
+	
+	noStroke();
+	if(t < 32) // the splash
+	{
+		var k = t/32;
+		fill(200,232,252, 255*(1 - k*k));
+		for(var i=-4; i<=4; i++)
+		{
+			ellipse(x + i*(7 + k*12), snow.sinkY - (70 - abs(i)*10)*4*k*(1-k), 8 - k*2, 10 - k*3);
+		}
+	}
+	for(var i=0; i<3 && ice < 1; i++) // cold breath
+	{
+		var b = t - 16 - i*13;
+		if(b > 0 && b < 30)
+		{
+			fill(235,246,255, 150 - b*5);
+			ellipse(x + 14 + b*0.9, y - 56 - b*0.5, 8 + b*0.6, 6 + b*0.4);
+		}
+	}
+	
+	// frost creeps in from the edges of the screen
+	if(ice > 0)
+	{
+		var g = drawingContext.createRadialGradient(width/2, height/2, 300, width/2, height/2, 620);
+		g.addColorStop(0, 'rgba(226,243,255,0)');
+		g.addColorStop(1, 'rgba(226,243,255,' + 0.75*ice + ')');
+		drawingContext.save();
+		drawingContext.fillStyle = g;
+		drawingContext.fillRect(0, 0, width, height);
+		drawingContext.restore();
+	}
+	pop();
 }
 
 function updateThinIce(x, feet) // cracks while the player is on it, breaks after a short time.
@@ -757,7 +933,7 @@ function drawIceRobot(b) // the flying robot from level 1, frozen.
 // ------------------------------
 function swingSword() // the S key
 {
-	if(level == 2 && hasSword && snow.swing == 0 && gameState == 'playing' && !isPlummeting)
+	if(level == 2 && hasSword && snow.swing == 0 && gameState == 'playing' && !isPlummeting && snow.cold == 0)
 	{
 		snow.swing = 18;
 		jumpSound.play();

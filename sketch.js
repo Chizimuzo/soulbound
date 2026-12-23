@@ -334,6 +334,13 @@ function draw()
 		return;
 	}
 	
+	if(level == 2 && snow.cold > 0) // the player is freezing, nothing else moves.
+	{
+		updateFreezing();
+		checkPlayerDie(); // draws the lives.
+		gameChar_world_x = gameChar_x - scrollPos;
+		return;
+	}
 	if(level == 3 && fire.burn > 0) // the player is burning, nothing else moves.
 	{
 		updateBurning();
@@ -503,7 +510,7 @@ function keyPressed() //"key"=keyboard.
        goToLevel(keyCode - 48);
        return;
     }
-    if(keyCode == 70 && gameState == 'playing' && !isPlummeting && !(level == 3 && fire.burn > 0)) // F key turns flying on and off.
+    if(keyCode == 70 && gameState == 'playing' && !isPlummeting && !(level == 3 && fire.burn > 0) && !(level == 2 && snow.cold > 0)) // F key turns flying on and off.
     {
        isFlying = !isFlying;
        isGrounded = false;
@@ -1707,6 +1714,11 @@ function drawPlayer() // the game character, with its shadow or half in the pond
 	}
 	wasInPond = inPond;
 	
+	if(level == 2 && snow.cold > 0)
+	{
+		drawFreezingPlayer();
+		return;
+	}
 	if(level == 3 && fire.burn > 0)
 	{
 		drawBurningPlayer();
