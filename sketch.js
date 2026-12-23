@@ -118,6 +118,7 @@ function setup()
 	treasure = createTreasure();
 	resetFireProgress();
 	resetSeaProgress();
+	resetCastleProgress();
 	startGame();
 }
 
@@ -131,6 +132,11 @@ function draw()
 	if(level == 4) // swimming works differently, so all of it is in level4.js
 	{
 		playUnderwater();
+		return;
+	}
+	if(level == 5) // and the castle is in level5.js
+	{
+		playCastle();
 		return;
 	}
 	var enemiesDrawn = false;
@@ -440,7 +446,7 @@ function keyPressed() //"key"=keyboard.
 {
     if(keyCode == 82 && (gameState == 'gameover' || gameState == 'complete')) // R key retries.
     {
-       if(level == 4 && gameState == 'complete')
+       if(level == 5 && gameState == 'complete')
        {
           goToLevel(1); // the whole game again.
        }
@@ -452,7 +458,7 @@ function keyPressed() //"key"=keyboard.
     }
     if(keyCode == 13 && gameState == 'complete') // Enter key goes on to the next level.
     {
-       goToLevel(level < 4 ? level + 1 : 1);
+       goToLevel(level < 5 ? level + 1 : 1);
        return;
     }
     if(keyCode == 83) // S key swings the sword or shoots ice.
@@ -471,12 +477,12 @@ function keyPressed() //"key"=keyboard.
        }
        return;
     }
-    if(keyCode >= 49 && keyCode <= 52) // testing: the 1, 2, 3 and 4 keys jump to a level.
+    if(keyCode >= 49 && keyCode <= 53) // testing: the keys 1 to 5 jump to a level.
     {
        goToLevel(keyCode - 48);
        return;
     }
-    if(keyCode == 70 && gameState == 'playing' && !isPlummeting && !(level == 3 && fire.burn > 0) && !(level == 2 && snow.cold > 0) && !(level == 4 && sea.dead > 0)) // F key turns flying on and off.
+    if(keyCode == 70 && gameState == 'playing' && !isPlummeting && !(level == 3 && fire.burn > 0) && !(level == 2 && snow.cold > 0) && !(level == 4 && sea.dead > 0) && !(level == 5 && castle.dead > 0)) // F key turns flying on and off.
     {
        isFlying = !isFlying;
        isGrounded = false;
@@ -1467,9 +1473,16 @@ function drawMessages()// the words on the screen after a game over or a finishe
 			text('Press Enter or click the game for Level 4: Underwater', width/2, height/2 + 16);
 			text('Press R to play Level 3 again', width/2, height/2 + 46);
 		}
-		else
+		else if(level == 4)
 		{
 			text('YOU SAVED THE SEA PALACE!', width/2, height/2 - 20);
+			textSize(20);
+			text('Press Enter or click the game for Level 5: Haunted Castle', width/2, height/2 + 16);
+			text('Press R to play Level 4 again', width/2, height/2 + 46);
+		}
+		else
+		{
+			text('YOU BEAT THE VAMPIRE!', width/2, height/2 - 20);
 			textSize(20);
 			text('You finished the game with ' + game_score + ' coins', width/2, height/2 + 16);
 			text('Press R or click to play again from Level 1', width/2, height/2 + 46);
@@ -2221,19 +2234,20 @@ function retryGame() // resets lives and restarts the level from gameover or com
 	hasSword = false;
 	resetFireProgress();
 	resetSeaProgress();
+	resetCastleProgress();
 	checkpoint.isReached = false; // a new game starts from the beginning.
 	startGame();
 }
 
 function mousePressed() // click to retry when gameover or complete.
 {
-	if(level == 4 && gameState == 'playing')
+	if(level >= 4 && gameState == 'playing')
 	{
-		startMouseAim(); // the bubble blaster shoots at the mouse.
+		startMouseAim(); // the bubble blaster and the lantern point at the mouse.
 	}
 	else if(gameState == 'complete')
 	{
-		goToLevel(level < 4 ? level + 1 : 1);
+		goToLevel(level < 5 ? level + 1 : 1);
 	}
 	else if(gameState == 'gameover')
 	{
@@ -2284,6 +2298,11 @@ function startGame()
 	if(level == 4)
 	{
 		startLevel4(oldCollectables, oldScore);
+		return;
+	}
+	if(level == 5)
+	{
+		startLevel5(oldCollectables, oldScore);
 		return;
 	}
 	

@@ -156,7 +156,7 @@ function createSeaCoins()
 				 // around and inside the ship
 				 [3650,470], [3965,650], [4200,470], [4210,660], [4340,700], [4480,650], [4740,680], [4610,900], [4370,880], [4230,960], [4060,900], [3800,950],
 				 // the palace
-				 [8700,420], [8700,800], [9300,980], [9500,960], [9700,300], [10350,560], [10350,640], [10400,600]];
+				 [8700,420], [8700,800], [9300,980], [9500,960], [9700,300], [10340,540], [10340,660], [10360,600]];
 	var coins = [];
 	for(var i=0; i<spots.length; i++)
 	{
@@ -521,6 +521,12 @@ function showSeaMessage(words)
 
 function updateTreasures()
 {
+	if(!sea.hasLetter && sea.x > 10385) // an invitation to level 5
+	{
+		sea.hasLetter = true;
+		showSeaMessage("A letter: \"Come to my castle tonight... if you dare\"");
+		playSound('ghost', 0.3);
+	}
 	// the giant clam opens when the player comes close
 	var clam_y = seaFloor(sea.clam.x);
 	var isNear = dist(sea.x, sea.y, sea.clam.x, clam_y) < 230;
@@ -902,15 +908,20 @@ function getAimAngle() // any direction with the aiming stick or the mouse.
 	return atan2(up, sea.facing);
 }
 
-function updateAim()
+function pointAtMouse(from_x, from_y) // while the mouse button is held.
 {
-	if(aim.isMouse) // points at the mouse while the button is held.
+	if(aim.isMouse)
 	{
 		aim.isOn = mouseIsPressed;
 		aim.isMouse = mouseIsPressed;
-		aim.x = mouseX - gameChar_x;
-		aim.y = mouseY - gameChar_y;
+		aim.x = mouseX - from_x;
+		aim.y = mouseY - from_y;
 	}
+}
+
+function updateAim()
+{
+	pointAtMouse(gameChar_x, gameChar_y);
 	if(aim.isOn && seaProgress.hasBlaster)
 	{
 		if(!sea.dolphin.isRiding && abs(aim.x) > 0.25*abs(aim.y))
@@ -1597,6 +1608,24 @@ function drawPearl(x, y, colour)
 
 function drawSeaTreasures()
 {
+	if(!sea.hasLetter && isOnScreen(10405, 100)) // a letter in a bottle
+	{
+		push();
+		translate(10405, 600 + 6*sin(frameCount*0.05));
+		rotate(0.4);
+		noStroke();
+		drawGlow(0, 0, 80, 200, 150, 255, 0.5);
+		fill(170,230,210,150);
+		rect(-13, -20, 26, 46, 9);
+		rect(-5, -34, 10, 17, 2);
+		fill(150,104,70);
+		rect(-5, -40, 10, 9, 2);
+		fill(250,240,214);
+		rect(-7, -12, 14, 32, 3);
+		fill(190,30,50);
+		ellipse(0, 4, 9, 9);
+		pop();
+	}
 	if(isOnScreen(3700, 120)) // the captain's chest
 	{
 		noStroke();
