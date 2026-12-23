@@ -147,18 +147,11 @@ function draw()
         if(!collectables[i].isFound)
         {
            	drawCollectable(collectables[i]);
-			if(!isFlying)
-			{
-				checkCollectable(collectables[i]);
-			}
+			checkCollectable(collectables[i]);
         }
     }
 	renderFlagpole();
 	renderCheckpoint();
-	if(isFlying)
-	{
-		drawGrid();
-	}
 /*1*/pop();
         
 ///// Draw game character.//////////////////////////
@@ -276,12 +269,12 @@ function draw()
 		gameChar_y += 3;
 	}
 	
-	if(flagpole.isReached == false && !isFlying) // for thr flag.
+	if(flagpole.isReached == false) // for thr flag.
 	{
 		checkFlagpole();
 	}
 	
-	if(isGrounded && gameChar_world_x >= checkpoint.x_pos)
+	if(!isPlummeting && gameChar_world_x >= checkpoint.x_pos)
 	{
 		checkpoint.isReached = true;
 	}
@@ -326,10 +319,9 @@ function keyPressed() //"key"=keyboard.
        retryGame();
        return;
     }
-    if(keyCode == 70 && gameState == 'playing') // F key turns flying on and off.
+    if(keyCode == 70 && gameState == 'playing' && !isPlummeting) // F key turns flying on and off.
     {
        isFlying = !isFlying;
-       isPlummeting = false;
        isGrounded = false;
        velocityY = 0;
        return;
@@ -853,8 +845,7 @@ function renderFlagpole()// funtion to draw the flagpole.
 
 function checkFlagpole()// function to check is flagpole has been reached.
 {
-	var d = abs(gameChar_world_x - flagpole.x_pos);
-	if(d<15)
+	if(gameChar_world_x > flagpole.x_pos - 15) // nobody gets past the flag without finishing.
 	{
 		flagpole.isReached = true;
 		gameState = 'complete';
@@ -1031,8 +1022,25 @@ function isOverPit(gc_x)
 	return gc_x > pit.x_pos && gc_x < pit.x_pos + pit.width;
 }
 
-function updateFlying()// testing mode: arrow keys fly, nothing can hurt you.
+function isOverCanyon(gc_x)
 {
+	for(var i=0; i<canyons.length; i++)
+	{
+		if(gc_x > canyons[i].x_pos + 41 && gc_x < canyons[i].x_pos + canyons[i].width + 120)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+function updateFlying()// testing mode: arrow keys fly, only falling in water costs a life.
+{
+	if(isPlummeting)
+	{
+		return; // already in the water.
+	}
+	
 	var speed = 10;
 	if(isLeft && gameChar_world_x > outOfReach.x_pos + 20)
 	{
@@ -1043,7 +1051,7 @@ function updateFlying()// testing mode: arrow keys fly, nothing can hurt you.
 			scrollPos += speed;
 		}
 	}
-	if(isRight && gameChar_world_x < flagpole.x_pos + 400)
+	if(isRight)
 	{
 		if(gameChar_x < width * 0.8){
 			gameChar_x += speed;
@@ -1052,6 +1060,7 @@ function updateFlying()// testing mode: arrow keys fly, nothing can hurt you.
 			scrollPos -= speed;
 		}
 	}
+	var oldY = gameChar_y;
 	if(keyIsDown(UP_ARROW))
 	{
 		gameChar_y -= 6;
@@ -1059,43 +1068,31 @@ function updateFlying()// testing mode: arrow keys fly, nothing can hurt you.
 	if(keyIsDown(DOWN_ARROW))
 	{
 		gameChar_y += 6;
+		for(var i=0; i<platforms.length; i++) // platforms stop you on the way down.
+		{
+			if(platforms[i].checkContact(gameChar_world_x, oldY, gameChar_y))
+			{
+				gameChar_y = platforms[i].y;
+				break;
+			}
+		}
 	}
-	gameChar_y = constrain(gameChar_y, 90, floorPos_y - 12); // stay on screen, above the water.
-	isPlummeting = false;
+	gameChar_y = max(gameChar_y, 90); // stay on screen.
+	if(isOverPit(gameChar_world_x))
+	{
+		if(gameChar_y >= floorPos_y) // flew down into the water.
+		{
+			isPlummeting = true;
+			fallSound.play();
+		}
+	}
+	else if(!isOverCanyon(gameChar_world_x)) // draw() handles falling into a canyon.
+	{
+		gameChar_y = min(gameChar_y, floorPos_y - 12); // hover over the ground.
+	}
 	isGrounded = false;
 	isFalling = false;
 	velocityY = 0;
-}
-
-function drawGrid()// 100 pixel squares, numbered with the x and height used in startGame().
-{
-/*10*/push();
-	var left = -scrollPos;
-	stroke(255,255,255,90);
-	strokeWeight(1);
-	for(var x=ceil(left/100)*100; x<left+width; x+=100)
-	{
-		line(x, 0, x, height);
-	}
-	for(var h=0; h<=400; h+=100)
-	{
-		line(left, floorPos_y-h, left+width, floorPos_y-h);
-	}
-	noStroke();
-	fill(255);
-	textFont("Tahoma");
-	textSize(18);
-	for(var x2=ceil(left/200)*200; x2<left+width; x2+=200)
-	{
-		text(x2, x2+4, height-10);
-	}
-	for(var h2=100; h2<=300; h2+=100)
-	{
-		text(h2, left+6, floorPos_y-h2-5);
-	}
-	textSize(22);
-	text("FLYING   x: " + round(gameChar_world_x) + "   height: " + round(floorPos_y-gameChar_y), left+250, 45);
-/*10*/pop();
 }
 
 function updateJump()// jumping, gravity and landing.
