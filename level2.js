@@ -66,6 +66,14 @@ function startLevel2(oldCollectables, oldScore)
 		sinkY:0, // the water line, when falling through the thin ice.
 		isHurt:false,
 		cold:0, // counts up while the player is freezing in the lake.
+		energy:100, // the snowmen take some of it, the first aid kit gives it back.
+		safe:0,     // no new hits while this counts down.
+		push:0,
+		hits:[],
+		healTime:0,
+		healTo:0,
+		usedKit:false,
+		usedCocoa:false,
 		isInside:false, // in the cabin
 		outside_x:0,
 		roomSpeed:0,
@@ -329,6 +337,7 @@ function updateLevel2()
 	
 	updateIcicles(x);
 	updateYeti(x, feet);
+	updateEnergy();
 	updateSnowmen(x, feet);
 	updateRobots(x, feet);
 	updateSword(x, feet);
@@ -716,7 +725,7 @@ function updateYeti(x, feet)
 // ------------------------------
 function createSnowman(x, depth)
 {
-	return {x:x, depth:depth, home_x:x, home_depth:depth, inc:1, isAngry:false, beaten:0};
+	return {x:x, depth:depth, home_x:x, home_depth:depth, inc:1, isAngry:false, beaten:0, rest:0};
 }
 
 function updateSnowmen(x, feet)
@@ -727,6 +736,11 @@ function updateSnowmen(x, feet)
 		if(m.beaten > 0)
 		{
 			m.beaten += 1;
+			continue;
+		}
+		if(m.rest > 0) // stops for a moment after a hit.
+		{
+			m.rest -= 1;
 			continue;
 		}
 		// they chase the player, but never go far from home.
@@ -754,9 +768,10 @@ function updateSnowmen(x, feet)
 			m.depth += constrain(m.home_depth - m.depth, -0.6, 0.6);
 		}
 		m.x = constrain(m.x, outOfReach.x_pos + 40, LAKE_LEFT - 40);
-		if(abs(x - m.x) < 28 && abs(gameChar_depth - m.depth) < 15 && feet < 66)
+		if(abs(x - m.x) < 28 && abs(gameChar_depth - m.depth) < 15 && feet < 66 && snow.safe == 0 && !isFlying)
 		{
-			snow.isHurt = true;
+			loseEnergy(20, m.x);
+			m.rest = 55;
 		}
 	}
 }
@@ -1056,6 +1071,9 @@ function updateDoor(x)
 		snow.isInside = true;
 		snow.doorWait = true;
 		snow.outside_x = gameChar_x;
+		snow.usedKit = false; // always a fresh kit and a fresh cup
+		snow.usedCocoa = false;
+		snow.push = 0;
 		gameChar_x = 190;
 		gameChar_y = ROOM_FLOOR;
 		gameChar_depth = 0;
@@ -1067,6 +1085,9 @@ function updateDoor(x)
 function leaveCabin()
 {
 	snow.isInside = false;
+	snow.safe = 100; // time to look around outside
+	snow.healTime = 0;
+	snow.energy = max(snow.energy, snow.healTo);
 	snow.doorWait = true;
 	snow.speed = 0;
 	snow.swing = 0;
@@ -1117,6 +1138,7 @@ function playInCabin() // the whole game while the player is in the cabin.
 		levelcompleteSound.play();
 	}
 	
+	updateHealing();
 	drawRoom();
 	for(var i=0; i<collectables.length; i++)
 	{
@@ -1134,7 +1156,9 @@ function playInCabin() // the whole game while the player is in the cabin.
 	}
 	stroke(50);
 	drawGameChar();
+	drawWounds();
 	drawPlayerSword();
+	drawHealing();
 	
 	if(snow.message > 0)
 	{
@@ -1143,17 +1167,26 @@ function playInCabin() // the whole game while the player is in the cabin.
 	}
 	else if(!hasSword)
 	{
-		drawHint(760, 250, "Take the sword!");
+		drawHint(760, 262, "Take the sword!");
+	}
+	if(snow.energy < 100 && snow.healTime == 0 && !snow.usedKit)
+	{
+		drawHint(645, 330, "First aid kit: heals you");
+	}
+	if(snow.energy < 100 && snow.healTime == 0 && !snow.usedCocoa)
+	{
+		drawHint(300, 330, "Hot cocoa: some energy");
 	}
 	if(isAtExit)
 	{
-		drawHint(170, 250, "Press Up to go out");
+		drawHint(130, 300, "Press Up to go out");
 	}
 	fill(255);
 	noStroke();
 	textSize(36);
 	textFont("Tahoma");
 	text("coins: " + game_score, 20, 50);
+	drawEnergyBar();
 	checkPlayerDie(); // draws the lives.
 	
 	if(isAtExit && isGrounded && !snow.doorWait && keyIsDown(UP_ARROW))
@@ -1162,97 +1195,479 @@ function playInCabin() // the whole game while the player is in the cabin.
 	}
 }
 
+function drawGlow(x, y, size, red, green, blue, strength) // soft light, bright in the middle.
+{
+	var g = drawingContext.createRadialGradient(x, y, 0, x, y, size);
+	g.addColorStop(0, 'rgba(' + red + ',' + green + ',' + blue + ',' + strength + ')');
+	g.addColorStop(1, 'rgba(' + red + ',' + green + ',' + blue + ',0)');
+	drawingContext.save();
+	drawingContext.fillStyle = g;
+	drawingContext.fillRect(x - size, y - size, size*2, size*2);
+	drawingContext.restore();
+}
+
 function drawRoom()
 {
+	var f = 8*sin(frameCount*0.3); // the fire flickers
+	
 	noStroke();
-	background(98,62,42);
-	stroke(74,45,30);
-	strokeWeight(3);
-	for(var y=40; y<ROOM_FLOOR; y+=40) // log walls
+	background(134,84,54);
+	for(var y=22; y<ROOM_FLOOR; y+=38) // log walls, lighter on top of every log
 	{
-		line(0, y, width, y);
+		fill(150,97,62);
+		rect(0, y, width, 12);
+		fill(104,63,41);
+		rect(0, y + 34, width, 4);
 	}
-	strokeWeight(1);
-	noStroke();
-	fill(58,34,24);
-	rect(0, 0, width, 22);
-	fill(150,102,64);//floor
+	fill(92,54,36);//wooden panel along the bottom of the wall
+	rect(0, ROOM_FLOOR - 62, width, 62);
+	fill(118,72,46);
+	for(var x=6; x<width; x+=48)
+	{
+		rect(x, ROOM_FLOOR - 52, 40, 46, 3);
+	}
+	fill(74,43,30);
+	rect(0, ROOM_FLOOR - 66, width, 7);
+	
+	fill(182,124,76);//floor
 	rect(0, ROOM_FLOOR, width, height - ROOM_FLOOR);
-	fill(126,82,50);
+	fill(150,98,58);
 	for(var i=0; i<4; i++)
 	{
-		rect(0, ROOM_FLOOR + 6 + i*26, width, 3);
+		rect(0, ROOM_FLOOR + 4 + i*25, width, 3);
+		for(var x=(i%2)*90; x<width; x+=180)
+		{
+			rect(x, ROOM_FLOOR + 4 + i*25, 3, 25);
+		}
 	}
-	fill(168,44,54);//rug
-	ellipse(560, ROOM_FLOOR + 48, 420, 44);
-	fill(226,178,96);
-	ellipse(560, ROOM_FLOOR + 48, 340, 30);
-	fill(168,44,54);
-	ellipse(560, ROOM_FLOOR + 48, 300, 22);
 	
-	fill(56,34,24);//door
-	rect(82, ROOM_FLOOR - 150, 96, 150, 4);
-	fill(120,76,46);
-	rect(90, ROOM_FLOOR - 142, 80, 142, 3);
-	fill(255,206,96);
-	ellipse(158, ROOM_FLOOR - 68, 9, 9);
+	drawRoomRug();
+	drawRoomWindow();
+	drawRoomDoor();
+	drawFireplace(f);
+	drawRoomShelf();
+	drawRoomBed();
 	
-	fill(58,34,24);//window with the night outside
-	rect(232, 170, 120, 104, 4);
-	fill(20,32,80);
-	rect(240, 178, 104, 88);
+	fill(70,41,29);//roof beams
+	rect(0, 0, width, 24);
+	fill(94,57,39);
+	rect(0, 18, width, 6);
+	drawFairyLights();
+	
+	drawCocoaTable();
+	drawFirstAid();
+	drawSwordStone();
+	drawCat(420, ROOM_FLOOR + 44);
+	
+	drawGlow(530, ROOM_FLOOR - 40, 430 + f*3, 255, 160, 70, 0.34); // light from the fire
+}
+
+function drawRoomRug()
+{
+	noStroke();
+	fill(140,34,46);
+	ellipse(560, ROOM_FLOOR + 50, 470, 56);
+	fill(236,190,108);
+	ellipse(560, ROOM_FLOOR + 50, 420, 46);
+	fill(178,48,58);
+	ellipse(560, ROOM_FLOOR + 50, 392, 40);
+	fill(248,232,200);
+	for(var i=0; i<18; i++) // pattern
+	{
+		var a = TWO_PI*i/18;
+		ellipse(560 + 168*cos(a), ROOM_FLOOR + 50 + 15*sin(a), 11, 5);
+	}
+	fill(236,190,108);
+	ellipse(560, ROOM_FLOOR + 50, 190, 18);
+	fill(38,92,92);
+	ellipse(560, ROOM_FLOOR + 50, 160, 13);
+}
+
+function drawRoomWindow()
+{
+	fill(70,41,29);
+	rect(228, 158, 128, 128, 5);
+	fill(24,38,96);
+	rect(238, 168, 108, 108);
+	fill(52,84,156);
+	rect(238, 226, 108, 50);
+	fill(252,246,214);//moon
+	ellipse(322, 192, 24, 24);
+	fill(32,58,76);//pines outside
+	triangle(246, 262, 278, 262, 262, 212);
+	triangle(268, 264, 296, 264, 282, 228);
+	fill(226,238,252);
+	ellipse(292, 278, 130, 30);
 	fill(255);
-	for(var i=0; i<12; i++)
+	for(var i=0; i<14; i++)
 	{
-		ellipse(244 + (i*37)%98, 180 + (i*29 + frameCount*0.7)%84, 3, 3);
+		ellipse(242 + (i*37)%100, 170 + (i*29 + frameCount*0.7)%100, 3, 3);
 	}
-	fill(58,34,24);
-	rect(289, 178, 6, 88);
-	rect(240, 219, 104, 6);
+	fill(134,84,54);//covers the snow under the frame
+	rect(228, 286, 128, 10);
+	fill(94,57,39);
+	rect(289, 168, 6, 108);
+	rect(238, 218, 108, 6);
+	rect(220, 276, 144, 12, 3);
 	
-	fill(104,104,116);//fireplace
-	rect(470, 60, 120, 130);
-	rect(440, 190, 180, ROOM_FLOOR - 190, 6);
-	fill(82,82,94);
-	for(var i=0; i<9; i++)
+	fill(184,46,58);//curtains
+	quad(222, 156, 262, 156, 244, 226, 222, 278);
+	quad(362, 156, 322, 156, 340, 226, 362, 278);
+	fill(214,72,78);
+	quad(230, 156, 240, 156, 234, 236, 228, 254);
+	quad(354, 156, 344, 156, 350, 236, 356, 254);
+	fill(255,206,96);
+	rect(221, 224, 24, 6, 3);
+	rect(339, 224, 24, 6, 3);
+	rect(210, 148, 164, 8, 4);
+	ellipse(210, 152, 13, 13);
+	ellipse(374, 152, 13, 13);
+}
+
+function drawWreath(x, y, size)
+{
+	push();
+	translate(x, y);
+	scale(size);
+	noFill();
+	stroke(28,96,60);
+	strokeWeight(11);
+	ellipse(0, 0, 40, 40);
+	stroke(52,134,80);
+	strokeWeight(4);
+	ellipse(0, -1, 42, 42);
+	strokeWeight(1);
+	noStroke();
+	fill(222,48,58);
+	for(var i=0; i<6; i++)
 	{
-		rect(448 + (i%3)*58, 204 + floor(i/3)*30 , 50, 22, 4);
+		ellipse(20*cos(i*1.05), 20*sin(i*1.05), 6, 6);
 	}
-	fill(26,18,20);
-	arc(530, ROOM_FLOOR - 70, 120, 100, PI, TWO_PI);
-	rect(470, ROOM_FLOOR - 70, 120, 70);
-	fill(74,45,30);
-	rect(426, 182, 208, 14, 3);
-	var f = 8*sin(frameCount*0.3);
-	fill(255,150,60, 26 + f);
-	ellipse(530, ROOM_FLOOR - 40, 420, 300);
-	fill(255,110,40);
-	triangle(490, ROOM_FLOOR - 8, 570, ROOM_FLOOR - 8, 530 + f, ROOM_FLOOR - 98);
-	fill(255,180,50);
-	triangle(504, ROOM_FLOOR - 8, 556, ROOM_FLOOR - 8, 530 - f, ROOM_FLOOR - 70);
-	fill(255,240,150);
-	triangle(516, ROOM_FLOOR - 8, 544, ROOM_FLOOR - 8, 530 + f*0.5, ROOM_FLOOR - 42);
+	triangle(0, 20, -13, 13, -12, 28);//bow
+	triangle(0, 20, 13, 13, 12, 28);
+	fill(255,206,96);
+	ellipse(0, 20, 7, 7);
+	pop();
+}
+
+function drawRoomDoor()
+{
+	fill(70,41,29);
+	rect(78, ROOM_FLOOR - 160, 104, 160, 5);
+	fill(158,46,48);
+	rect(88, ROOM_FLOOR - 150, 84, 150, 3);
+	fill(132,34,40);
+	rect(98, ROOM_FLOOR - 60, 64, 48, 3);
+	rect(98, ROOM_FLOOR - 140, 64, 70, 3);
+	fill(255,206,96);
+	ellipse(163, ROOM_FLOOR - 68, 10, 10);
+	drawWreath(130, ROOM_FLOOR - 106, 1);
+	fill(92,118,82);//door mat
+	rect(84, ROOM_FLOOR + 3, 92, 9, 4);
+	
+	fill(94,57,39);//coat hooks
+	rect(16, ROOM_FLOOR - 176, 54, 8, 3);
+	fill(50,92,150);
+	quad(24, ROOM_FLOOR - 168, 50, ROOM_FLOOR - 168, 58, ROOM_FLOOR - 92, 16, ROOM_FLOOR - 92);
+	fill(226,72,70);//scarf
+	rect(44, ROOM_FLOOR - 170, 11, 62, 3);
+	fill(250,240,220);
+	rect(44, ROOM_FLOOR - 146, 11, 6);
+	rect(44, ROOM_FLOOR - 126, 11, 6);
+}
+
+function drawFireplace(f)
+{
+	fill(118,116,130);
+	rect(472, 24, 116, 170);
+	rect(438, 190, 184, ROOM_FLOOR - 190, 6);
+	for(var i=0; i<24; i++) // stones
+	{
+		var row = floor(i/4);
+		fill([140,132,146][i%3], [136,126,140][i%3], [150,140,152][i%3]);
+		if(row < 3)
+		{
+			rect(444 + (i%4)*45 - (row%2)*4, 200 + row*32, 39, 26, 7);
+		}
+		else if(i % 4 < 2)
+		{
+			rect(478 + (i%4)*54, 34 + (row - 3)*48, 48, 40, 7);
+		}
+	}
+	for(var i=0; i<4; i++)
+	{
+		fill(134,130,146);
+		rect(441, 300 + i*44, 26, 36, 6);
+		rect(593, 300 + i*44, 26, 36, 6);
+	}
+	fill(30,18,20);
+	arc(530, ROOM_FLOOR - 78, 122, 110, PI, TWO_PI);
+	rect(469, ROOM_FLOOR - 79, 122, 79);
+	
+	fill(94,57,39);//shelf over the fire
+	rect(422, 178, 216, 17, 4);
+	fill(120,74,48);
+	rect(422, 178, 216, 5, 3);
+	fill(28,96,60);//pine branches
+	for(var i=0; i<14; i++)
+	{
+		triangle(426 + i*15, 194, 444 + i*15, 194, 435 + i*15, 208 + (i%3)*4);
+	}
+	fill(222,48,58);
+	for(var i=0; i<7; i++)
+	{
+		ellipse(440 + i*30, 198, 7, 7);
+	}
+	
+	fill(150,102,64);//clock
+	rect(508, 128, 44, 50, 10);
+	fill(252,244,220);
+	ellipse(530, 152, 34, 34);
+	stroke(60,36,28);
+	strokeWeight(2);
+	line(530, 152, 530 + 11*sin(frameCount*0.01), 152 - 11*cos(frameCount*0.01));
+	line(530, 152, 530 + 7*sin(frameCount*0.001), 152 - 7*cos(frameCount*0.001));
+	strokeWeight(1);
+	noStroke();
+	for(var i=0; i<4; i++) // candles
+	{
+		var x = [444, 466, 590, 612][i];
+		var tall = [30, 20, 20, 30][i];
+		fill(250,242,222);
+		rect(x, 178 - tall, 9, tall, 2);
+		fill(255,190,70);
+		ellipse(x + 4.5, 172 - tall, 6, 11 + sin(frameCount*0.3 + i));
+		drawGlow(x + 4.5, 172 - tall, 34, 255, 200, 100, 0.4);
+	}
+	for(var i=0; i<3; i++) // socks
+	{
+		var x = [452, 600, 480][i];
+		if(i == 2)
+		{
+			continue;
+		}
+		fill([200,46,120][i], [52,110,60][i], [62,74,120][i]);
+		rect(x - 7, 212, 15, 34, 3);
+		ellipse(x + 5, 246, 26, 15);
+		fill(255);
+		rect(x - 9, 207, 19, 9, 3);
+	}
+	
+	// the fire
 	fill(84,52,34);
-	rect(484, ROOM_FLOOR - 14, 92, 14, 6);
+	push();
+	translate(530, ROOM_FLOOR - 10);
+	rotate(0.12);
+	rect(-44, -6, 88, 12, 6);
+	rotate(-0.24);
+	rect(-44, -6, 88, 12, 6);
+	pop();
+	for(var i=-1; i<=1; i++)
+	{
+		var bend = 7*sin(frameCount*0.23 + i*2);
+		fill(255,104,40);
+		triangle(512 + i*22, ROOM_FLOOR - 10, 548 + i*22, ROOM_FLOOR - 10, 530 + i*20 + bend, ROOM_FLOOR - 76 - f + abs(i)*24);
+		fill(255,182,54);
+		triangle(518 + i*20, ROOM_FLOOR - 10, 542 + i*20, ROOM_FLOOR - 10, 530 + i*18 - bend*0.6, ROOM_FLOOR - 54 + abs(i)*16);
+	}
+	fill(255,242,160);
+	triangle(518, ROOM_FLOOR - 10, 542, ROOM_FLOOR - 10, 530 + f*0.4, ROOM_FLOOR - 38);
+	for(var i=0; i<5; i++) // sparks
+	{
+		var t = (frameCount + i*17) % 80;
+		fill(255,200,90, 230 - t*3);
+		ellipse(502 + i*14 + 5*sin(t*0.12 + i), ROOM_FLOOR - 24 - t*0.9, 3, 3);
+	}
+	fill(150,146,160);
+	rect(452, ROOM_FLOOR - 5, 156, 9, 4);
+}
+
+function drawRoomShelf() // books and a plant, above the sword.
+{
+	fill(94,57,39);
+	rect(690, 206, 142, 10, 3);
+	rect(704, 216, 7, 12);
+	rect(810, 216, 7, 12);
+	var tall = [40, 34, 44, 37, 42, 32];
+	for(var i=0; i<6; i++)
+	{
+		fill([188,46,230,70,150,222][i], [58,104,170,130,74,110][i], [62,150,70,92,140,62][i]);
+		rect(700 + i*12, 206 - tall[i], 11, tall[i], 2);
+		fill(255,255,255,110);
+		rect(702 + i*12, 214 - tall[i], 7, 3);
+	}
+	fill(206,108,72);
+	quad(790, 184, 818, 184, 813, 206, 795, 206);
+	fill(58,140,78);
+	ellipse(804, 174, 14, 28);
+	ellipse(793, 178, 24, 13);
+	ellipse(815, 178, 24, 13);
+	fill(84,172,98);
+	ellipse(799, 168, 10, 20);
+}
+
+function drawRoomBed()
+{
+	fill(255,206,96);//picture of the mountains
+	rect(880, 196, 112, 82, 4);
+	fill(140,196,232);
+	rect(888, 204, 96, 66);
+	fill(255,226,130);
+	ellipse(966, 220, 15, 15);
+	fill(98,122,168);
+	triangle(890, 270, 950, 270, 920, 220);
+	triangle(928, 270, 982, 270, 958, 232);
+	fill(245,250,255);
+	triangle(911, 235, 929, 235, 920, 220);
 	
-	fill(84,52,34);//bed
-	rect(850, ROOM_FLOOR - 78, 12, 78);
-	rect(1004, ROOM_FLOOR - 104, 14, 104);
-	rect(856, ROOM_FLOOR - 40, 154, 20);
-	fill(56,92,160);
-	rect(860, ROOM_FLOOR - 66, 116, 32, 8);
-	fill(240,244,255);
-	rect(962, ROOM_FLOOR - 74, 42, 24, 8);
-	
-	fill(124,126,140);//the stone that holds the sword
+	fill(94,57,39);
+	rect(850, ROOM_FLOOR - 82, 14, 82, 4);
+	rect(1002, ROOM_FLOOR - 116, 16, 116, 4);
+	ellipse(857, ROOM_FLOOR - 84, 18, 18);
+	ellipse(1010, ROOM_FLOOR - 118, 20, 20);
+	rect(856, ROOM_FLOOR - 36, 154, 18);
+	fill(250,246,238);
+	rect(860, ROOM_FLOOR - 50, 146, 18, 4);
+	fill(252,252,255);//pillow
+	rect(958, ROOM_FLOOR - 78, 46, 30, 10);
+	for(var i=0; i<10; i++) // patchwork blanket
+	{
+		var k = (i%5 + floor(i/5)) % 4;
+		fill([200,52,236,60][k], [62,98,184,140][k], [72,160,96,120][k]);
+		rect(860 + (i%5)*20, ROOM_FLOOR - 70 + floor(i/5)*22, 20, 22);
+		fill(255,255,255,90);
+		rect(867 + (i%5)*20, ROOM_FLOOR - 62 + floor(i/5)*22, 6, 6);
+	}
+	fill(250,246,238);
+	rect(956, ROOM_FLOOR - 70, 8, 44, 3);
+}
+
+function drawFairyLights()
+{
+	var from = [0, 588];
+	var to = [472, 1024];
+	for(var j=0; j<2; j++)
+	{
+		var pieces = 12;
+		var oldX = from[j];
+		var oldY = 92;
+		for(var i=1; i<=pieces; i++)
+		{
+			var x = from[j] + (to[j] - from[j])*i/pieces;
+			var y = 92 + 26*sin(PI*((i/pieces*2) % 1));
+			stroke(40,60,44);
+			strokeWeight(2);
+			line(oldX, oldY, x, y);
+			strokeWeight(1);
+			noStroke();
+			oldX = x;
+			oldY = y;
+			var k = i % 4;
+			var isOn = sin(frameCount*0.05 + i*1.7) > -0.5;
+			if(isOn)
+			{
+				drawGlow(x, y + 7, 24, [255,255,120,120][k], [110,214,230,190][k], [110,90,140,255][k], 0.6);
+			}
+			fill([255,255,120,120][k], [110,214,230,190][k], [110,90,140,255][k], isOn ? 255 : 120);
+			ellipse(x, y + 7, 9, 13);
+		}
+	}
+}
+
+function drawCocoaTable() // the hot cocoa gives a bit of energy.
+{
+	noStroke();
+	fill(40,22,16,70);
+	ellipse(292, ROOM_FLOOR + 2, 108, 10);
+	fill(94,57,39);
+	rect(252, ROOM_FLOOR - 40, 8, 40);
+	rect(324, ROOM_FLOOR - 40, 8, 40);
+	fill(150,102,64);
+	rect(240, ROOM_FLOOR - 48, 104, 11, 4);
+	fill(248,232,200);//cloth
+	quad(262, ROOM_FLOOR - 48, 322, ROOM_FLOOR - 48, 314, ROOM_FLOOR - 28, 270, ROOM_FLOOR - 28);
+	fill(214,72,78);
+	rect(270, ROOM_FLOOR - 33, 44, 3);
+	fill(214,164,100);//biscuits
+	ellipse(322, ROOM_FLOOR - 52, 22, 7);
+	ellipse(322, ROOM_FLOOR - 56, 17, 6);
+	if(!snow.usedCocoa)
+	{
+		if(snow.energy < 100)
+		{
+			drawGlow(290, ROOM_FLOOR - 62, 64 + 8*sin(frameCount*0.08), 255, 220, 140, 0.6);
+		}
+		noFill();
+		stroke(222,62,66);
+		strokeWeight(4);
+		ellipse(302, ROOM_FLOOR - 59, 13, 13);
+		strokeWeight(1);
+		noStroke();
+		fill(222,62,66);
+		rect(278, ROOM_FLOOR - 70, 24, 22, 4);
+		fill(255);
+		ellipse(284, ROOM_FLOOR - 71, 10, 8);//marshmallows
+		ellipse(294, ROOM_FLOOR - 72, 10, 8);
+		for(var i=0; i<3; i++) // steam
+		{
+			var t = (frameCount*0.5 + i*14) % 42;
+			fill(255,255,255, 120 - t*2.8);
+			ellipse(290 + 5*sin(t*0.15 + i), ROOM_FLOOR - 78 - t, 7 + t*0.12, 9);
+		}
+	}
+}
+
+function drawFirstAid() // the kit heals everything.
+{
+	noStroke();
+	fill(40,22,16,70);
+	ellipse(664, ROOM_FLOOR + 2, 84, 10);
+	fill(120,74,48);//small cupboard
+	rect(630, ROOM_FLOOR - 54, 68, 54, 4);
+	fill(150,102,64);
+	rect(626, ROOM_FLOOR - 58, 76, 9, 3);
+	rect(637, ROOM_FLOOR - 43, 25, 35, 3);
+	rect(666, ROOM_FLOOR - 43, 25, 35, 3);
+	fill(255,206,96);
+	ellipse(658, ROOM_FLOOR - 26, 5, 5);
+	ellipse(670, ROOM_FLOOR - 26, 5, 5);
+	if(!snow.usedKit)
+	{
+		if(snow.energy < 100)
+		{
+			drawGlow(664, ROOM_FLOOR - 76, 82 + 10*sin(frameCount*0.08), 130, 255, 170, 0.6);
+		}
+		noFill();
+		stroke(120,24,32);
+		strokeWeight(4);
+		arc(664, ROOM_FLOOR - 92, 22, 16, PI, TWO_PI);
+		strokeWeight(1);
+		noStroke();
+		fill(220,48,56);
+		rect(638, ROOM_FLOOR - 92, 52, 34, 6);
+		fill(186,34,44);
+		rect(638, ROOM_FLOOR - 66, 52, 8, 4);
+		fill(255);
+		ellipse(664, ROOM_FLOOR - 75, 25, 25);
+		fill(220,48,56);
+		rect(661, ROOM_FLOOR - 84, 6, 18);
+		rect(655, ROOM_FLOOR - 78, 18, 6);
+	}
+}
+
+function drawSwordStone()
+{
+	noStroke();
+	fill(124,126,140);
 	quad(720, ROOM_FLOOR, 734, ROOM_FLOOR - 34, 786, ROOM_FLOOR - 34, 800, ROOM_FLOOR);
 	fill(98,100,114);
 	quad(772, ROOM_FLOOR - 34, 786, ROOM_FLOOR - 34, 800, ROOM_FLOOR, 776, ROOM_FLOOR);
+	fill(76,146,84);//moss
+	ellipse(738, ROOM_FLOOR - 4, 30, 9);
+	ellipse(782, ROOM_FLOOR - 33, 16, 6);
 	if(!hasSword)
 	{
-		var glow = 30 + 14*sin(frameCount*0.06);
-		fill(150,220,255, glow);
-		ellipse(760, ROOM_FLOOR - 74, 150, 150);
+		drawGlow(760, ROOM_FLOOR - 74, 100 + 8*sin(frameCount*0.06), 150, 220, 255, 0.55);
 		push();
 		translate(760, ROOM_FLOOR - 92);
 		scale(1.2);
@@ -1261,8 +1676,234 @@ function drawRoom()
 	}
 }
 
+function drawCat(x, y) // asleep by the fire
+{
+	var breath = 1.5*sin(frameCount*0.04);
+	push();
+	translate(x, y);
+	noStroke();
+	fill(60,20,24,70);
+	ellipse(0, 3, 76, 10);
+	fill(236,148,66);
+	ellipse(0, -11 - breath/2, 62, 28 + breath);
+	noFill();
+	stroke(236,148,66);
+	strokeWeight(8);
+	arc(8, -5, 62, 18, 0, PI*0.75);
+	strokeWeight(3);
+	stroke(196,108,42);
+	line(2, -24 - breath, 0, -14);
+	line(12, -23 - breath, 11, -13);
+	line(-8, -23 - breath, -10, -14);
+	strokeWeight(1);
+	noStroke();
+	fill(246,164,82);
+	ellipse(-25, -13, 27, 23);
+	triangle(-36, -19, -26, -23, -35, -31);
+	triangle(-24, -23, -14, -19, -16, -31);
+	fill(255,214,190);
+	ellipse(-27, -9, 11, 8);
+	stroke(90,46,24);
+	noFill();
+	arc(-31, -14, 6, 4, 0, PI);
+	arc(-21, -14, 6, 4, 0, PI);
+	noStroke();
+	fill(255,255,255, 170);
+	textSize(13);
+	var z = (frameCount*0.3) % 40;
+	text("z", -14 + z*0.3, -34 - z*0.6);
+	text("z", -4 + z*0.3, -48 - z*0.5);
+	pop();
+}
+
+// ------------------------------
+// Energy: the snowmen hurt the player bit by bit.
+// ------------------------------
+function loseEnergy(amount, from_x)
+{
+	if(snow.safe > 0 || isFlying || isPlummeting)
+	{
+		return;
+	}
+	snow.energy = max(0, snow.energy - amount);
+	snow.safe = 70; // a moment to get away
+	snow.push = gameChar_x - scrollPos < from_x ? -8 : 8;
+	snow.hits.push({x:gameChar_x - scrollPos, y:gameChar_y - 84, time:0, words:"-" + amount});
+	fallSound.play();
+	if(snow.energy == 0)
+	{
+		snow.isHurt = true;
+	}
+}
+
+function updateEnergy()
+{
+	snow.safe = max(0, snow.safe - 1);
+	if(abs(snow.push) > 0.5) // knocked back
+	{
+		if(!isFlying && gameChar_x - scrollPos + snow.push > outOfReach.x_pos + 20 && canWalk(snow.push, 0))
+		{
+			moveWorld(snow.push);
+		}
+		snow.push *= 0.82;
+	}
+}
+
+function healPlayer(amount)
+{
+	snow.healTo = min(100, snow.energy + amount);
+	snow.healTime = 70;
+	levelcompleteSound.play();
+}
+
+function updateHealing() // in the cabin
+{
+	if(snow.healTime > 0)
+	{
+		snow.healTime -= 1;
+		snow.energy = min(snow.healTo, snow.energy + 2);
+		return;
+	}
+	if(snow.energy < 100 && !snow.usedKit && abs(gameChar_x - 664) < 26)
+	{
+		snow.usedKit = true;
+		healPlayer(100);
+	}
+	else if(snow.energy < 100 && !snow.usedCocoa && abs(gameChar_x - 290) < 26)
+	{
+		snow.usedCocoa = true;
+		healPlayer(40);
+	}
+}
+
+function drawHealing() // green crosses going up around the player.
+{
+	if(snow.healTime > 0)
+	{
+		drawGlow(gameChar_x, gameChar_y - 36, 90, 130, 255, 170, 0.5*sin(PI*snow.healTime/70));
+		noStroke();
+		for(var i=0; i<7; i++)
+		{
+			var t = (70 - snow.healTime + i*10) % 70;
+			fill(90,230,130, 255 - t*3.4);
+			var x = gameChar_x - 36 + i*12 + 5*sin(t*0.1 + i);
+			var y = gameChar_y - 4 - t*1.3;
+			rect(x - 2, y - 7, 5, 15);
+			rect(x - 7, y - 2, 15, 5);
+		}
+	}
+}
+
+function drawEnergyBar()
+{
+	push();
+	noStroke();
+	fill(20,24,58,200);
+	rect(752, 68, 232, 26, 13);
+	fill(232,60,74);//heart
+	ellipse(766, 78, 10, 10);
+	ellipse(774, 78, 10, 10);
+	triangle(761.5, 80, 778.5, 80, 770, 90);
+	fill(70,76,116);
+	rect(788, 75, 186, 12, 6);
+	var isLow = snow.energy <= 40;
+	if(snow.energy > 60)
+	{
+		fill(92,214,120);
+	}
+	else if(!isLow)
+	{
+		fill(255,196,70);
+	}
+	else
+	{
+		fill(240, 70 + 40*sin(frameCount*0.2), 70);
+	}
+	if(snow.energy > 0)
+	{
+		rect(788, 75, max(12, 186*snow.energy/100), 12, 6);
+	}
+	pop();
+}
+
+function drawWounds() // scratches and plasters, more of them when the energy is low.
+{
+	var x = gameChar_x;
+	var y = gameChar_y;
+	if(snow.energy <= 80)
+	{
+		stroke(190,24,36);
+		strokeWeight(2);
+		line(x - 6, y - 42, x - 1, y - 36);
+		line(x - 2, y - 43, x + 3, y - 37);
+		strokeWeight(1);
+	}
+	if(snow.energy <= 60)
+	{
+		push();
+		translate(x + 4, y - 66);
+		rotate(0.6);
+		stroke(190,140,100);
+		fill(250,226,196);
+		rect(-7, -3, 14, 6, 3);
+		pop();
+	}
+	if(snow.energy <= 40)
+	{
+		noStroke();
+		fill(120,70,150,150);
+		ellipse(x - 5, y - 60, 9, 7);
+		stroke(190,24,36);
+		strokeWeight(2);
+		line(x + 1, y - 30, x + 7, y - 25);
+		strokeWeight(1);
+	}
+	noStroke();
+}
+
+function drawHits() // "-20" floating up, and red edges when just hurt.
+{
+	for(var i=snow.hits.length-1; i>=0; i--)
+	{
+		var h = snow.hits[i];
+		h.time += 1;
+		push();
+		textAlign(CENTER);
+		textFont("Tahoma");
+		textSize(24);
+		stroke(60,0,10);
+		strokeWeight(3);
+		fill(255,110,110);
+		text(h.words, h.x, h.y - h.time*0.7);
+		pop();
+		if(h.time > 50)
+		{
+			snow.hits.splice(i, 1);
+		}
+	}
+}
+
+function drawHurtFlash()
+{
+	if(snow.safe > 45)
+	{
+		var g = drawingContext.createRadialGradient(width/2, height/2, 260, width/2, height/2, 600);
+		g.addColorStop(0, 'rgba(220,20,40,0)');
+		g.addColorStop(1, 'rgba(220,20,40,' + 0.6*(snow.safe - 45)/25 + ')');
+		drawingContext.save();
+		drawingContext.fillStyle = g;
+		drawingContext.fillRect(0, 0, width, height);
+		drawingContext.restore();
+	}
+}
+
 function drawLevel2Items() // the key and the sword, under the coins.
 {
+	drawHurtFlash();
+	if(gameChar_world_x < LAKE_LEFT || snow.energy < 100)
+	{
+		drawEnergyBar();
+	}
 	push();
 	if(snow.hasIglooKey)
 	{
@@ -1287,9 +1928,9 @@ function drawLevel2Items() // the key and the sword, under the coins.
 
 function drawDoorHint()
 {
-	if(abs(gameChar_world_x - DOOR_X) < 130 && gameChar_depth < 60 && !isFlying && !hasSword)
+	if(abs(gameChar_world_x - DOOR_X) < 130 && gameChar_depth < 60 && !isFlying && (!hasSword || snow.energy < 100))
 	{
-		var words = houseKey ? "Press Up to go in" : "Locked. The key is on the left end of Level 1!";
+		var words = houseKey ? (snow.energy < 100 ? "Press Up to go in and heal" : "Press Up to go in") : "Locked. The key is on the left end of Level 1!";
 		drawHint(max(DOOR_X, 130 - scrollPos), floorPos_y - 200, words);
 	}
 }
@@ -1763,7 +2404,12 @@ function drawSnowFront() // everything in front of the player, inside the scroll
 	}
 	
 	drawDoorHint();
+	drawHits();
 	var x = gameChar_world_x;
+	if(snow.energy <= 40 && snow.hits.length == 0 && houseKey && x > 270 && x < LAKE_LEFT && !isFlying)
+	{
+		drawHint(x, gameChar_y - 112, "Heal in the house!");
+	}
 	if(snow.keyTime > 0)
 	{
 		drawHint(IGLOO_X, floorPos_y - 150, "The igloo key! It opens a chest in Level 3");
@@ -1945,6 +2591,10 @@ function drawCabin(d)
 	quad(112, -88, 0, -166, 0, -146, 84, -88);
 	fill(56,34,24);
 	rect(-18, -58, 36, 58, 3); // door
+	if(d.isHouse)
+	{
+		drawHouseFront();
+	}
 	if(d.isHouse && houseKey) // the one the key opens
 	{
 		fill(255,206,96, 40 + 25*sin(frameCount*0.07));
@@ -1962,6 +2612,46 @@ function drawCabin(d)
 		rect(i*52 - 1, -64, 3, 30);
 		rect(i*52 - 15, -50, 30, 3);
 	}
+}
+
+function drawHouseFront() // makes the house with the sword and the first aid kit special.
+{
+	fill(158,46,48);//red door
+	rect(-15, -55, 30, 55, 3);
+	fill(132,34,40);
+	rect(-10, -22, 20, 16, 2);
+	drawWreath(0, -40, 0.42);
+	fill(236,226,204);//door step
+	rect(-24, -4, 48, 6, 2);
+	for(var i=-1; i<=1; i+=2)
+	{
+		fill(158,46,48);//shutters
+		rect(i*52 - 23, -65, 7, 32, 1);
+		rect(i*52 + 16, -65, 7, 32, 1);
+		fill(120,74,48);//flower box with snow
+		rect(i*52 - 20, -30, 40, 8, 2);
+		fill(238,245,255);
+		ellipse(i*52, -31, 38, 7);
+		fill(222,48,58);
+		ellipse(i*52 - 10, -34, 6, 6);
+		ellipse(i*52, -36, 6, 6);
+		ellipse(i*52 + 10, -34, 6, 6);
+		fill(74,45,30);//lantern next to the door
+		rect(i*26 - 4, -52, 8, 12, 2);
+		fill(255,224,130);
+		rect(i*26 - 2, -50, 4, 8);
+	}
+	for(var i=0; i<13; i++) // lights along the roof
+	{
+		var k = (i + floor(frameCount/22)) % 4;
+		fill([255,255,120,120][k], [96,214,230,190][k], [96,90,140,255][k]);
+		ellipse(-96 + i*16, -83 + 3*sin(i*1.6), 7, 9);
+	}
+	fill(255);//first aid sign
+	ellipse(0, -112, 27, 27);
+	fill(220,48,56);
+	rect(-3, -121, 6, 18);
+	rect(-9, -115, 18, 6);
 }
 
 function drawLampPost()

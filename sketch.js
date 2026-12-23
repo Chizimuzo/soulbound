@@ -1763,10 +1763,15 @@ function drawPlayer() // the game character, with its shadow or half in the pond
 			fill([color(0,90,0,130), color(130,150,190,150), color(24,12,18,130)][level - 1]);
 			ellipse(gameChar_x, floorPos_y + gameChar_depth - heightAt(gameChar_world_x, gameChar_depth), 34, 9);
 		}
+		if(level == 2 && snow.safe > 0 && snow.safe % 10 < 4) // blinks after a hit.
+		{
+			return;
+		}
 		stroke(50);
 		drawGameChar();
 		if(level == 2)
 		{
+			drawWounds();
 			drawPlayerSword();
 		}
 		else if(level == 3)
