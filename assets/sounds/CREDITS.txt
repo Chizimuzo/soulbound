@@ -2,7 +2,7 @@ SOUND CREDITS
 
 The sounds in this folder were mixed for this game. Some parts were made from
 scratch (splash, wind, whooshes, chimes, rumbles, bubbles, sea creatures
-and everything in the haunted castle). The recorded parts come from
+everything in the haunted castle and in the Wild West). The recorded parts come from
 Minetest Game (https://github.com/luanti-org/minetest_game) and were cut,
 layered and changed in volume.
 
@@ -28,6 +28,8 @@ Recordings used:
 
 The castle music (anthem) is a new trap beat made for this game. Its organ tune is from
 Bach's Toccata and Fugue in D minor, which is in the public domain. No recording was used.
+
+The Wild West music (western) is an original tune made for this game.
 
 Because some parts are CC BY-SA 3.0, the mixed sounds in this folder are shared
 under the same licence: https://creativecommons.org/licenses/by-sa/3.0/

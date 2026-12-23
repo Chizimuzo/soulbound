@@ -500,6 +500,12 @@ function updateCastle()
 		levelcompleteSound.play();
 	}
 	
+	if(!castle.hasTicket && castle.x > 10470) // a train ticket, level 6 is next
+	{
+		castle.hasTicket = true;
+		showCastleMessage("A train ticket to the Wild West!");
+		playSound('whistle', 0.35);
+	}
 	updateDoors();
 	updateLedges();
 	updateCandles();
@@ -1777,6 +1783,21 @@ function drawCastleThings() // graves, levers, candles, lamps, magic paintings
 	for(var i=0; i<3; i++)
 	{
 		drawMagicCandle(castle.candles[i], i);
+	}
+	if(!castle.hasTicket && isSeen(10485, 60)) // the golden train ticket
+	{
+		push();
+		translate(10485, CASTLE_FLOOR - 42 + 4*sin(frameCount*0.06));
+		rotate(-0.2);
+		drawGlow(0, 0, 60, 255, 230, 140, 0.7);
+		noStroke();
+		fill(255,214,90);
+		rect(-24, -13, 48, 26, 4);
+		fill(140,70,40);
+		rect(-13, -7, 26, 3);
+		rect(-13, -1, 26, 3);
+		rect(-13, 5, 16, 3);
+		pop();
 	}
 	for(var i=0; i<castle.paintings.length; i++)
 	{

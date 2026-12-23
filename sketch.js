@@ -119,6 +119,7 @@ function setup()
 	resetFireProgress();
 	resetSeaProgress();
 	resetCastleProgress();
+	resetWestProgress();
 	startGame();
 }
 
@@ -137,6 +138,11 @@ function draw()
 	if(level == 5) // and the castle is in level5.js
 	{
 		playCastle();
+		return;
+	}
+	if(level == 6) // and the train is in level6.js
+	{
+		playWest();
 		return;
 	}
 	var enemiesDrawn = false;
@@ -446,7 +452,7 @@ function keyPressed() //"key"=keyboard.
 {
     if(keyCode == 82 && (gameState == 'gameover' || gameState == 'complete')) // R key retries.
     {
-       if(level == 5 && gameState == 'complete')
+       if(level == 6 && gameState == 'complete')
        {
           goToLevel(1); // the whole game again.
        }
@@ -458,7 +464,7 @@ function keyPressed() //"key"=keyboard.
     }
     if(keyCode == 13 && gameState == 'complete') // Enter key goes on to the next level.
     {
-       goToLevel(level < 5 ? level + 1 : 1);
+       goToLevel(level < 6 ? level + 1 : 1);
        return;
     }
     if(keyCode == 83) // S key swings the sword or shoots ice.
@@ -471,18 +477,22 @@ function keyPressed() //"key"=keyboard.
        {
           shootBubble();
        }
+       else if(level == 6)
+       {
+          throwLasso();
+       }
        else
        {
           swingSword();
        }
        return;
     }
-    if(keyCode >= 49 && keyCode <= 53) // testing: the keys 1 to 5 jump to a level.
+    if(keyCode >= 49 && keyCode <= 54) // testing: the keys 1 to 6 jump to a level.
     {
        goToLevel(keyCode - 48);
        return;
     }
-    if(keyCode == 70 && gameState == 'playing' && !isPlummeting && !(level == 3 && fire.burn > 0) && !(level == 2 && snow.cold > 0) && !(level == 4 && sea.dead > 0) && !(level == 5 && castle.dead > 0)) // F key turns flying on and off.
+    if(keyCode == 70 && gameState == 'playing' && !isPlummeting && !(level == 3 && fire.burn > 0) && !(level == 2 && snow.cold > 0) && !(level == 4 && sea.dead > 0) && !(level == 5 && castle.dead > 0) && !(level == 6 && west.dead > 0)) // F key turns flying on and off.
     {
        isFlying = !isFlying;
        isGrounded = false;
@@ -1480,9 +1490,16 @@ function drawMessages()// the words on the screen after a game over or a finishe
 			text('Press Enter or click the game for Level 5: Haunted Castle', width/2, height/2 + 16);
 			text('Press R to play Level 4 again', width/2, height/2 + 46);
 		}
-		else
+		else if(level == 5)
 		{
 			text('YOU BEAT THE VAMPIRE!', width/2, height/2 - 20);
+			textSize(20);
+			text('Press Enter or click the game for Level 6: Wild West Train', width/2, height/2 + 16);
+			text('Press R to play Level 5 again', width/2, height/2 + 46);
+		}
+		else
+		{
+			text('YOU STOPPED THE TRAIN!', width/2, height/2 - 20);
 			textSize(20);
 			text('You finished the game with ' + game_score + ' coins', width/2, height/2 + 16);
 			text('Press R or click to play again from Level 1', width/2, height/2 + 46);
@@ -2235,6 +2252,7 @@ function retryGame() // resets lives and restarts the level from gameover or com
 	resetFireProgress();
 	resetSeaProgress();
 	resetCastleProgress();
+	resetWestProgress();
 	checkpoint.isReached = false; // a new game starts from the beginning.
 	startGame();
 }
@@ -2243,11 +2261,11 @@ function mousePressed() // click to retry when gameover or complete.
 {
 	if(level >= 4 && gameState == 'playing')
 	{
-		startMouseAim(); // the bubble blaster and the lantern point at the mouse.
+		startMouseAim(); // the bubble blaster, the lantern and the lasso point at the mouse.
 	}
 	else if(gameState == 'complete')
 	{
-		goToLevel(level < 5 ? level + 1 : 1);
+		goToLevel(level < 6 ? level + 1 : 1);
 	}
 	else if(gameState == 'gameover')
 	{
@@ -2303,6 +2321,11 @@ function startGame()
 	if(level == 5)
 	{
 		startLevel5(oldCollectables, oldScore);
+		return;
+	}
+	if(level == 6)
+	{
+		startLevel6(oldCollectables, oldScore);
 		return;
 	}
 	
