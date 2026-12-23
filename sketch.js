@@ -1183,6 +1183,37 @@ function Enemy(x, y, range)
 	}
 }
 
+function createFlyingEnemy(x, y, range)// robot with wings, flies down and up by range.
+{
+	var e = new Enemy(x, y, 0);
+	var drawRobot = e.draw;
+	e.topY = y;
+	
+	e.update = function()
+	{
+		this.y += this.inc;
+		if(this.y >= this.topY + range)
+		{
+			this.inc = -1;
+		}
+		else if(this.y <= this.topY)
+		{
+			this.inc = 1;
+		}
+	}
+	
+	e.draw = function()
+	{
+		var flap = sin(frameCount*0.3)*5;
+		stroke(1);
+		fill(245);
+		triangle(this.x-18, this.y-24, this.x-44, this.y-38+flap, this.x-34, this.y-16);//left wing
+		triangle(this.x+18, this.y-24, this.x+44, this.y-38+flap, this.x+34, this.y-16);//right wing
+		drawRobot.call(this);
+	}
+	return e;
+}
+
 function retryGame() // resets lives and restarts the level from gameover or complete.
 {
 	lives = 3;
@@ -1256,6 +1287,19 @@ function startGame()
 					{x_pos:4720, y_pos:floorPos_y-290, size:27, size2:35, isFound:false},
 					{x_pos:5185, y_pos:floorPos_y-175, size:27, size2:35, isFound:false},
 					{x_pos:5840, y_pos:floorPos_y-175, size:27, size2:35, isFound:false},
+					{x_pos:4500, y_pos:floorPos_y-155, size:27, size2:35, isFound:false},
+					{x_pos:4560, y_pos:floorPos_y-155, size:27, size2:35, isFound:false},
+					{x_pos:4825, y_pos:floorPos_y-155, size:27, size2:35, isFound:false},
+					{x_pos:4885, y_pos:floorPos_y-155, size:27, size2:35, isFound:false},
+					{x_pos:5345, y_pos:floorPos_y-300, size:27, size2:35, isFound:false},
+					{x_pos:5490, y_pos:floorPos_y-55, size:27, size2:35, isFound:false},
+					{x_pos:5540, y_pos:floorPos_y-55, size:27, size2:35, isFound:false},
+					{x_pos:5590, y_pos:floorPos_y-55, size:27, size2:35, isFound:false},
+					{x_pos:5695, y_pos:floorPos_y-165, size:27, size2:35, isFound:false},
+					{x_pos:6015, y_pos:floorPos_y-310, size:27, size2:35, isFound:false},
+					{x_pos:6185, y_pos:floorPos_y-115, size:27, size2:35, isFound:false},
+					{x_pos:6510, y_pos:floorPos_y, size:40, size2:40, isFound:false},
+					{x_pos:6570, y_pos:floorPos_y, size:40, size2:40, isFound:false},
 				   ];
     
     canyons = [{x_pos:-900, width:100, isFound:false},
@@ -1372,5 +1416,11 @@ function startGame()
 	enemies.push(new Enemy(3120,floorPos_y,90));
 	enemies.push(new Enemy(-300,floorPos_y,90));
 	enemies.push(new Enemy(-1030,floorPos_y,120));
+	
+	// robots around the pit
+	enemies.push(createFlyingEnemy(4690,floorPos_y-150,110)); // between the first two tall platforms
+	enemies.push(new Enemy(5475,floorPos_y-30,85)); // guards the coins on the low platform
+	enemies.push(createFlyingEnemy(6015,floorPos_y-220,120)); // before the last floating platform
+	enemies.push(new Enemy(6640,floorPos_y,80)); // guards the finish flag
 }
 
