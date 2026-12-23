@@ -387,7 +387,7 @@ function updateSled(x, feet)
 		sled.isRiding = false;
 		return;
 	}
-	if(!sled.isRiding && !sled.isDone && !isPlummeting && abs(x - sled.x) < 30 && gameChar_depth < 30 && feet < 25)
+	if(!sled.isRiding && !sled.isDone && !isPlummeting && abs(x - sled.x) < 34 && gameChar_depth < 30) // catches the player in a jump too
 	{
 		sled.isRiding = true;
 		gameChar_y -= gameChar_depth;

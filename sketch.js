@@ -1785,6 +1785,7 @@ function drawTreasureText()
 		textAlign(CENTER);
 		textFont("Tahoma");
 		textSize(20);
+		chest_screen_x = max(chest_screen_x, textWidth(message)/2 + 24); // stays on the screen.
 		noStroke();
 		fill(255);
 		rect(chest_screen_x - textWidth(message)/2 - 12, floorPos_y + 18, textWidth(message) + 24, 32, 8);
