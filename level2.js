@@ -1,0 +1,1401 @@
+// ------------------------------------------------------------
+// LEVEL 2: Snowy night
+// Village -> frozen lake -> ice cave -> sled ride -> the yeti
+// sketch.js runs the game, this file has everything that is only in level 2.
+// ------------------------------------------------------------
+var level = 1;
+var level1Score = 0; // coins brought along from level 1.
+var snow;            // everything that moves or changes in level 2.
+var nightSky;        // the sky picture, drawn once.
+var snowflakes = [];
+
+var CAVE_LEFT = 3130;
+var CAVE_RIGHT = 4630;
+var LAKE_LEFT = 1250;
+var LAKE_RIGHT = 2860;
+
+function goToLevel(number)
+{
+	if(number == 2 && level == 1)
+	{
+		level1Score = game_score;
+		lives = max(lives, 3); // the extra life from the treasure is kept.
+	}
+	else
+	{
+		lives = 3;
+	}
+	if(number == 1)
+	{
+		treasure = createTreasure();
+	}
+	level = number;
+	gameState = 'playing';
+	checkpoint = {x_pos: number == 1 ? 3860 : 0, isReached:false};
+	startGame();
+}
+
+function startLevel2(oldCollectables, oldScore)
+{
+	trees_x = [];
+	canyons = [];
+	enemies = [];
+	fish = [];
+	swimmers = [];
+	bushes_x = [];
+	pit = {x_pos:-99999, width:0};
+	boat = {x:-99999, y:0, length:0, hasPlayer:false, isSafe:false, update:function(){ return 0; }};
+	flagpole = {isReached:false, x_pos:9950};
+	outOfReach = {isReached:false, x_pos:-260};
+	
+	snow = {
+		speed:0, // sideways speed of the player, ice keeps you sliding.
+		sinkY:0, // the water line, when falling through the thin ice.
+		isHurt:false,
+		holes:[{x:3100, width:1560}, // the ice cave
+			   {x:6000, width:250},  // two ravines on the sled ride
+			   {x:7450, width:250}],
+		thinIce:[], penguins:[], icicles:[], snowballs:[],
+		campfires:[2960, 4740, 8560],
+		sled:{x:4930, isRiding:false, isDone:false},
+		yeti:{x:9450, depth:0, lives:3, dizzy:0, throwTime:0, inc:-1},
+		gate:{x:9780, melt:0}
+	};
+	
+	var ice = [[1560,0], [1690,72], [1930,34], [2040,112], [2270,0], [2360,82], [2590,46], [2630,122]];
+	for(var i=0; i<ice.length; i++)
+	{
+		snow.thinIce.push({x:ice[i][0], depth:ice[i][1], time:0, isBroken:false});
+	}
+	
+	// penguins sliding on the lake. depth = how far below the path.
+	snow.penguins = [{x:1420, from:1400, to:1800, depth:0, inc:3},
+					 {x:2100, from:1720, to:2140, depth:50, inc:-3.5},
+					 {x:2380, from:2360, to:2780, depth:0, inc:3.5},
+					 {x:2300, from:1500, to:2700, depth:100, inc:4.5}];
+	
+	var icicles_x = [3300, 3705, 4150, 4325];
+	for(var i=0; i<icicles_x.length; i++)
+	{
+		snow.icicles.push({x:icicles_x[i], y:135, speed:0, shake:0, wait:0});
+	}
+	
+	platforms = [createIcePillar(3200, floorPos_y-50, 170),
+				 createCrumbling(3510, floorPos_y-110, 125),
+				 createCrumbling(3785, floorPos_y-150, 125),
+				 createIcePillar(4060, floorPos_y-80, 180),
+				 createCrumbling(4390, floorPos_y-140, 125)];
+	
+	decorations = [
+		// the village
+		{draw:drawCabin, x_pos:120, y_pos:0, size:1.1},
+		{draw:drawCabin, x_pos:760, y_pos:0, size:0.9},
+		{draw:drawLightTree, x_pos:445, y_pos:0, size:1.2},
+		{draw:drawSnowman, x_pos:300, y_pos:112, size:1, isSnowman:true},
+		{draw:drawSnowman, x_pos:680, y_pos:84, size:0.9, isSnowman:true},
+		{draw:drawSnowman, x_pos:1010, y_pos:124, size:1, isSnowman:true},
+		{draw:drawLampPost, x_pos:590, y_pos:8, size:1},
+		{draw:drawLampPost, x_pos:980, y_pos:8, size:1},
+		{draw:drawLogPile, x_pos:-60, y_pos:96, size:1, solid:[48,10,36]},
+		{draw:drawIceSign, x_pos:1165, y_pos:44, size:1, words:"Thin ice! Keep moving"},
+		// after the lake
+		{draw:drawIgloo, x_pos:3010, y_pos:112, size:0.9},
+		// the sled ride
+		{draw:drawIceSign, x_pos:4850, y_pos:50, size:1, words:"Sled ride: jump!"},
+		{draw:drawSnowRock, x_pos:5400, y_pos:4, size:1, solid:[30,12,32], isCrash:true},
+		{draw:drawSnowRock, x_pos:6820, y_pos:4, size:1, solid:[30,12,32], isCrash:true},
+		{draw:drawSnowRock, x_pos:8200, y_pos:4, size:1, solid:[30,12,32], isCrash:true},
+		// the yeti
+		{draw:drawIgloo, x_pos:10150, y_pos:20, size:1.4},
+		{draw:drawLampPost, x_pos:9890, y_pos:8, size:1},
+		{draw:drawLampPost, x_pos:10010, y_pos:8, size:1}];
+	
+	// pine trees along the path, {position, size}
+	snow.pines = [[-190,1.1], [270,0.8], [930,1], [1130,0.75], [2900,0.9], [4700,0.8], [5080,1.1], [5230,0.75],
+				  [5600,1], [5820,0.8], [6420,1.1], [6610,0.8], [7040,1], [7260,1.15], [7860,0.85], [8040,1.1],
+				  [8420,0.9], [8800,1.1], [9080,0.8], [9330,1], [9650,0.85], [10400,1.1], [10600,0.9]];
+	
+	if(checkpoint.isReached) // keep the coins already collected.
+	{
+		collectables = oldCollectables;
+		game_score = oldScore;
+	}
+	else
+	{
+		collectables = createLevel2Coins();
+		game_score = level1Score;
+	}
+	
+	if(!nightSky)
+	{
+		createNightSky();
+	}
+}
+
+function createLevel2Coins()
+{
+	// {position, height above the path}, below 0 is down on the snow or the ice.
+	var spots = [[200,30], [840,30], [500,-90], [880,-60],
+				 [1480,-40], [1700,20], [1820,-100], [2150,-60], [2200,-120], [2480,-10], [2740,-90],
+				 [3285,95], [3440,190], [3572,155], [3847,195], [3975,230], [4150,125], [4290,210], [4452,185],
+				 [5320,120], [5400,155], [5480,120], [6040,130], [6125,165], [6210,130],
+				 [6740,120], [6820,155], [6900,120], [7490,130], [7575,165], [7660,130], [8200,155],
+				 [8750,-60], [8950,-110], [9150,30]];
+	var coins = [];
+	for(var i=0; i<spots.length; i++)
+	{
+		coins.push({x_pos:spots[i][0], y_pos:floorPos_y-spots[i][1], size:27, size2:38, isFound:false});
+	}
+	// held by the snowmen, collected by walking into them.
+	coins.push({x_pos:300, depth:106, size:27, inBush:true, isFound:false});
+	coins.push({x_pos:680, depth:84, size:27, inBush:true, isFound:false});
+	coins.push({x_pos:1010, depth:118, size:27, inBush:true, isFound:false});
+	return coins;
+}
+
+// ------------------------------
+// Moving
+// ------------------------------
+function moveWorld(x) // moves the character, or the background near the edge of the screen.
+{
+	if((x > 0 && gameChar_x < width * 0.8) || (x < 0 && gameChar_x > width * 0.2))
+	{
+		gameChar_x += x;
+	}
+	else
+	{
+		scrollPos -= x;
+	}
+}
+
+function isOnLake()
+{
+	return gameChar_world_x > LAKE_LEFT && gameChar_world_x < LAKE_RIGHT;
+}
+
+function moveLevel2()
+{
+	if(isFlying || isPlummeting)
+	{
+		snow.speed = 0;
+		return;
+	}
+	var world_x = gameChar_x - scrollPos;
+	
+	if(snow.sled.isRiding) // the sled drives by itself.
+	{
+		world_x += 7;
+		gameChar_x += (300 - gameChar_x) * 0.05; // look further ahead.
+		scrollPos = gameChar_x - world_x;
+		return;
+	}
+	
+	var isOnIce = isGrounded && (isOnLake() || gameChar_y < floorPos_y);
+	var push = isOnIce ? 0.2 : 0.7;
+	var slow = 0.75;
+	if(isOnIce)
+	{
+		slow = isOnLake() ? 0.98 : 0.94;
+	}
+	else if(!isGrounded)
+	{
+		slow = 0.96;
+	}
+	
+	if(isRight && !isLeft)
+	{
+		snow.speed = min(snow.speed + push, 4.6);
+	}
+	else if(isLeft && !isRight)
+	{
+		snow.speed = max(snow.speed - push, -4.6);
+	}
+	else
+	{
+		snow.speed *= slow;
+		if(abs(snow.speed) < 0.1)
+		{
+			snow.speed = 0;
+		}
+	}
+	
+	if(world_x + snow.speed < outOfReach.x_pos + 20
+	   || (snow.gate.melt < 1 && world_x + snow.speed > snow.gate.x - 25 && world_x < snow.gate.x + 40)
+	   || !canWalk(snow.speed, 0))
+	{
+		snow.speed = 0;
+	}
+	moveWorld(snow.speed);
+}
+
+function isOverHole(x, depth) // the ravines and the broken ice.
+{
+	for(var i=0; i<snow.holes.length; i++)
+	{
+		if(x > snow.holes[i].x && x < snow.holes[i].x + snow.holes[i].width)
+		{
+			return true;
+		}
+	}
+	for(var i=0; i<snow.thinIce.length; i++)
+	{
+		if(snow.thinIce[i].isBroken && isOnThinIce(snow.thinIce[i], x, depth))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+function isOnThinIce(t_ice, x, depth)
+{
+	return sq((x - t_ice.x)/72) + sq((depth - t_ice.depth)/22) < 1;
+}
+
+// ------------------------------
+// Everything that happens in level 2, once every frame
+// ------------------------------
+function updateLevel2()
+{
+	var x = gameChar_x - scrollPos;
+	var ground_y = floorPos_y + gameChar_depth;
+	var feet = ground_y - gameChar_y; // how high the player is above the ground.
+	
+	// campfires save your place.
+	for(var i=0; i<snow.campfires.length; i++)
+	{
+		if(!isPlummeting && x >= snow.campfires[i] && (!checkpoint.isReached || checkpoint.x_pos < snow.campfires[i]))
+		{
+			checkpoint.isReached = true;
+			checkpoint.x_pos = snow.campfires[i];
+			coinSound.play();
+		}
+	}
+	
+	updateThinIce(x, feet);
+	updateSled(x, feet);
+	
+	for(var i=0; i<snow.penguins.length; i++)
+	{
+		var p = snow.penguins[i];
+		p.x += p.inc;
+		if((p.x > p.to && p.inc > 0) || (p.x < p.from && p.inc < 0))
+		{
+			p.inc *= -1;
+		}
+		if(abs(x - p.x) < 32 && abs(gameChar_depth - p.depth) < 15 && feet < 24)
+		{
+			snow.isHurt = true;
+		}
+	}
+	
+	updateIcicles(x);
+	updateYeti(x, feet);
+	
+	if(snow.isHurt)
+	{
+		snow.isHurt = false;
+		if(!isFlying && !isPlummeting)
+		{
+			lives -= 1;
+			if(lives > 0)
+			{
+				startGame();
+			}
+			else
+			{
+				gameState = 'gameover';
+			}
+		}
+	}
+}
+
+function updateThinIce(x, feet) // cracks while the player is on it, breaks after a short time.
+{
+	for(var i=0; i<snow.thinIce.length; i++)
+	{
+		var t = snow.thinIce[i];
+		if(t.isBroken)
+		{
+			t.time -= 1;
+			if(t.time <= 0 && !isPlummeting) // frozen again.
+			{
+				t.isBroken = false;
+				t.time = 0;
+			}
+		}
+		else if(!isFlying && feet < 2 && isOnThinIce(t, x, gameChar_depth))
+		{
+			t.time += 1;
+			if(t.time > 55)
+			{
+				t.isBroken = true;
+				t.time = 300;
+				snow.sinkY = gameChar_y + 4;
+			}
+		}
+		else
+		{
+			t.time = max(0, t.time - 0.5);
+		}
+	}
+}
+
+function updateSled(x, feet)
+{
+	var sled = snow.sled;
+	if(isFlying)
+	{
+		sled.isRiding = false;
+		return;
+	}
+	if(!sled.isRiding && !sled.isDone && !isPlummeting && abs(x - sled.x) < 30 && gameChar_depth < 30 && feet < 25)
+	{
+		sled.isRiding = true;
+		gameChar_y -= gameChar_depth;
+		gameChar_depth = 0;
+		jumpSound.play();
+	}
+	if(sled.isRiding)
+	{
+		sled.x = x;
+		for(var i=0; i<decorations.length; i++) // crash into a rock.
+		{
+			if(decorations[i].isCrash && abs(x - decorations[i].x_pos) < 24 && floorPos_y - gameChar_y < 22)
+			{
+				snow.isHurt = true;
+			}
+		}
+		if(x > 8440) // the end of the ride.
+		{
+			sled.isRiding = false;
+			sled.isDone = true;
+			snow.speed = 4;
+		}
+	}
+}
+
+function updateIcicles(x) // shake when the player comes close, then fall.
+{
+	for(var i=0; i<snow.icicles.length; i++)
+	{
+		var c = snow.icicles[i];
+		if(c.wait > 0) // a new one is growing.
+		{
+			c.wait -= 1;
+		}
+		else if(c.speed > 0)
+		{
+			c.speed += 0.5;
+			c.y += c.speed;
+			if(abs(x - c.x) < 18 && c.y > gameChar_y - 66 && c.y - 60 < gameChar_y)
+			{
+				snow.isHurt = true;
+			}
+			if(c.y > height + 60)
+			{
+				c.y = 135;
+				c.speed = 0;
+				c.shake = 0;
+				c.wait = 160;
+			}
+		}
+		else if(c.shake > 0)
+		{
+			c.shake += 1;
+			if(c.shake > 32)
+			{
+				c.speed = 1;
+			}
+		}
+		else if(abs(x - c.x) < 75 && !isFlying)
+		{
+			c.shake = 1;
+		}
+	}
+}
+
+function updateYeti(x, feet)
+{
+	var y = snow.yeti;
+	if(y.lives <= 0) // beaten, he takes a nap and the ice wall melts.
+	{
+		snow.gate.melt = min(1, snow.gate.melt + 0.015);
+	}
+	else if(y.dizzy > 0)
+	{
+		y.dizzy -= 1;
+	}
+	else if(abs(x - y.x) < 850 && !isFlying)
+	{
+		y.x += y.inc;
+		if(y.x < 9330 || y.x > 9600)
+		{
+			y.inc = y.x < 9330 ? 1 : -1;
+		}
+		y.depth += constrain(gameChar_depth - y.depth, -0.6, 0.6); // follows the player.
+		
+		y.throwTime += 1;
+		if(y.throwTime > 115)
+		{
+			y.throwTime = 0;
+			var side = x < y.x ? -1 : 1;
+			snow.snowballs.push({x:y.x + side*45, depth:gameChar_depth, inc:side*4.5, size:30});
+		}
+	}
+	
+	// jump on his head.
+	if(y.lives > 0 && y.dizzy == 0 && !isFlying && abs(gameChar_depth - y.depth) < 34)
+	{
+		if(velocityY > 0 && !isGrounded && abs(x - y.x) < 50 && feet > 62 && feet < 112)
+		{
+			y.lives -= 1;
+			y.dizzy = 100;
+			y.throwTime = 0;
+			velocityY = -11;
+			isBouncing = true;
+			coinSound.play();
+			if(y.lives == 0)
+			{
+				levelcompleteSound.play();
+				snow.snowballs = [];
+			}
+		}
+		else if(abs(x - y.x) < 40 && feet < 62)
+		{
+			snow.isHurt = true;
+		}
+	}
+	
+	for(var i=snow.snowballs.length-1; i>=0; i--)
+	{
+		var b = snow.snowballs[i];
+		b.x += b.inc;
+		b.size = min(b.size + 0.1, 50); // grows while it rolls.
+		if(abs(x - b.x) < b.size/2 + 6 && abs(gameChar_depth - b.depth) < 18 && feet < b.size*0.8)
+		{
+			snow.isHurt = true;
+		}
+		if(b.x < 8620 || b.x > snow.gate.x - 20)
+		{
+			snow.snowballs.splice(i, 1);
+		}
+	}
+}
+
+// ------------------------------
+// Platforms in the ice cave
+// ------------------------------
+function createIcePillar(x, y, length)
+{
+	var p = createPlatforms(x, y, length);
+	p.draw = function()
+	{
+		noStroke();
+		fill(92,150,196);
+		quad(this.x + 8, this.y + 12, this.x + this.length - 8, this.y + 12,
+			 this.x + this.length - 26, height, this.x + 26, height);
+		fill(66,118,166);//shaded side
+		quad(this.x + this.length - 42, this.y + 12, this.x + this.length - 8, this.y + 12,
+			 this.x + this.length - 26, height, this.x + this.length - 50, height);
+		fill(196,232,250);
+		rect(this.x, this.y, this.length, 18, 6);
+		fill(255);
+		rect(this.x + 12, this.y + 4, this.length*0.35, 4, 2);
+	};
+	return p;
+}
+
+function createCrumbling(x, y, length) // falls down shortly after the player lands on it.
+{
+	var p = createPlatforms(x, y, length);
+	var isInside = p.checkContact;
+	p.time = 0; // how long it has been stood on.
+	p.fall = 0;
+	p.onStand = function()
+	{
+		this.time = max(this.time, 1);
+	};
+	p.checkContact = function(gc_x, oldY, newY)
+	{
+		return this.fall == 0 && isInside.call(this, gc_x, oldY, newY);
+	};
+	p.update = function()
+	{
+		if(this.time > 0)
+		{
+			this.time += 1;
+		}
+		if(this.time > 60)
+		{
+			this.fall += 1;
+		}
+		if(this.time > 230) // a new one freezes.
+		{
+			this.time = 0;
+			this.fall = 0;
+		}
+	};
+	p.draw = function()
+	{
+		if(this.fall > 60)
+		{
+			return;
+		}
+		var shake = this.time > 0 && this.fall == 0 ? 2*sin(frameCount*1.5) : 0;
+		push();
+		translate(this.x + shake, this.y + this.fall*this.fall*0.25);
+		noStroke();
+		fill(120,178,216);
+		triangle(12, 14, 46, 14, 28, 44);
+		triangle(40, 14, 84, 14, 62, 56);
+		triangle(78, 14, this.length - 12, 14, 97, 40);
+		fill(176,218,240);
+		rect(0, 0, this.length, 18, 5);
+		stroke(70,120,165); // cracks show it is not safe.
+		strokeWeight(2);
+		noFill();
+		line(30, 1, 38, 10);
+		line(38, 10, 34, 17);
+		line(82, 1, 76, 9);
+		line(76, 9, 86, 17);
+		pop();
+	};
+	return p;
+}
+
+// ------------------------------
+// Drawing the world
+// ------------------------------
+function createNightSky()
+{
+	nightSky = createGraphics(width, height);
+	var ctx = nightSky.drawingContext;
+	var g = ctx.createLinearGradient(0, 0, 0, floorPos_y);
+	g.addColorStop(0, 'rgb(8,12,38)');
+	g.addColorStop(0.6, 'rgb(24,38,88)');
+	g.addColorStop(1, 'rgb(64,86,146)');
+	ctx.fillStyle = g;
+	ctx.fillRect(0, 0, width, height);
+	nightSky.noStroke();
+	for(var i=0; i<130; i++) // small stars
+	{
+		nightSky.fill(255, 255, 240, 90 + (i*47)%150);
+		var size = 1.5 + (i%4)*0.6;
+		nightSky.ellipse((i*397)%width, (i*173)%330, size, size);
+	}
+	for(var i=0; i<110; i++)
+	{
+		snowflakes.push({x:(i*211)%width, y:(i*157)%height, size:2 + (i%4), wave:i});
+	}
+}
+
+function drawNorthernLights()
+{
+	var colours = [[70,230,170], [90,150,240]];
+	noFill();
+	strokeWeight(9);
+	for(var i=0; i<2; i++)
+	{
+		for(var x=-10; x<width+10; x+=9)
+		{
+			var y = 70 + i*46 + 26*sin(x*0.007 + frameCount*0.008 + i*2);
+			var long = 46 + 26*sin(x*0.019 - frameCount*0.012 + i);
+			stroke(colours[i][0], colours[i][1], colours[i][2], 34);
+			line(x, y, x, y + long);
+			line(x, y + long*0.4, x, y + long);
+		}
+	}
+	strokeWeight(1);
+	noStroke();
+}
+
+function drawMoon()
+{
+	noStroke();
+	fill(255,250,220,16); // moon with a glow
+	ellipse(690, 150, 200, 200);
+	ellipse(690, 150, 150, 150);
+	fill(250,246,220);
+	ellipse(690, 150, 96, 96);
+	fill(228,222,194);
+	ellipse(672, 136, 20, 20);
+	ellipse(708, 166, 26, 26);
+	ellipse(706, 126, 11, 11);
+}
+
+function drawSnowHills()
+{
+	noStroke();
+	// far mountains with snow on top
+	for(var i=-1; i<6; i++)
+	{
+		var x = i*260 + (scrollPos*0.06)%260;
+		var top = 215 + 45*sin((i - floor(scrollPos*0.06/260))*2.4);
+		fill(48,64,118);
+		triangle(x - 60, floorPos_y, x + 130, top, x + 330, floorPos_y);
+		fill(188,204,236);
+		triangle(x + 130 - 38, top + (floorPos_y-top)*0.2, x + 130, top, x + 130 + 40, top + (floorPos_y-top)*0.2);
+	}
+	fill(70,92,150); // a far away forest on the first hill
+	var first = floor(-scrollPos*0.12/22);
+	for(var i=first-1; i<first+50; i++)
+	{
+		var tree_x = i*22 + scrollPos*0.12;
+		var tree_y = hillY(i*22, 330, 16, 150);
+		var tall = 30 + abs(i*37)%26;
+		triangle(tree_x - 12, tree_y + 8, tree_x + 12, tree_y + 8, tree_x, tree_y - tall);
+	}
+	drawSnowHill(0.12, 330, 16, 150, [70,92,150]);
+	drawSnowHill(0.25, 372, 16, 110, [112,138,190]);
+}
+
+function drawSnowHill(speed, y, size, wide, colour)
+{
+	fill(colour[0], colour[1], colour[2]);
+	beginShape();
+	vertex(0, floorPos_y + 2);
+	for(var x=0; x<=width+16; x+=16)
+	{
+		vertex(x, hillY(x - scrollPos*speed, y, size, wide));
+	}
+	vertex(width + 16, floorPos_y + 2);
+	endShape(CLOSE);
+}
+
+function drawSnowGround()
+{
+	var left = -scrollPos - 20;
+	noStroke();
+	fill(216,228,246);
+	rect(left, floorPos_y, width + 40, height - floorPos_y);
+	fill(240,246,255);
+	rect(left, floorPos_y, width + 40, 7);
+	
+	fill(196,211,236); // soft bumps in the snow
+	for(var i=floor(left/170); i<(left + width + 200)/170; i++)
+	{
+		ellipse(i*170 + 40, floorPos_y + 38 + abs(i*53)%88, 70 + abs(i*31)%50, 7);
+	}
+	
+	// the frozen lake
+	if(left < LAKE_RIGHT && left + width + 40 > LAKE_LEFT)
+	{
+		fill(128,184,220);
+		rect(LAKE_LEFT, floorPos_y, LAKE_RIGHT - LAKE_LEFT, height - floorPos_y);
+		fill(160,208,236);
+		rect(LAKE_LEFT, floorPos_y, LAKE_RIGHT - LAKE_LEFT, 5);
+		stroke(196,230,248);
+		strokeWeight(3);
+		for(var i=0; i<22; i++) // shine on the ice
+		{
+			var x = LAKE_LEFT + 40 + i*72;
+			var y = floorPos_y + 18 + (i*41)%112;
+			line(x, y + 9, x + 34, y);
+		}
+		strokeWeight(1);
+		noStroke();
+		for(var i=0; i<snow.thinIce.length; i++)
+		{
+			drawThinIce(snow.thinIce[i]);
+		}
+	}
+}
+
+function drawThinIce(t)
+{
+	push();
+	translate(t.x, floorPos_y + t.depth);
+	if(t.isBroken)
+	{
+		fill(196,230,248);
+		ellipse(0, 0, 152, 46);
+		fill(16,44,88);
+		ellipse(0, 0, 144, 40);
+		fill(196,230,248); // floating pieces
+		quad(-40, -4, -14, -9, -8, 2, -34, 6);
+		quad(16, 2, 40, -3, 46, 7, 22, 10);
+	}
+	else
+	{
+		fill(88,146,190);
+		ellipse(0, 0, 144, 40);
+		stroke(224,244,255);
+		strokeWeight(2);
+		noFill();
+		line(-14, -3, 6, 4);
+		line(6, 4, 22, -5);
+		if(t.time > 12) // more cracks when it is about to break.
+		{
+			line(-14, -3, -42, 6);
+			line(22, -5, 50, 2);
+			line(6, 4, 0, 16);
+		}
+		if(t.time > 32)
+		{
+			line(-42, 6, -62, -2);
+			line(-14, -3, -20, -16);
+			line(22, -5, 30, -16);
+			line(50, 2, 40, 13);
+		}
+	}
+	pop();
+}
+
+function drawHoles()
+{
+	noStroke();
+	for(var i=0; i<snow.holes.length; i++)
+	{
+		var h = snow.holes[i];
+		fill(12,24,56);
+		rect(h.x, floorPos_y, h.width, height - floorPos_y);
+		fill(150,196,228); // icy sides
+		quad(h.x, floorPos_y, h.x + 5, floorPos_y, h.x + 14, height, h.x, height);
+		fill(98,150,196);
+		quad(h.x + h.width - 16, floorPos_y, h.x + h.width, floorPos_y, h.x + h.width, height, h.x + h.width - 26, height);
+	}
+	drawHoleWater();
+}
+
+function drawHoleWater() // also drawn over the player while falling in.
+{
+	noStroke();
+	for(var i=0; i<snow.holes.length; i++)
+	{
+		var h = snow.holes[i];
+		fill(34,78,136,235);
+		rect(h.x + 10, floorPos_y + 62, h.width - 32, height - floorPos_y - 62);
+		fill(120,170,214,160);
+		rect(h.x + 10, floorPos_y + 62, h.width - 32, 3);
+	}
+}
+
+function drawCave()
+{
+	if(-scrollPos > CAVE_RIGHT + 100 || -scrollPos + width < CAVE_LEFT - 100)
+	{
+		return;
+	}
+	noStroke();
+	fill(24,34,72); // back wall
+	rect(CAVE_LEFT, 0, CAVE_RIGHT - CAVE_LEFT, floorPos_y);
+	fill(34,48,94);
+	for(var i=0; i<8; i++)
+	{
+		triangle(CAVE_LEFT + i*185, floorPos_y, CAVE_LEFT + 110 + i*185, 190 + (i*67)%90, CAVE_LEFT + 210 + i*185, floorPos_y);
+	}
+	// glowing crystals
+	for(var i=0; i<9; i++)
+	{
+		var x = CAVE_LEFT + 90 + i*165;
+		var y = 210 + (i*83)%170;
+		var glow = 26 + 14*sin(frameCount*0.04 + i);
+		var isPink = i % 3 == 1;
+		fill(isPink ? 226 : 90, isPink ? 130 : 226, 250, glow);
+		ellipse(x, y - 14, 110, 110);
+		fill(isPink ? 226 : 110, isPink ? 140 : 226, 250);
+		quad(x, y - 40, x + 9, y - 16, x, y, x - 9, y - 16);
+		fill(isPink ? 246 : 190, isPink ? 196 : 246, 255);
+		quad(x + 12, y - 22, x + 18, y - 9, x + 10, y, x + 5, y - 8);
+	}
+	// ceiling
+	fill(120,164,208);
+	rect(CAVE_LEFT - 20, -5, CAVE_RIGHT - CAVE_LEFT + 40, 62, 12);
+	for(var i=0; i<33; i++) // small icicles, these stay up.
+	{
+		triangle(CAVE_LEFT + i*46, 55, CAVE_LEFT + 26 + i*46, 55, CAVE_LEFT + 13 + i*46, 70 + (i*29)%26);
+	}
+	fill(236,244,255);
+	rect(CAVE_LEFT - 20, -5, CAVE_RIGHT - CAVE_LEFT + 40, 16);
+}
+
+function drawIcicles() // the big ones that fall.
+{
+	for(var i=0; i<snow.icicles.length; i++)
+	{
+		var c = snow.icicles[i];
+		var grow = c.wait > 0 ? 1 - c.wait/160 : 1;
+		var x = c.x + (c.shake > 0 && c.speed == 0 ? 3*sin(frameCount*1.4) : 0);
+		var top = c.speed > 0 ? c.y - 80 : 55;
+		noStroke();
+		fill(206,238,255);
+		triangle(x - 14*grow, top, x + 14*grow, top, x, top + 80*grow);
+		fill(150,200,234);
+		triangle(x + 3, top, x + 14*grow, top, x, top + 80*grow);
+	}
+}
+
+function drawSnowWorld()
+{
+	image(nightSky, 0, 0, width, height);
+	drawNorthernLights();
+	drawMoon();
+	drawSnowHills();
+	push();
+	translate(scrollPos, 0);
+	drawSnowGround();
+	drawCave();
+	drawHoles();
+	for(var i=0; i<snow.pines.length; i++)
+	{
+		if(abs(snow.pines[i][0] + scrollPos - width/2) < width)
+		{
+			drawSnowPine(snow.pines[i][0], snow.pines[i][1]);
+		}
+	}
+	// ice wall at the left end
+	fill(150,200,232);
+	rect(outOfReach.x_pos - 600, 0, 610, height);
+	fill(204,234,250);
+	rect(outOfReach.x_pos - 6, 0, 16, height);
+	
+	for(var i=0; i<platforms.length; i++)
+	{
+		if(platforms[i].update && gameState == 'playing')
+		{
+			platforms[i].update();
+		}
+		platforms[i].draw();
+	}
+	drawHoleWater();
+	for(var i=0; i<snow.campfires.length; i++)
+	{
+		drawCampfire(snow.campfires[i], checkpoint.isReached && checkpoint.x_pos >= snow.campfires[i]);
+	}
+	renderFlagpole();
+	drawGate();
+	for(var i=0; i<collectables.length; i++)
+	{
+		if(!collectables[i].isFound)
+		{
+			if(!collectables[i].inBush)
+			{
+				drawCollectable(collectables[i]);
+			}
+			checkCollectable(collectables[i]);
+		}
+	}
+	drawDecorations(false);
+	drawSnowCreatures(false);
+	if(!snow.sled.isRiding)
+	{
+		drawSled(snow.sled.x, floorPos_y + 4);
+	}
+	pop();
+}
+
+function drawSnowFront() // everything in front of the player, inside the scrolled world.
+{
+	drawDecorations(true);
+	drawSnowCreatures(true);
+	drawIcicles();
+	if(snow.sled.isRiding)
+	{
+		drawSled(gameChar_x - scrollPos, gameChar_y + 4);
+	}
+	
+	var x = gameChar_world_x;
+	if(snow.yeti.lives > 0 && x > 8700 && x < 9760)
+	{
+		drawHint(snow.yeti.x, floorPos_y + snow.yeti.depth - 150, "Jump on his head! " + snow.yeti.lives + " to go");
+	}
+	else if(!snow.sled.isRiding && !snow.sled.isDone && x > 4660 && x < 6000)
+	{
+		drawHint(snow.sled.x + 10, floorPos_y - 70, "Hop on!");
+	}
+}
+
+function drawSnowCreatures(inFront)
+{
+	for(var i=0; i<snow.penguins.length; i++)
+	{
+		if((snow.penguins[i].depth > gameChar_depth) == inFront)
+		{
+			drawPenguin(snow.penguins[i]);
+		}
+	}
+	if((snow.yeti.depth > gameChar_depth) == inFront)
+	{
+		drawYeti();
+	}
+	for(var i=0; i<snow.snowballs.length; i++)
+	{
+		var b = snow.snowballs[i];
+		if((b.depth > gameChar_depth) == inFront)
+		{
+			push();
+			translate(b.x, floorPos_y + b.depth);
+			noStroke();
+			fill(150,170,206,150);
+			ellipse(0, 2, b.size, 8);
+			translate(0, -b.size/2);
+			rotate(b.x*0.04);
+			stroke(140,160,200);
+			fill(248,251,255);
+			ellipse(0, 0, b.size, b.size);
+			noFill();
+			arc(-2, 0, b.size*0.55, b.size*0.55, 0.4, 2.2);
+			arc(4, -4, b.size*0.4, b.size*0.4, 3.4, 5);
+			pop();
+		}
+	}
+}
+
+function drawSnowfall()
+{
+	noStroke();
+	for(var i=0; i<snowflakes.length; i++)
+	{
+		var f = snowflakes[i];
+		var y = (f.y + frameCount*(0.6 + f.size*0.25)) % height;
+		var x = f.x + scrollPos*(0.2 + f.size*0.1) + 14*sin(frameCount*0.02 + f.wave);
+		x = ((x % width) + width) % width;
+		if(x - scrollPos > CAVE_LEFT - 20 && x - scrollPos < CAVE_RIGHT + 20 && y < floorPos_y + 60)
+		{
+			continue; // no snow inside the cave.
+		}
+		fill(255, 255, 255, 120 + f.size*25);
+		ellipse(x, y, f.size, f.size);
+	}
+}
+
+function drawHint(x, y, words)
+{
+	push();
+	textAlign(CENTER);
+	textFont("Tahoma");
+	textSize(18);
+	noStroke();
+	fill(255);
+	rect(x - textWidth(words)/2 - 12, y - 22, textWidth(words) + 24, 30, 8);
+	fill(20,34,74);
+	text(words, x, y);
+	pop();
+}
+
+// ------------------------------
+// Things in the snow. The ones in decorations are drawn at 0,0.
+// ------------------------------
+function drawSnowPine(x, size)
+{
+	push();
+	translate(x, floorPos_y + 3);
+	scale(size);
+	noStroke();
+	fill(66,44,38);
+	rect(-8, -26, 16, 26);
+	for(var i=0; i<3; i++)
+	{
+		var y = -22 - i*36;
+		var w = 52 - i*11;
+		fill(26,76,82);
+		triangle(-w, y, w, y, 0, y - 62);
+		fill(16,56,66);
+		triangle(w*0.25, y, w, y, 0, y - 62);
+		fill(236,243,255); // snow on the branches
+		triangle(-w*0.5, y - 31, w*0.5, y - 31, 0, y - 62);
+		ellipse(-w*0.28, y - 30, w*0.45, 9);
+		ellipse(w*0.2, y - 30, w*0.5, 9);
+	}
+	pop();
+}
+
+function drawLightTree() // a big tree with coloured lights.
+{
+	push();
+	translate(0, -floorPos_y);
+	drawSnowPine(0, 1.35);
+	pop();
+	var colours = [[255,90,90], [255,214,80], [110,230,140], [110,180,255]];
+	for(var i=0; i<11; i++)
+	{
+		var y = -34 - i*13;
+		var x = 44*(1 - i/13)*sin(i*2.3);
+		var c = colours[i % 4];
+		var isOn = sin(frameCount*0.06 + i*1.7) > -0.3;
+		fill(c[0], c[1], c[2], isOn ? 70 : 15);
+		ellipse(x, y, 20, 20);
+		fill(c[0], c[1], c[2], isOn ? 255 : 120);
+		ellipse(x, y, 8, 8);
+	}
+	fill(255,226,110);
+	push();
+	translate(0, -182);
+	for(var i=0; i<5; i++) // star
+	{
+		rotate(TWO_PI/5);
+		triangle(-5, 0, 5, 0, 0, -15);
+	}
+	ellipse(0, 0, 11, 11);
+	pop();
+}
+
+function drawCabin()
+{
+	fill(92,58,38);
+	rect(-85, -92, 170, 92);
+	stroke(70,42,26);
+	for(var i=1; i<6; i++) // logs
+	{
+		line(-85, -92 + i*15, 85, -92 + i*15);
+	}
+	noStroke();
+	fill(120,86,72);
+	rect(34, -176, 24, 50); // chimney
+	fill(238,245,255);
+	rect(30, -182, 32, 9, 4);
+	for(var i=0; i<4; i++) // smoke
+	{
+		var t = (frameCount*0.5 + i*35) % 140;
+		fill(200,210,230, 90 - t*0.6);
+		ellipse(46 + t*0.25 + 5*sin(t*0.06), -188 - t*0.6, 14 + t*0.18, 12 + t*0.16);
+	}
+	fill(62,38,28);
+	triangle(-108, -86, 108, -86, 0, -160);
+	fill(238,245,255); // snow on the roof
+	quad(-112, -88, 0, -166, 0, -146, -84, -88);
+	quad(112, -88, 0, -166, 0, -146, 84, -88);
+	fill(56,34,24);
+	rect(-18, -58, 36, 58, 3); // door
+	fill(255,206,96);
+	ellipse(11, -28, 5, 5);
+	for(var i=-1; i<=1; i+=2) // warm windows
+	{
+		fill(255,214,110,60);
+		ellipse(i*52, -48, 70, 70);
+		fill(255,218,120);
+		rect(i*52 - 15, -64, 30, 30, 2);
+		fill(92,58,38);
+		rect(i*52 - 1, -64, 3, 30);
+		rect(i*52 - 15, -50, 30, 3);
+	}
+}
+
+function drawSnowman(d) // holds a coin, falls apart when the player takes it.
+{
+	var hasCoin = false;
+	for(var i=0; i<collectables.length; i++)
+	{
+		if(collectables[i].inBush && collectables[i].x_pos == d.x_pos && !collectables[i].isFound)
+		{
+			hasCoin = true;
+		}
+	}
+	fill(150,170,206,150);
+	ellipse(4, 0, 76, 14);
+	if(!hasCoin)
+	{
+		fill(244,248,255);
+		ellipse(-8, -8, 58, 26);
+		ellipse(20, -6, 36, 20);
+		fill(34,38,54);
+		rect(-16, -30, 26, 14, 2);
+		rect(-24, -18, 42, 4, 2);
+		return;
+	}
+	stroke(150,168,204);
+	fill(246,250,255);
+	ellipse(0, -20, 50, 46);
+	ellipse(0, -50, 36, 34);
+	ellipse(0, -74, 28, 27);
+	stroke(84,56,38);
+	strokeWeight(3);
+	line(-16, -54, -36, -66);
+	line(16, -54, 32, -42);
+	strokeWeight(1);
+	noStroke();
+	fill(34,38,54);
+	ellipse(-5, -77, 4, 4);
+	ellipse(5, -77, 4, 4);
+	rect(-10, -104, 20, 17, 2);
+	rect(-17, -89, 34, 4, 2);
+	fill(255,140,40);
+	triangle(-1, -74, -1, -69, 14, -71);
+	fill(214,60,70);
+	rect(-14, -64, 28, 6, 3);
+	fill(235,195,0);
+	ellipse(32, -42, 27);
+	fill(255,215,0);
+	ellipse(32, -42, 17);
+}
+
+function drawLampPost()
+{
+	fill(255,226,140,36);
+	ellipse(0, -104, 130, 130);
+	fill(255,226,140,60);
+	ellipse(0, -104, 66, 66);
+	fill(36,42,64);
+	rect(-3, -92, 6, 92);
+	rect(-9, -6, 18, 6, 2);
+	fill(255,232,160);
+	quad(-8, -92, 8, -92, 11, -114, -11, -114);
+	fill(36,42,64);
+	triangle(-15, -114, 15, -114, 0, -127);
+	fill(240,246,255);
+	triangle(-9, -119, 9, -119, 0, -128);
+}
+
+function drawLogPile()
+{
+	fill(150,170,206,150);
+	ellipse(0, 0, 110, 14);
+	for(var i=0; i<5; i++)
+	{
+		var x = i < 3 ? -32 + i*32 : -16 + (i-3)*32;
+		var y = i < 3 ? -14 : -32;
+		fill(98,62,40);
+		ellipse(x, y, 30, 26);
+		fill(196,152,104);
+		ellipse(x, y, 20, 17);
+		fill(160,116,76);
+		ellipse(x, y, 8, 7);
+	}
+	fill(240,246,255);
+	ellipse(0, -45, 62, 11);
+}
+
+function drawIceSign(d)
+{
+	textFont("Tahoma");
+	textSize(13);
+	textAlign(CENTER);
+	var wide = textWidth(d.words) + 22;
+	fill(92,58,38);
+	rect(-3, -36, 6, 36);
+	fill(150,104,66);
+	rect(-wide/2, -62, wide, 28, 4);
+	fill(240,246,255);
+	rect(-wide/2, -65, wide, 6, 3);
+	fill(36,22,12);
+	text(d.words, 0, -43);
+	textAlign(LEFT);
+}
+
+function drawIgloo()
+{
+	fill(150,170,206,150);
+	ellipse(6, 0, 170, 18);
+	stroke(150,180,214);
+	fill(232,242,255);
+	arc(0, 0, 140, 150, PI, TWO_PI);
+	noFill();
+	arc(0, 0, 140, 84, PI, TWO_PI);
+	line(-30, -68, -34, -36);
+	line(26, -70, 30, -38);
+	line(-4, -75, -4, -42);
+	fill(214,228,248);
+	arc(48, 0, 62, 80, PI, TWO_PI);
+	noStroke();
+	fill(255,190,90);
+	arc(52, 0, 40, 58, PI, TWO_PI);
+}
+
+function drawSnowRock()
+{
+	fill(150,170,206,150);
+	ellipse(3, 0, 82, 13);
+	fill(84,96,128);
+	quad(-32, 0, -20, -27, 12, -35, 33, 0);
+	fill(62,72,102);
+	quad(12, -35, 33, 0, 14, 0, 6, -20);
+	fill(244,249,255);
+	quad(-23, -22, -8, -38, 13, -39, 18, -26);
+}
+
+function drawCampfire(x, isLit)
+{
+	push();
+	translate(x, floorPos_y + 6);
+	noStroke();
+	if(isLit)
+	{
+		fill(255,170,70, 34 + 8*sin(frameCount*0.2));
+		ellipse(0, -20, 170, 150);
+		fill(255,190,90,50);
+		ellipse(0, -18, 90, 84);
+	}
+	stroke(74,46,32);
+	strokeWeight(8);
+	line(-19, -2, 17, -10);
+	line(19, -2, -17, -10);
+	strokeWeight(1);
+	noStroke();
+	if(isLit)
+	{
+		var f = 5*sin(frameCount*0.35);
+		fill(255,110,40);
+		triangle(-16, -8, 16, -8, f, -52);
+		fill(255,176,50);
+		triangle(-11, -8, 11, -8, -f*0.7, -38);
+		fill(255,240,150);
+		triangle(-6, -8, 6, -8, f*0.4, -24);
+	}
+	pop();
+}
+
+function drawSled(x, y)
+{
+	push();
+	translate(x, y);
+	stroke(206,216,232);
+	strokeWeight(4);
+	noFill();
+	line(-40, 4, 36, 4);
+	arc(36, -8, 24, 24, -0.6, HALF_PI);
+	line(-24, 3, -24, -6);
+	line(18, 3, 18, -6);
+	strokeWeight(1);
+	noStroke();
+	fill(206,54,60);
+	rect(-42, -10, 78, 8, 4);
+	fill(255,214,90);
+	rect(-42, -7, 78, 2);
+	if(snow.sled.isRiding && isGrounded) // snow flying up behind it.
+	{
+		fill(255,255,255,190);
+		for(var i=0; i<5; i++)
+		{
+			var t = (frameCount*3 + i*9) % 45;
+			ellipse(-42 - t, 2 - t*0.5 + t*t*0.012, 8 - t*0.12, 8 - t*0.12);
+		}
+	}
+	pop();
+}
+
+function drawPenguin(p)
+{
+	push();
+	translate(p.x, floorPos_y + p.depth);
+	noStroke();
+	fill(80,130,170,140);
+	ellipse(0, 1, 64, 9);
+	scale(p.inc > 0 ? 1 : -1, 1); // looks where it slides.
+	fill(26,32,54);
+	ellipse(-2, -13, 60, 26);
+	ellipse(28, -20, 24, 22);
+	fill(246,249,255);
+	ellipse(2, -8, 48, 15);
+	fill(26,32,54);
+	push();
+	translate(-6, -16);
+	rotate(-0.5 + 0.2*sin(frameCount*0.3));
+	ellipse(-10, 0, 26, 8);
+	pop();
+	fill(255,160,50);
+	triangle(38, -22, 38, -15, 50, -17);
+	ellipse(-32, -10, 12, 7);
+	fill(255);
+	ellipse(31, -23, 7, 7);
+	fill(0);
+	ellipse(32.5, -23, 3, 3);
+	pop();
+}
+
+function drawYeti()
+{
+	var y = snow.yeti;
+	push();
+	translate(y.x, floorPos_y + y.depth);
+	noStroke();
+	fill(140,162,200,150);
+	ellipse(0, 1, 110, 16);
+	var isAsleep = y.lives <= 0;
+	if(isAsleep)
+	{
+		scale(1.1, 0.72); // sits down for a nap.
+	}
+	else if(y.dizzy > 80)
+	{
+		scale(1.12, 0.85); // squashed by the jump.
+	}
+	var isThrowing = y.throwTime > 90 && y.dizzy == 0 && !isAsleep;
+	stroke(150,172,212);
+	fill(232,240,252);
+	ellipse(-20, -8, 32, 20);//feet
+	ellipse(20, -8, 32, 20);
+	ellipse(0, -46, 84, 82);//body
+	push();//arms, one goes up before a throw
+	translate(-38, -58);
+	rotate(isThrowing ? 2.4 : 0.45);
+	ellipse(0, 18, 24, 50);
+	pop();
+	push();
+	translate(38, -58);
+	rotate(-0.45);
+	ellipse(0, 18, 24, 50);
+	pop();
+	ellipse(0, -86, 62, 50);//head
+	noStroke();
+	fill(204,218,242);
+	ellipse(0, -40, 50, 48);
+	fill(116,156,214);
+	ellipse(0, -84, 44, 32);
+	fill(90,84,110);//horns
+	triangle(-26, -100, -16, -107, -31, -120);
+	triangle(26, -100, 16, -107, 31, -120);
+	if(isAsleep || y.dizzy > 0)
+	{
+		stroke(24,30,60);
+		strokeWeight(2);
+		line(-14, -89, -5, -85);
+		line(14, -89, 5, -85);
+		strokeWeight(1);
+		noStroke();
+	}
+	else
+	{
+		fill(255);
+		ellipse(-10, -88, 12, 12);
+		ellipse(10, -88, 12, 12);
+		fill(24,30,60);
+		ellipse(-11, -87, 5, 5);
+		ellipse(9, -87, 5, 5);
+	}
+	fill(24,30,60);
+	rect(-11, -78, 22, 7, 3);
+	fill(255);
+	triangle(-8, -78, -3, -78, -5.5, -73);
+	triangle(3, -78, 8, -78, 5.5, -73);
+	if(isAsleep)
+	{
+		fill(255);
+		textFont("Tahoma");
+		textSize(22);
+		text("Z", 34, -112 - 5*sin(frameCount*0.05));
+		textSize(15);
+		text("z", 54, -128 - 5*sin(frameCount*0.05 + 1));
+	}
+	else if(y.dizzy > 0) // stars around his head
+	{
+		fill(255,220,90);
+		for(var i=0; i<4; i++)
+		{
+			ellipse(38*cos(frameCount*0.12 + i*HALF_PI), -118 + 9*sin(frameCount*0.12 + i*HALF_PI), 8, 8);
+		}
+	}
+	pop();
+}
+
+function drawGate() // the ice wall in front of the flag.
+{
+	var g = snow.gate;
+	if(g.melt >= 1)
+	{
+		return;
+	}
+	var top = g.melt * height; // sinks into the ground when it melts.
+	noStroke();
+	fill(122,184,224,225);
+	rect(g.x - 14, top, 46, height - top);
+	fill(172,220,246,235);
+	quad(g.x - 14, top, g.x + 10, top, g.x + 2, height, g.x - 14, height);
+	fill(226,246,255,230);
+	rect(g.x - 8, top + 14, 5, max(0, height - top - 40), 3);
+	stroke(214,240,252);
+	line(g.x + 8, top + 90, g.x + 26, top + 130);
+	line(g.x + 26, top + 130, g.x + 14, top + 175);
+	line(g.x + 6, top + 330, g.x + 28, top + 372);
+	noStroke();
+}

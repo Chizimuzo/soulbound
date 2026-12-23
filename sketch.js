@@ -120,6 +120,13 @@ function setup()
 
 function draw()
 {
+	var enemiesDrawn = false;
+	if(level == 2) // the snowy night is drawn in level2.js
+	{
+		drawSnowWorld();
+	}
+	else
+	{
 	//background(135,206,235);
    background(100, 155, 255); // fill the sky blue.
 	drawBackGround(); // draw back ground.
@@ -177,34 +184,56 @@ function draw()
 	drawPit(); // water in front of the elevated platforms and the boat.
 	drawSwimmers();
 	drawDecorations(false); // everything standing behind the player.
-	var enemiesDrawn = false;
 	if(gameChar_depth > 20 && gameState == 'playing') // the player is in front of the robots.
 	{
 		drawEnemies();
 		enemiesDrawn = true;
 	}
 /*1*/pop();
+	}
         
 ///// Draw game character.//////////////////////////
 	drawPlayer();
 	push();
 	translate(scrollPos,0);
-	drawDecorations(true); // everything standing in front of the player.
+	if(level == 2)
+	{
+		drawSnowFront();
+	}
+	else
+	{
+		drawDecorations(true); // everything standing in front of the player.
+	}
 	pop();
 	
 ///// Display "Coins:" when collecting coins.///////
-	fill(0);
+	if(level == 2 && !isPlummeting)
+	{
+		drawSnowfall();
+	}
+	fill(level == 2 ? 255 : 0); // white at night.
 	noStroke();
 	textSize(36);
 	textFont("Tahoma");
 	text("coins: " + game_score, 20, 50);
-	drawTreasureText();
+	if(level == 1)
+	{
+		drawTreasureText();
+	}
 
 //// The Canyon is after the game character so when,
 //// it falls down into the canyon it gives the, 
 //// illusion of it enteting the water!.
 	
-	if(isPlummeting)
+	if(isPlummeting && level == 2)
+	{
+		push();
+		translate(scrollPos,0);
+		drawHoleWater();
+		pop();
+		drawSnowfall();
+	}
+	else if(isPlummeting)
 	{
 /*3*/	push();
 /*3*/	translate(scrollPos,0);
@@ -239,18 +268,27 @@ function draw()
 	if(gameState == 'complete')
 	{
 		noStroke();
+		fill(16,28,62,215); // panel behind the words
+		rect(width/2 - 270, height/2 - 64, 540, 130, 14);
 		fill(245,255,250);
 /*5*/	push();
 		textAlign(CENTER);
 		textSize(30);
 		textFont("Tahoma");
-		textAlign(CENTER, BASELINE);
-		text('LEVEL', width/2, height/2);
-		textAlign(CENTER, BOTTOM);
-		text('COMPLETE',width/2, height/2 +30);
-		textFont("Tahoma");
-		textSize(20);
-		text('Press R or click to retry.', width/2, height/2 + 50);
+		if(level == 1)
+		{
+			text('LEVEL 1 COMPLETE', width/2, height/2 - 20);
+			textSize(20);
+			text('Press Enter or click the game for Level 2: Snowy Night', width/2, height/2 + 16);
+			text('Press R to play Level 1 again', width/2, height/2 + 46);
+		}
+		else
+		{
+			text('YOU BEAT THE SNOWY NIGHT!', width/2, height/2 - 20);
+			textSize(20);
+			text('You finished the game with ' + game_score + ' coins', width/2, height/2 + 16);
+			text('Press R or click to play again from Level 1', width/2, height/2 + 46);
+		}
 /*5*/	pop();
 		return;
 	}
@@ -258,7 +296,11 @@ function draw()
 ///// Logic to make the game character move or the background scroll.
 	var isInPit = isPlummeting && isOverPit(gameChar_world_x, gameChar_depth); // no steering once inside the pit.
 	var slow = isInPond() ? 0.5 : 1; // wading through the pond is slower.
-	if(isLeft && !isFlying && !isInPit && canWalk(-5, 0) && gameChar_world_x > outOfReach.x_pos + 20) //moving to the left, stopped by the boundary.
+	if(level == 2)
+	{
+		moveLevel2(); // sliding on the ice and the sled.
+	}
+	else if(isLeft && !isFlying && !isInPit && canWalk(-5, 0) && gameChar_world_x > outOfReach.x_pos + 20) //moving to the left, stopped by the boundary.
 	{
 		if(gameChar_x > width * 0.2){
 			gameChar_x -= 4*slow;
@@ -267,7 +309,7 @@ function draw()
 			scrollPos += 5*slow;
 		}
 	}
-	if(isRight && !isFlying && !isInPit && canWalk(5, 0)) //moving to the right.
+	if(level == 1 && isRight && !isFlying && !isInPit && canWalk(5, 0)) //moving to the right.
 	{
 		if(gameChar_x < width * 0.8){
 			gameChar_x  += 4*slow;
@@ -307,14 +349,17 @@ function draw()
 	if(isPlummeting){
 		gameChar_y += 3;
 	}
-	checkTreasure();
+	if(level == 1)
+	{
+		checkTreasure();
+	}
 	
 	if(flagpole.isReached == false) // for thr flag.
 	{
 		checkFlagpole();
 	}
 	
-	if(!isPlummeting && gameChar_world_x >= checkpoint.x_pos)
+	if(level == 1 && !isPlummeting && gameChar_world_x >= checkpoint.x_pos)
 	{
 		checkpoint.isReached = true;
 	}
@@ -345,6 +390,10 @@ function draw()
 					break;
 				}}}
 /*6*/pop();
+	if(level == 2)
+	{
+		updateLevel2();
+	}
 	checkPlayerDie();
 	
 ///// Update real position of gameChar for collision detection.
@@ -365,7 +414,24 @@ function keyPressed() //"key"=keyboard.
 {
     if(keyCode == 82 && (gameState == 'gameover' || gameState == 'complete')) // R key retries.
     {
-       retryGame();
+       if(level == 2 && gameState == 'complete')
+       {
+          goToLevel(1); // the whole game again.
+       }
+       else
+       {
+          retryGame();
+       }
+       return;
+    }
+    if(keyCode == 13 && level == 1 && gameState == 'complete') // Enter key goes on to level 2.
+    {
+       goToLevel(2);
+       return;
+    }
+    if(keyCode == 49 || keyCode == 50) // testing: the 1 and 2 keys jump to a level.
+    {
+       goToLevel(keyCode - 48);
        return;
     }
     if(keyCode == 70 && gameState == 'playing' && !isPlummeting) // F key turns flying on and off.
@@ -1463,6 +1529,10 @@ function drawPit()// a wide canyon, same shapes and colours as drawCanyon().
 // The sides of the water slope, so the edges move when the player is lower on the grass.
 function isOverPit(gc_x, depth)
 {
+	if(level == 2)
+	{
+		return isOverHole(gc_x, depth);
+	}
 	return gc_x > pit.x_pos + depth*0.72 && gc_x < pit.x_pos + pit.width + depth*0.9;
 }
 
@@ -1515,7 +1585,7 @@ function walkOnGrass() // up and down arrows walk away from and closer to the sc
 		upWalked = false;
 	}
 	var onPlatform = gameChar_y < floorPos_y && gameChar_depth == 0;
-	if(!isGrounded || onPlatform || boat.hasPlayer)
+	if(!isGrounded || onPlatform || boat.hasPlayer || (level == 2 && snow.sled.isRiding))
 	{
 		return;
 	}
@@ -1564,7 +1634,17 @@ function drawPlayer() // the game character, with its shadow or half in the pond
 	}
 	wasInPond = inPond;
 	
-	if(inPond)
+	if(level == 2 && isPlummeting && gameChar_world_x > LAKE_LEFT && gameChar_world_x < LAKE_RIGHT)
+	{
+		drawingContext.save(); // sinks through the hole in the ice.
+		drawingContext.beginPath();
+		drawingContext.rect(0, 0, width, snow.sinkY);
+		drawingContext.clip();
+		stroke(50);
+		drawGameChar();
+		drawingContext.restore();
+	}
+	else if(inPond)
 	{
 		var water_y = gameChar_y;
 		noFill(); // ripples
@@ -1589,7 +1669,7 @@ function drawPlayer() // the game character, with its shadow or half in the pond
 		if(gameChar_depth > 0 && !isPlummeting && !isFlying)
 		{
 			noStroke();
-			fill(0,90,0,130);
+			fill(level == 2 ? color(130,150,190,150) : color(0,90,0,130));
 			ellipse(gameChar_x, floorPos_y + gameChar_depth - heightAt(gameChar_world_x, gameChar_depth), 34, 9);
 		}
 		stroke(50);
@@ -1704,10 +1784,17 @@ function drawChest()
 	{
 		fill(75,45,15);//open lid
 		rect(-32, -58, 64, 26, 6);
-		fill(255,215,0);//gold
-		ellipse(-14, -30, 20, 16);
-		ellipse(2, -33, 22, 18);
-		ellipse(17, -30, 18, 15);
+		fill(40,22,8);//empty inside
+		rect(-28, -36, 56, 12, 3);
+		var t = 180 - treasure.showText;
+		if(t < 45) // the coins fly out once.
+		{
+			fill(255,215,0);
+			for(var i=-2; i<=2; i++)
+			{
+				ellipse(i*(6 + t*0.6), -34 - t*1.9 + abs(i)*t*0.3, 16, 16);
+			}
+		}
 	}
 	else
 	{
@@ -1846,6 +1933,10 @@ function updateJump()// jumping, gravity and landing.
 				isGrounded = true;
 				boat.hasPlayer = platforms[i] == boat;
 				boat.isSafe = boat.hasPlayer;
+				if(platforms[i].onStand) // the crumbling ice in level 2.
+				{
+					platforms[i].onStand();
+				}
 				break;
 			}
 		}
@@ -1984,7 +2075,11 @@ function retryGame() // resets lives and restarts the level from gameover or com
 
 function mousePressed() // click to retry when gameover or complete.
 {
-	if(gameState == 'gameover' || gameState == 'complete')
+	if(gameState == 'complete')
+	{
+		goToLevel(level == 1 ? 2 : 1);
+	}
+	else if(gameState == 'gameover')
 	{
 		retryGame();
 	}
@@ -2019,6 +2114,12 @@ function startGame()
 	gameChar_depth = 0;
 	isBouncing = false;
 	splashTime = 0;
+	
+	if(level == 2)
+	{
+		startLevel2(oldCollectables, oldScore);
+		return;
+	}
 	
 // Initialise arrays of scenery objects.
     trees_x = [-300, 200, 1350, 3420,
