@@ -7,7 +7,7 @@ var soundFiles = ['splash', 'burn', 'sizzle', 'freeze', 'icecrack', 'icebreak', 
 				  'geyser', 'fireball', 'boom', 'stone', 'boing',
 				  'bubble', 'bubbles', 'pop', 'swoosh', 'lowair', 'sting', 'bite', 'growl', 'squeak',
 				  'ghost', 'bat', 'lever', 'organ', 'thunder', 'laugh', 'whistle'];
-var loopFiles = ['slide', 'sled', 'wave', 'lava', 'fire', 'sea', 'castle', 'train']; // keep playing while something happens
+var loopFiles = ['slide', 'sled', 'wave', 'lava', 'fire', 'sea', 'castle', 'train', 'anthem']; // keep playing while something happens
 var loopVolumes = {}; // how loud each loop should be right now
 
 function loadGameSounds() // loads in the background, so the game does not have to wait.
@@ -47,7 +47,7 @@ function playNear(name, x, volume) // quieter when it happens far from the playe
 
 function chooseLoops() // decides which loops can be heard, once every frame.
 {
-	loopVolumes = {slide:0, sled:0, wave:0, lava:0, fire:0, sea:0, castle:0, train:0};
+	loopVolumes = {slide:0, sled:0, wave:0, lava:0, fire:0, sea:0, castle:0, train:0, anthem:0};
 	if(gameState != 'playing')
 	{
 		return;
@@ -73,7 +73,11 @@ function chooseLoops() // decides which loops can be heard, once every frame.
 	}
 	else if(level == 5)
 	{
-		loopVolumes.castle = castleProgress.vampireBeaten ? 0 : 0.2;
+		loopVolumes.castle = castleProgress.vampireBeaten ? 0 : 0.07;
+		if(!castleProgress.vampireBeaten) // the music, louder when the vampire fights
+		{
+			loopVolumes.anthem = isFightingVampire() ? 0.42 : 0.28;
+		}
 		loopVolumes.train = castle.train.isRiding && castle.train.up == 0 ? 0.3 : 0;
 	}
 	else if(level == 4)
