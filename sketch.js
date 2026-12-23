@@ -77,6 +77,13 @@ var bushes_x;
 var bushPic;
 var swimmers;
 var decorations;
+var gameChar_depth = 0; // how far below the path the player stands on the grass, 0 is the path.
+var MAX_DEPTH = 130;
+var upWalked = false;   // the up arrow was used to walk, so it doesn't also jump.
+var isBouncing = false; // thrown up by a mushroom.
+var splashTime = 0;     // water drops when stepping in the pond.
+var wasInPond = false;
+var treasure;           // the key and the chest on the left end.
 var boat;
 
 function preload()
@@ -107,6 +114,7 @@ function setup()
 	lives = 3;
 	gameState = 'playing';
 	checkpoint = {x_pos:3860, isReached:false};
+	treasure = createTreasure();
 	startGame();
 }
 
@@ -127,7 +135,6 @@ function draw()
     drawMountains(); // draw mountains.
     drawTrees(); // draw trees.
 	drawBushes();
-	drawDecorations();
 	
 	drawPit();
 	
@@ -140,9 +147,8 @@ function draw()
     for(var i=0; i<canyons.length; i++) // draw canyons.
     {
 		drawCanyon(canyons[i]);
-		if(gameChar_world_x > canyons[i].x_pos+41 
-		   && gameChar_world_x < canyons[i].x_pos + canyons[i].width+120 
-		   && gameChar_y >= floorPos_y-10)
+		if(isInCanyon(canyons[i], gameChar_world_x, gameChar_depth)
+		   && gameChar_y >= floorPos_y + gameChar_depth - 10)
 		{
 			checkCanyon(canyons[i]);
 			console.log("Is Plummenting");
@@ -158,17 +164,33 @@ function draw()
     {
         if(!collectables[i].isFound)
         {
-           	drawCollectable(collectables[i]);
+			if(!collectables[i].inBush) // coins in the bushes are drawn with the bush.
+			{
+           		drawCollectable(collectables[i]);
+			}
 			checkCollectable(collectables[i]);
         }
     }
 	renderFlagpole();
 	renderCheckpoint();
+	drawTreasureKey();
+	drawPit(); // water in front of the elevated platforms and the boat.
+	drawSwimmers();
+	drawDecorations(false); // everything standing behind the player.
+	var enemiesDrawn = false;
+	if(gameChar_depth > 20 && gameState == 'playing') // the player is in front of the robots.
+	{
+		drawEnemies();
+		enemiesDrawn = true;
+	}
 /*1*/pop();
         
 ///// Draw game character.//////////////////////////
-    stroke(50);
-	drawGameChar();
+	drawPlayer();
+	push();
+	translate(scrollPos,0);
+	drawDecorations(true); // everything standing in front of the player.
+	pop();
 	
 ///// Display "Coins:" when collecting coins.///////
 	fill(0);
@@ -176,35 +198,26 @@ function draw()
 	textSize(36);
 	textFont("Tahoma");
 	text("coins: " + game_score, 20, 50);
+	drawTreasureText();
 
 //// The Canyon is after the game character so when,
 //// it falls down into the canyon it gives the, 
 //// illusion of it enteting the water!.
 	
-/*3*/push();
-/*3*/translate(scrollPos,0);
+	if(isPlummeting)
+	{
+/*3*/	push();
+/*3*/	translate(scrollPos,0);
 //// A copy of my canyon code to give the illusion,
 //// of the game character falling directly inside.
-	
-	for(var i=0; i<canyons.length; i++) // draw canyons.
-    {
-		drawCanyon(canyons[i]);
-		if(gameChar_world_x > canyons[i].x_pos + 41 
-		   && gameChar_world_x < canyons[i].x_pos + canyons[i].width+120 
-		   && gameChar_y >= floorPos_y)
+		for(var i=0; i<canyons.length; i++) // draw canyons.
 		{
-			checkCanyon(canyons[i]);
-			console.log("Is Plummenting"); 
-        	isPlummeting = true;
+			drawCanyon(canyons[i]);
 		}
-		else if(isPlummeting == true)
-		{
-			gameChar_y += 0.5;
-		}
-    }
-	drawPit(); // same trick, so the character sinks into the water.
-	drawSwimmers();
-/*3*/pop();
+		drawPit(); // same trick, so the character sinks into the water.
+		drawSwimmers();
+/*3*/	pop();
+	}
 	
 //// Displays "Game over, press retry
 //// to continue.",when lives finish. 
@@ -243,23 +256,24 @@ function draw()
 	}
 	
 ///// Logic to make the game character move or the background scroll.
-	var isInPit = isPlummeting && isOverPit(gameChar_world_x); // no steering once inside the pit.
-	if(isLeft && !isFlying && !isInPit && gameChar_world_x > outOfReach.x_pos + 20) //moving to the left, stopped by the boundary.
+	var isInPit = isPlummeting && isOverPit(gameChar_world_x, gameChar_depth); // no steering once inside the pit.
+	var slow = isInPond() ? 0.5 : 1; // wading through the pond is slower.
+	if(isLeft && !isFlying && !isInPit && canWalk(-5, 0) && gameChar_world_x > outOfReach.x_pos + 20) //moving to the left, stopped by the boundary.
 	{
 		if(gameChar_x > width * 0.2){
-			gameChar_x -= 4;
+			gameChar_x -= 4*slow;
 		}
 		else{
-			scrollPos += 5;
+			scrollPos += 5*slow;
 		}
 	}
-	if(isRight && !isFlying && !isInPit) //moving to the right.
+	if(isRight && !isFlying && !isInPit && canWalk(5, 0)) //moving to the right.
 	{
 		if(gameChar_x < width * 0.8){
-			gameChar_x  += 4;
+			gameChar_x  += 4*slow;
 		}
 		else{	// negative for moving against the background.
-			scrollPos -= 5;		
+			scrollPos -= 5*slow;		
 		}
 	}
 	
@@ -293,6 +307,7 @@ function draw()
 	if(isPlummeting){
 		gameChar_y += 3;
 	}
+	checkTreasure();
 	
 	if(flagpole.isReached == false) // for thr flag.
 	{
@@ -311,13 +326,14 @@ function draw()
 	
 /*6*/push();
 /*6*/translate(scrollPos,0);	
+	if(!enemiesDrawn)
+	{
+		drawEnemies();
+	}
 	for(var i=0; i<enemies.length; i++) //making the enemies active.
 		{
-			enemies[i].draw();
-			console.log(enemies[i]);
-			
 			var isContact = enemies[i].checkContact(gameChar_world_x, gameChar_y);
-			if(isContact && !isFlying && !boat.isSafe) // safe while flying or on the boat.
+			if(isContact && !isFlying && !boat.isSafe && gameChar_depth < 40) // safe while flying, on the boat or down on the grass.
 			{
 				lives -= 1;
 				if(lives > 0){
@@ -334,6 +350,14 @@ function draw()
 ///// Update real position of gameChar for collision detection.
 	gameChar_world_x = gameChar_x - scrollPos;
 }
+function drawEnemies()
+{
+	for(var i=0; i<enemies.length; i++)
+	{
+		enemies[i].draw();
+	}
+}
+
 // ---------------------
 // Key control functions
 // ---------------------
@@ -364,6 +388,10 @@ function keyPressed() //"key"=keyboard.
     else if(keyCode == 38)
     {
        console.log("up arrow"); // the jump itself happens in updateJump().
+    }
+    if(keyCode == 32 || keyCode == 38 || keyCode == 40)
+    {
+       return false; // stops the page from scrolling.
     }
 }
 
@@ -732,9 +760,8 @@ function drawBushes() // Function to draw bushes on the ground.
 	}
 }
 
-function drawDecorations() // draws what is on the grass below the path, different on every ground.
+function drawDecorations(inFront) // things on the grass, in front of or behind the player.
 {
-	noStroke();
 	for(var i=0; i<decorations.length; i++)
 	{
 		var d = decorations[i];
@@ -742,18 +769,40 @@ function drawDecorations() // draws what is on the grass below the path, differe
 		{
 			continue; // not on the screen.
 		}
+		var away_x = abs(gameChar_world_x - d.x_pos);
+		var away_depth = abs(gameChar_depth - d.y_pos);
+		var isOnTop = d.solid && away_x < d.solid[0]*d.size && away_depth < d.solid[1];
+		if(inFront != (d.y_pos > gameChar_depth && !isOnTop && !d.isPond)) // the pond is flat, so always behind.
+		{
+			continue;
+		}
+		var isWalking = isLeft || isRight || keyIsDown(UP_ARROW) || keyIsDown(DOWN_ARROW);
+		d.isTouched = !isFlying && isWalking && away_x < 40 && away_depth < 18
+			&& gameChar_y > floorPos_y + gameChar_depth - 40;
+		d.isNear = away_x < 90 && away_depth < 60;
 		push();
+		noStroke();
 		translate(d.x_pos, floorPos_y + d.y_pos); // y_pos = how far below the path it stands.
 		scale(d.size);
-		d.draw();
+		d.draw(d);
 		pop();
 	}
 }
 
 // Every function below draws one thing standing at 0,0.
-function drawBush()
+function drawBush(d)
 {
-	image(bushPic, -55, -48);
+	for(var i=0; i<collectables.length; i++) // a coin peeking out of the bush.
+	{
+		if(collectables[i].inBush && collectables[i].x_pos == d.x_pos && !collectables[i].isFound)
+		{
+			fill(235,195,0);
+			ellipse(8, -46, 27);
+			fill(255,215,0);
+			ellipse(8, -46, 17);
+		}
+	}
+	image(bushPic, -55 + (d.isTouched ? 3*sin(frameCount*0.9) : 0), -48); // shakes when touched.
 }
 
 function drawBoulder()
@@ -768,8 +817,12 @@ function drawBoulder()
 	triangle(-52, 0, -40, -16, -26, 0);
 }
 
-function drawTallGrass()
+function drawTallGrass(d)
 {
+	if(d.isTouched)
+	{
+		rotate(0.15*sin(frameCount*0.5)); // sways when walked through.
+	}
 	fill(0,110,0);
 	triangle(-14, 0, -8, 0, -20, -26);
 	triangle(-6, 0, 0, 0, -6, -38);
@@ -781,8 +834,13 @@ function drawTallGrass()
 	triangle(6, 0, 11, 0, 15, -28);
 }
 
-function drawMushroom()
+function drawMushroom(d)
 {
+	if(d.squash > 0) // pressed down after a bounce.
+	{
+		d.squash -= 1;
+		scale(1.2, 0.7);
+	}
 	fill(240,230,210);//stem
 	rect(-5, -20, 10, 20, 3);
 	fill(200,60,60);//cap
@@ -839,8 +897,12 @@ function drawPond()
 	triangle(-18, 5, -6, -8, -4, 5);
 }
 
-function drawReeds()
+function drawReeds(d)
 {
+	if(d.isTouched)
+	{
+		rotate(0.08*sin(frameCount*0.5));
+	}
 	fill(0,100,0);
 	rect(-13, -44, 3, 44);
 	rect(-1, -58, 3, 58);
@@ -890,8 +952,15 @@ function drawPathStone()
 	ellipse(-4, -2, 28, 7);
 }
 
-function drawLantern()
+function drawLantern(d)
 {
+	if(d.isNear) // lights up when the player is close.
+	{
+		fill(255,240,150,70);
+		ellipse(18, -46, 90, 90);
+		fill(255,240,150,110);
+		ellipse(18, -46, 50, 50);
+	}
 	fill(75,45,15);//post
 	rect(-3, -62, 6, 62);
 	rect(-3, -62, 24, 4);
@@ -1209,7 +1278,18 @@ function drawCollectable(t_collectable)// Function to draw collectable objects.
 
 function checkCollectable(t_collectable)// Function to check character has collected an item.
 {
-   	if(dist(gameChar_world_x, gameChar_y, t_collectable.x_pos, t_collectable.y_pos) <t_collectable.size2)
+	var isTouching;
+	if(t_collectable.inBush) // the player has to walk into the bush.
+	{
+		isTouching = abs(gameChar_world_x - t_collectable.x_pos) < 32
+			&& abs(gameChar_depth - t_collectable.depth) < 16
+			&& gameChar_y > floorPos_y + gameChar_depth - 50;
+	}
+	else
+	{
+		isTouching = dist(gameChar_world_x, gameChar_y, t_collectable.x_pos, t_collectable.y_pos) <t_collectable.size2;
+	}
+   	if(isTouching)
 	{
 		t_collectable.isFound = true;
 		console.log('yay');
@@ -1305,7 +1385,7 @@ function checkPlayerDie()// function to reduce lives when,
 	}
 	for(var i=0; i<lives; i++)//draw Life Tokens
 	{
-		lifeTokens_x = 780;
+		lifeTokens_x = 960 - (lives-1)*90; // fits an extra life too.
 		lifeTokens_y = 92;
 		fill(255,222,173);
 		ellipse(lifeTokens_x + i*90,
@@ -1380,21 +1460,282 @@ function drawPit()// a wide canyon, same shapes and colours as drawCanyon().
 		 left + 132, floorPos_y + 182);
 }
 
-function isOverPit(gc_x)
+// The sides of the water slope, so the edges move when the player is lower on the grass.
+function isOverPit(gc_x, depth)
 {
-	return gc_x > pit.x_pos && gc_x < pit.x_pos + pit.width;
+	return gc_x > pit.x_pos + depth*0.72 && gc_x < pit.x_pos + pit.width + depth*0.9;
 }
 
-function isOverCanyon(gc_x)
+function isInCanyon(t_canyon, gc_x, depth)
 {
-	for(var i=0; i<canyons.length; i++)
+	return gc_x > t_canyon.x_pos + 41 + depth*0.72
+		&& gc_x < t_canyon.x_pos + t_canyon.width + 120 + depth*0.9;
+}
+
+// ------------------------------
+// Walking around on the grass
+// ------------------------------
+function heightAt(x, depth) // height of the solid thing standing there, 0 for flat grass.
+{
+	for(var i=0; i<decorations.length; i++)
 	{
-		if(gc_x > canyons[i].x_pos + 41 && gc_x < canyons[i].x_pos + canyons[i].width + 120)
+		var d = decorations[i];
+		if(d.solid && abs(x - d.x_pos) < d.solid[0]*d.size && abs(depth - d.y_pos) < d.solid[1])
+		{
+			return d.solid[2]*d.size;
+		}
+	}
+	return 0;
+}
+
+function canWalk(moveX, moveDepth) // solid things block the way, unless the player is above them.
+{
+	var height_now = floorPos_y + gameChar_depth - gameChar_y;
+	return heightAt(gameChar_x - scrollPos + moveX, gameChar_depth + moveDepth) <= height_now + 6;
+}
+
+function isInPond()
+{
+	for(var i=0; i<decorations.length; i++)
+	{
+		var d = decorations[i];
+		if(d.isPond && isGrounded && !isFlying && gameChar_y > floorPos_y
+		   && sq((gameChar_world_x - d.x_pos)/112) + sq((gameChar_depth - d.y_pos)/22) < 1)
 		{
 			return true;
 		}
 	}
 	return false;
+}
+
+function walkOnGrass() // up and down arrows walk away from and closer to the screen.
+{
+	if(!keyIsDown(UP_ARROW))
+	{
+		upWalked = false;
+	}
+	var onPlatform = gameChar_y < floorPos_y && gameChar_depth == 0;
+	if(!isGrounded || onPlatform || boat.hasPlayer)
+	{
+		return;
+	}
+	var step = isInPond() ? 1.5 : 3;
+	if(keyIsDown(DOWN_ARROW) && gameChar_depth < MAX_DEPTH && canWalk(0, step))
+	{
+		step = min(step, MAX_DEPTH - gameChar_depth);
+		gameChar_depth += step;
+		gameChar_y += step;
+	}
+	else if(keyIsDown(UP_ARROW) && gameChar_depth > 0)
+	{
+		upWalked = true;
+		if(canWalk(0, -step))
+		{
+			step = min(step, gameChar_depth);
+			gameChar_depth -= step;
+			gameChar_y -= step;
+		}
+	}
+}
+
+function bounceOnMushroom() // true when the player lands on a mushroom.
+{
+	for(var i=0; i<decorations.length; i++)
+	{
+		var d = decorations[i];
+		if(d.bouncy && abs(gameChar_world_x - d.x_pos) < 26*d.size && abs(gameChar_depth - d.y_pos) < 14)
+		{
+			d.squash = 12;
+			velocityY = -15;
+			isBouncing = true;
+			jumpSound.play();
+			return true;
+		}
+	}
+	return false;
+}
+
+function drawPlayer() // the game character, with its shadow or half in the pond.
+{
+	var inPond = isInPond();
+	if(inPond && !wasInPond)
+	{
+		splashTime = 30;
+	}
+	wasInPond = inPond;
+	
+	if(inPond)
+	{
+		var water_y = gameChar_y;
+		noFill(); // ripples
+		stroke(170,210,240);
+		strokeWeight(2);
+		var ripple = (frameCount % 40) / 40;
+		ellipse(gameChar_x, water_y, 30 + ripple*34, 8 + ripple*9);
+		strokeWeight(1);
+		
+		drawingContext.save(); // only the part above the water is drawn.
+		drawingContext.beginPath();
+		drawingContext.rect(0, 0, width, water_y);
+		drawingContext.clip();
+		gameChar_y += 26;
+		stroke(50);
+		drawGameChar();
+		gameChar_y -= 26;
+		drawingContext.restore();
+	}
+	else
+	{
+		if(gameChar_depth > 0 && !isPlummeting && !isFlying)
+		{
+			noStroke();
+			fill(0,90,0,130);
+			ellipse(gameChar_x, floorPos_y + gameChar_depth - heightAt(gameChar_world_x, gameChar_depth), 34, 9);
+		}
+		stroke(50);
+		drawGameChar();
+	}
+	
+	if(splashTime > 0) // water drops flying up and falling back.
+	{
+		splashTime -= 1;
+		noStroke();
+		fill(200,228,248);
+		var t = (30 - splashTime) / 30;
+		for(var i=-3; i<=3; i++)
+		{
+			ellipse(gameChar_x + i*(8 + t*14), gameChar_y - (50 - abs(i)*9)*4*t*(1-t), 6, 8);
+		}
+	}
+}
+
+// ------------------------------
+// The treasure on the left end
+// ------------------------------
+function createTreasure()
+{
+	return {key_x:-1570, key_y:floorPos_y-385, chest_x:-1400, chest_depth:112,
+			hasKey:false, isOpen:false, showText:0};
+}
+
+function drawTreasureKey()
+{
+	if(!treasure.hasKey && !treasure.isOpen)
+	{
+		push();
+		translate(treasure.key_x, treasure.key_y + 4*sin(frameCount*0.08));
+		drawKey();
+		pop();
+	}
+}
+
+function drawKey()
+{
+	noStroke();
+	fill(255,140,40);
+	ellipse(-10, 0, 20, 20);
+	rect(-2, -3, 26, 6);
+	rect(12, 2, 4, 8);
+	rect(19, 2, 4, 6);
+	fill(255,235,200);
+	ellipse(-10, 0, 8, 8);
+}
+
+function checkTreasure()
+{
+	if(!treasure.hasKey && !treasure.isOpen
+	   && dist(gameChar_world_x, gameChar_y, treasure.key_x, treasure.key_y) < 45)
+	{
+		treasure.hasKey = true;
+		coinSound.play();
+	}
+	if(treasure.hasKey && !treasure.isOpen
+	   && abs(gameChar_world_x - treasure.chest_x) < 45 && abs(gameChar_depth - treasure.chest_depth) < 20)
+	{
+		treasure.isOpen = true;
+		treasure.hasKey = false;
+		treasure.showText = 180;
+		game_score += 5;
+		lives += 1;
+		levelcompleteSound.play();
+	}
+}
+
+function drawTreasureText()
+{
+	push();
+	if(treasure.hasKey) // small key next to the coins.
+	{
+		push();
+		translate(36, 78);
+		drawKey();
+		pop();
+	}
+	var chest_screen_x = treasure.chest_x + scrollPos;
+	var message = "";
+	if(treasure.showText > 0)
+	{
+		treasure.showText -= 1;
+		message = "+5 coins and an extra life!";
+	}
+	else if(!treasure.isOpen && abs(gameChar_world_x - treasure.chest_x) < 130 && gameChar_y > floorPos_y - 40)
+	{
+		message = treasure.hasKey ? "Open it!" : "Locked. The key is at the top!";
+	}
+	if(message != "")
+	{
+		textAlign(CENTER);
+		textFont("Tahoma");
+		textSize(20);
+		noStroke();
+		fill(255);
+		rect(chest_screen_x - textWidth(message)/2 - 12, floorPos_y + 18, textWidth(message) + 24, 32, 8);
+		fill(40);
+		text(message, chest_screen_x, floorPos_y + 41);
+	}
+	pop();
+}
+
+function drawChest()
+{
+	fill(0,120,0);//shadow
+	ellipse(5, -1, 78, 14);
+	if(treasure.isOpen)
+	{
+		fill(75,45,15);//open lid
+		rect(-32, -58, 64, 26, 6);
+		fill(255,215,0);//gold
+		ellipse(-14, -30, 20, 16);
+		ellipse(2, -33, 22, 18);
+		ellipse(17, -30, 18, 15);
+	}
+	else
+	{
+		fill(140,85,35);//closed lid
+		rect(-32, -46, 64, 22, 8);
+	}
+	fill(120,70,28);//box
+	rect(-32, -28, 64, 28, 3);
+	fill(190,190,195);//metal
+	rect(-24, -28, 5, 28);
+	rect(19, -28, 5, 28);
+	rect(-6, -30, 12, 13, 2);
+	fill(40);
+	ellipse(0, -24, 4, 4);
+}
+
+function drawSign()
+{
+	fill(100,60,20);
+	rect(-3, -34, 6, 34);
+	fill(165,115,65);
+	rect(-62, -58, 124, 28, 4);
+	fill(50,30,10);
+	textFont("Tahoma");
+	textSize(13);
+	textAlign(CENTER);
+	text("< Treasure   Flag >", 0, -39);
+	textAlign(LEFT);
 }
 
 function updateFlying()// testing mode: arrow keys fly, only falling in water costs a life.
@@ -1447,7 +1788,7 @@ function updateFlying()// testing mode: arrow keys fly, only falling in water co
 	{
 		gameChar_y = min(gameChar_y, boat.y - 1); // the boat keeps you out of the water.
 	}
-	else if(isOverPit(gameChar_world_x))
+	else if(isOverPit(gameChar_world_x, max(0, gameChar_y - floorPos_y)))
 	{
 		if(gameChar_y >= floorPos_y) // flew down into the water.
 		{
@@ -1455,10 +1796,12 @@ function updateFlying()// testing mode: arrow keys fly, only falling in water co
 			fallSound.play();
 		}
 	}
-	else if(!isOverCanyon(gameChar_world_x)) // draw() handles falling into a canyon.
+	if(!keyIsDown(DOWN_ARROW) && gameChar_y > floorPos_y - 12 && gameChar_y <= floorPos_y)
 	{
-		gameChar_y = min(gameChar_y, floorPos_y - 12); // hover over the ground.
+		gameChar_y = floorPos_y - 12; // hover over the path, so the water is only reached by flying down.
 	}
+	gameChar_y = min(gameChar_y, floorPos_y + MAX_DEPTH); // draw() handles falling into a canyon.
+	gameChar_depth = max(0, gameChar_y - floorPos_y);
 	isGrounded = false;
 	isFalling = false;
 	velocityY = 0;
@@ -1471,16 +1814,21 @@ function updateJump()// jumping, gravity and landing.
 		return; // already falling into a canyon or the pit.
 	}
 	
-	if(isGrounded && keyIsDown(UP_ARROW))
+	walkOnGrass();
+	
+	// space jumps anywhere, the up arrow jumps from the path and the platforms.
+	var wantsJump = keyIsDown(32) || (keyIsDown(UP_ARROW) && gameChar_depth == 0 && !upWalked);
+	if(isGrounded && wantsJump)
 	{
 		velocityY = -JUMP_SPEED;
 		jumpSound.play();
 	}
-	else if(!isGrounded && velocityY < -4 && !keyIsDown(UP_ARROW))
+	else if(!isGrounded && !isBouncing && velocityY < -4 && !keyIsDown(UP_ARROW) && !keyIsDown(32))
 	{
 		velocityY = -4; // letting go of the up arrow early gives a shorter jump.
 	}
 	
+	var wasInAir = !isGrounded;
 	var oldY = gameChar_y;
 	velocityY += GRAVITY;
 	gameChar_y += velocityY;
@@ -1494,22 +1842,24 @@ function updateJump()// jumping, gravity and landing.
 			if(platforms[i].checkContact(gameChar_world_x, oldY, gameChar_y))
 			{
 				gameChar_y = platforms[i].y;
+				gameChar_depth = 0; // platforms are above the path.
 				isGrounded = true;
 				boat.hasPlayer = platforms[i] == boat;
 				boat.isSafe = boat.hasPlayer;
 				break;
 			}
 		}
-		if(!isGrounded && gameChar_y >= floorPos_y)
+		var ground_y = floorPos_y + gameChar_depth - heightAt(gameChar_world_x, gameChar_depth);
+		if(!isGrounded && gameChar_y >= ground_y)
 		{
-			if(isOverPit(gameChar_world_x))
+			if(isOverPit(gameChar_world_x, gameChar_depth))
 			{
 				isPlummeting = true;
 				fallSound.play();
 			}
-			else
+			else if(!wasInAir || !bounceOnMushroom())
 			{
-				gameChar_y = floorPos_y;
+				gameChar_y = ground_y;
 				isGrounded = true;
 				boat.isSafe = false;
 			}
@@ -1519,6 +1869,7 @@ function updateJump()// jumping, gravity and landing.
 	if(isGrounded)
 	{
 		velocityY = 0;
+		isBouncing = false;
 	}
 	isFalling = !isGrounded; // picks the jumping poses.
 }
@@ -1626,6 +1977,7 @@ function retryGame() // resets lives and restarts the level from gameover or com
 {
 	lives = 3;
 	gameState = 'playing';
+	treasure = createTreasure();
 	checkpoint.isReached = false; // a new game starts from the beginning.
 	startGame();
 }
@@ -1664,31 +2016,34 @@ function startGame()
 	isPlummeting = false;
 	isGrounded = true;
 	velocityY = 0;
+	gameChar_depth = 0;
+	isBouncing = false;
+	splashTime = 0;
 	
 // Initialise arrays of scenery objects.
     trees_x = [-300, 200, 1350, 3420,
 			   2007, 3037, 6367, 6647]; // second half of the level
     
-    collectables = [{x_pos:-600, y_pos:floorPos_y, size:40, size2:40, isFound:false},
-                    {x_pos:80, y_pos:floorPos_y, size:40, size2:40, isFound:false},
-					{x_pos:680, y_pos:floorPos_y, size:40, size2:40, isFound:false},
-                    {x_pos:3200, y_pos:floorPos_y, size:40, size2:40, isFound:false},
-				    {x_pos:-1480, y_pos:floorPos_y-145, size:40, size2:40, isFound:false},
+    collectables = [{x_pos:-600, y_pos:floorPos_y, size:27, size2:35, isFound:false},
+                    {x_pos:80, y_pos:floorPos_y, size:27, size2:35, isFound:false},
+					{x_pos:680, y_pos:floorPos_y, size:27, size2:35, isFound:false},
+                    {x_pos:3200, y_pos:floorPos_y, size:27, size2:35, isFound:false},
+				    {x_pos:-1480, y_pos:floorPos_y-145, size:27, size2:35, isFound:false},
 				    {x_pos:510, y_pos:floorPos_y-215, size:27, size2:27, isFound:false},
 					{x_pos:510, y_pos:floorPos_y-255, size:27, size2:27, isFound:false},
 					{x_pos:510, y_pos:floorPos_y-295, size:27, size2:27, isFound:false},
 					{x_pos:550, y_pos:floorPos_y-215, size:27, size2:27, isFound:false},
 					{x_pos:550, y_pos:floorPos_y-255, size:27, size2:27, isFound:false},
 					{x_pos:550, y_pos:floorPos_y-295, size:27, size2:27, isFound:false},
-					{x_pos:1980, y_pos:floorPos_y-63, size:30, size2:30, isFound:false},
-					{x_pos:2280, y_pos:floorPos_y-118, size:40, size2:40, isFound:false},
-					{x_pos:2480, y_pos:floorPos_y-164, size:40, size2:40, isFound:false},
-					{x_pos:2780, y_pos:floorPos_y, size:40, size2:40, isFound:false},
-					{x_pos:2980, y_pos:floorPos_y, size:40, size2:40, isFound:false},
-					{x_pos:3400, y_pos:floorPos_y-86, size:30, size2:30, isFound:false},
-					{x_pos:3640, y_pos:floorPos_y-164, size:30, size2:30, isFound:false},
-					{x_pos:3120, y_pos:floorPos_y-256, size:30, size2:30, isFound:false},
-					{x_pos:3350, y_pos:floorPos_y-195, size:30, size2:30, isFound:false},
+					{x_pos:1980, y_pos:floorPos_y-63, size:27, size2:30, isFound:false},
+					{x_pos:2280, y_pos:floorPos_y-118, size:27, size2:35, isFound:false},
+					{x_pos:2480, y_pos:floorPos_y-164, size:27, size2:35, isFound:false},
+					{x_pos:2780, y_pos:floorPos_y, size:27, size2:35, isFound:false},
+					{x_pos:2980, y_pos:floorPos_y, size:27, size2:35, isFound:false},
+					{x_pos:3400, y_pos:floorPos_y-86, size:27, size2:30, isFound:false},
+					{x_pos:3640, y_pos:floorPos_y-164, size:27, size2:30, isFound:false},
+					{x_pos:3120, y_pos:floorPos_y-256, size:27, size2:30, isFound:false},
+					{x_pos:3350, y_pos:floorPos_y-195, size:27, size2:30, isFound:false},
 					// coins over the pit
 					{x_pos:4195, y_pos:floorPos_y-45, size:27, size2:35, isFound:false},
 					{x_pos:4255, y_pos:floorPos_y-45, size:27, size2:35, isFound:false},
@@ -1707,8 +2062,18 @@ function startGame()
 					{x_pos:5695, y_pos:floorPos_y-165, size:27, size2:35, isFound:false},
 					{x_pos:6015, y_pos:floorPos_y-310, size:27, size2:35, isFound:false},
 					{x_pos:6185, y_pos:floorPos_y-115, size:27, size2:35, isFound:false},
-					{x_pos:6510, y_pos:floorPos_y, size:40, size2:40, isFound:false},
-					{x_pos:6570, y_pos:floorPos_y, size:40, size2:40, isFound:false},
+					{x_pos:6510, y_pos:floorPos_y, size:27, size2:35, isFound:false},
+					{x_pos:6570, y_pos:floorPos_y, size:27, size2:35, isFound:false},
+					// coins on the way up to the key
+					{x_pos:-1250, y_pos:floorPos_y-135, size:27, size2:35, isFound:false},
+					{x_pos:-1310, y_pos:floorPos_y-255, size:27, size2:35, isFound:false},
+					{x_pos:-1210, y_pos:floorPos_y-335, size:27, size2:35, isFound:false},
+					// coins in the bushes, depth = how far below the path
+					{x_pos:585, depth:MAX_DEPTH, size:27, inBush:true, isFound:false},
+					{x_pos:737, depth:76, size:27, inBush:true, isFound:false},
+					{x_pos:889, depth:112, size:27, inBush:true, isFound:false},
+					{x_pos:1118, depth:74, size:27, inBush:true, isFound:false},
+					{x_pos:1205, depth:MAX_DEPTH, size:27, inBush:true, isFound:false},
 				   ];
     
     canyons = [{x_pos:-900, width:100, isFound:false},
@@ -1771,22 +2136,23 @@ function startGame()
     
     decorations = [
         // 1st ground: rocky
-        {draw:drawBoulder, x_pos:-1770, y_pos:112, size:1.25},
+        {draw:drawBoulder, x_pos:-1770, y_pos:112, size:1.25, solid:[40,9,34]},
         {draw:drawTallGrass, x_pos:-1660, y_pos:132, size:1},
         {draw:drawTallGrass, x_pos:-1575, y_pos:84, size:0.8},
-        {draw:drawBoulder, x_pos:-1470, y_pos:78, size:0.75},
-        {draw:drawTallGrass, x_pos:-1360, y_pos:122, size:1.1},
-        {draw:drawBoulder, x_pos:-1210, y_pos:128, size:1},
-        {draw:drawBoulder, x_pos:-1130, y_pos:136, size:0.5},
+        {draw:drawBoulder, x_pos:-1470, y_pos:78, size:0.75, solid:[40,9,34]},
+        {draw:drawTallGrass, x_pos:-1300, y_pos:124, size:1.1},
+        {draw:drawChest, x_pos:-1400, y_pos:112, size:1},
+        {draw:drawBoulder, x_pos:-1210, y_pos:128, size:1, solid:[40,9,34]},
+        {draw:drawBoulder, x_pos:-1130, y_pos:136, size:0.5, solid:[40,9,34]},
         {draw:drawTallGrass, x_pos:-1040, y_pos:92, size:0.9},
         // 2nd ground: forest floor
-        {draw:drawStump, x_pos:-385, y_pos:118, size:1},
-        {draw:drawMushroom, x_pos:-318, y_pos:130, size:1},
-        {draw:drawMushroom, x_pos:-288, y_pos:136, size:0.65},
-        {draw:drawMushroom, x_pos:-205, y_pos:80, size:0.8},
-        {draw:drawLog, x_pos:-85, y_pos:128, size:1},
-        {draw:drawMushroom, x_pos:48, y_pos:112, size:1.05},
-        {draw:drawMushroom, x_pos:76, y_pos:120, size:0.7},
+        {draw:drawStump, x_pos:-385, y_pos:118, size:1, solid:[28,9,32]},
+        {draw:drawMushroom, x_pos:-318, y_pos:130, size:1, bouncy:true},
+        {draw:drawMushroom, x_pos:-288, y_pos:136, size:0.65, bouncy:true},
+        {draw:drawMushroom, x_pos:-205, y_pos:80, size:0.8, bouncy:true},
+        {draw:drawLog, x_pos:-85, y_pos:128, size:1, solid:[60,8,26]},
+        {draw:drawMushroom, x_pos:48, y_pos:112, size:1.05, bouncy:true},
+        {draw:drawMushroom, x_pos:76, y_pos:120, size:0.7, bouncy:true},
         // 3rd ground: bushes
         {draw:drawBush, x_pos:585, y_pos:136, size:1},
         {draw:drawBush, x_pos:737, y_pos:76, size:1},
@@ -1795,18 +2161,18 @@ function startGame()
         {draw:drawBush, x_pos:1205, y_pos:138, size:1},
         // 4th ground: pond
         {draw:drawReeds, x_pos:1842, y_pos:96, size:0.9},
-        {draw:drawPond, x_pos:1985, y_pos:110, size:1},
+        {draw:drawPond, x_pos:1985, y_pos:110, size:1, isPond:true},
         {draw:drawReeds, x_pos:2116, y_pos:124, size:1},
         {draw:drawPathStone, x_pos:1760, y_pos:128, size:0.9},
         {draw:drawPathStone, x_pos:2215, y_pos:132, size:0.7},
         {draw:drawReeds, x_pos:2350, y_pos:132, size:0.75},
         // 5th ground: farm
-        {draw:drawFence, x_pos:2960, y_pos:98, size:1},
-        {draw:drawHay, x_pos:3135, y_pos:132, size:1},
+        {draw:drawFence, x_pos:2960, y_pos:98, size:1, solid:[112,5,40]},
+        {draw:drawHay, x_pos:3135, y_pos:132, size:1, solid:[34,9,42]},
         {draw:drawTallGrass, x_pos:3215, y_pos:96, size:0.8},
-        {draw:drawHay, x_pos:3470, y_pos:120, size:1.1},
-        {draw:drawHay, x_pos:3545, y_pos:134, size:0.8},
-        {draw:drawFence, x_pos:3760, y_pos:134, size:1},
+        {draw:drawHay, x_pos:3470, y_pos:120, size:1.1, solid:[34,9,42]},
+        {draw:drawHay, x_pos:3545, y_pos:134, size:0.8, solid:[34,9,42]},
+        {draw:drawFence, x_pos:3760, y_pos:134, size:1, solid:[112,5,40]},
         {draw:drawTallGrass, x_pos:3925, y_pos:90, size:0.9},
         // 6th ground: stone path to the flag
         {draw:drawPathStone, x_pos:6668, y_pos:134, size:1},
@@ -1817,7 +2183,32 @@ function startGame()
         {draw:drawPathStone, x_pos:6900, y_pos:132, size:1},
         {draw:drawPathStone, x_pos:6965, y_pos:120, size:0.95},
         {draw:drawLantern, x_pos:7040, y_pos:118, size:1},
-        {draw:drawTallGrass, x_pos:7130, y_pos:130, size:1}];
+        {draw:drawTallGrass, x_pos:7130, y_pos:130, size:1},
+        // short grass on all the other grounds
+        {draw:drawTallGrass, x_pos:-455, y_pos:96, size:0.8},
+        {draw:drawTallGrass, x_pos:-240, y_pos:133, size:1},
+        {draw:drawTallGrass, x_pos:-140, y_pos:92, size:0.75},
+        {draw:drawTallGrass, x_pos:10, y_pos:134, size:0.9},
+        {draw:drawTallGrass, x_pos:655, y_pos:126, size:0.8},
+        {draw:drawTallGrass, x_pos:815, y_pos:84, size:0.7},
+        {draw:drawTallGrass, x_pos:1010, y_pos:134, size:1},
+        {draw:drawTallGrass, x_pos:1045, y_pos:94, size:0.7},
+        {draw:drawTallGrass, x_pos:1165, y_pos:104, size:0.75},
+        {draw:drawTallGrass, x_pos:1725, y_pos:92, size:0.8},
+        {draw:drawTallGrass, x_pos:1802, y_pos:134, size:0.9},
+        {draw:drawTallGrass, x_pos:2170, y_pos:84, size:0.7},
+        {draw:drawTallGrass, x_pos:2290, y_pos:112, size:1},
+        {draw:drawTallGrass, x_pos:2395, y_pos:92, size:0.7},
+        {draw:drawTallGrass, x_pos:2850, y_pos:134, size:0.9},
+        {draw:drawTallGrass, x_pos:3062, y_pos:134, size:0.8},
+        {draw:drawTallGrass, x_pos:3330, y_pos:134, size:1},
+        {draw:drawTallGrass, x_pos:3405, y_pos:92, size:0.7},
+        {draw:drawTallGrass, x_pos:3625, y_pos:94, size:0.75},
+        {draw:drawTallGrass, x_pos:6745, y_pos:134, size:0.8},
+        {draw:drawTallGrass, x_pos:6872, y_pos:88, size:0.7},
+        {draw:drawTallGrass, x_pos:6995, y_pos:92, size:0.85},
+        // sign near the start
+        {draw:drawSign, x_pos:598, y_pos:56, size:1}];
     
     bushes_x = [-1700, -1000, -420, 40, 620, 1180, 1720, 2060, 2880, 3400, 3760, 6860, 7180];
     
@@ -1842,7 +2233,7 @@ function startGame()
                        speed:0.6+(i%5)*0.2, wait:i*71, size:0.7+(i%4)*0.13});
     }
 	
-	game_score = 0;
+	game_score = treasure.isOpen ? 5 : 0; // the coins from the chest are never lost.
 	if(checkpoint.isReached) // keep the coins already collected.
 	{
 		collectables = oldCollectables;
