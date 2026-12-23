@@ -109,7 +109,6 @@ function draw()
    background(100, 155, 255); // fill the sky blue.
 	drawBackGround(); // draw back ground.
 	noStroke();
-	drawSun(); // stays in the sky while the ground scrolls.
 /*1*/push();
 /*1*/translate(scrollPos,0);
 	drawGreenGround(); // draw green ground.
@@ -631,24 +630,6 @@ function drawGameChar() // Function to draw the game character.
 // ---------------------------
 // Background render functions
 // ---------------------------
-function drawSun() // Function to draw the sun, behind the clouds.
-{
-	push();
-	translate(480, 95);
-	noStroke();
-	fill(255,215,60);//rays
-	for(var i=0; i<12; i++)
-	{
-		rotate(TWO_PI/12);
-		triangle(-9, -58, 9, -58, 0, -80);
-	}
-	fill(255,235,130);//outer circle
-	ellipse(0, 0, 100, 100);
-	fill(255,225,70);//inner circle
-	ellipse(0, 0, 82, 82);
-	pop();
-}
-
 function drawFish() // Function to draw fish jumping out of the water.
 {
 	var water_y = floorPos_y + 50;
