@@ -318,7 +318,7 @@ function updateLevel2()
 		{
 			checkpoint.isReached = true;
 			checkpoint.x_pos = snow.campfires[i];
-			coinSound.play();
+			playSound('ignite', 0.4);
 		}
 	}
 	
@@ -360,6 +360,7 @@ function updateLevel2()
 		snow.isHurt = false;
 		if(!isFlying && !isPlummeting)
 		{
+			playSound('hurt', 0.45);
 			lives -= 1;
 			if(lives > 0)
 			{
@@ -384,7 +385,7 @@ function startFreezing()
 		snow.sinkY = floorPos_y + gameChar_depth + 4;
 		gameChar_y = snow.sinkY;
 		isPlummeting = false;
-		fallSound.play();
+		playSound('freeze', 0.5);
 	}
 }
 
@@ -563,9 +564,14 @@ function updateThinIce(x, feet) // cracks while the player is on it, breaks afte
 		}
 		else if(!isFlying && feet < 2 && isOnThinIce(t, x, gameChar_depth))
 		{
+			if(floor(t.time) % 14 == 0 && t.time < 50)
+			{
+				playSound('icecrack', 0.2 + t.time*0.005); // louder and louder
+			}
 			t.time += 1;
 			if(t.time > 55)
 			{
+				playSound('icebreak', 0.45);
 				t.isBroken = true;
 				t.time = 300;
 				snow.sinkY = gameChar_y + 4;
@@ -591,7 +597,7 @@ function updateSled(x, feet)
 		sled.isRiding = true;
 		gameChar_y -= gameChar_depth;
 		gameChar_depth = 0;
-		jumpSound.play();
+		playSound('thud', 0.35);
 	}
 	if(sled.isRiding)
 	{
@@ -601,6 +607,7 @@ function updateSled(x, feet)
 			if(decorations[i].isCrash && abs(x - decorations[i].x_pos) < 24 && floorPos_y - gameChar_y < 22)
 			{
 				snow.isHurt = true;
+				playSound('thud', 0.5);
 			}
 		}
 		if(x > 8440) // the end of the ride.
@@ -625,6 +632,10 @@ function updateIcicles(x) // shake when the player comes close, then fall.
 		{
 			c.speed += 0.5;
 			c.y += c.speed;
+			if(c.y > floorPos_y && c.y - c.speed <= floorPos_y)
+			{
+				playNear('shatter', c.x, 0.4);
+			}
 			if(abs(x - c.x) < 18 && c.y > gameChar_y - 66 && c.y - 60 < gameChar_y)
 			{
 				snow.isHurt = true;
@@ -648,6 +659,7 @@ function updateIcicles(x) // shake when the player comes close, then fall.
 		else if(abs(x - c.x) < 75 && !isFlying)
 		{
 			c.shake = 1;
+			playSound('icecrack', 0.3);
 		}
 	}
 }
@@ -691,10 +703,12 @@ function updateYeti(x, feet)
 			y.throwTime = 0;
 			velocityY = -11;
 			isBouncing = true;
+			playSound('thud', 0.55);
 			coinSound.play();
 			if(y.lives == 0)
 			{
 				levelcompleteSound.play();
+				playSound('sizzle', 0.25); // the ice wall melts
 				snow.snowballs = [];
 			}
 		}
@@ -951,7 +965,7 @@ function swingSword() // the S key
 	if(level == 2 && hasSword && snow.swing == 0 && gameState == 'playing' && !isPlummeting && snow.cold == 0)
 	{
 		snow.swing = 18;
-		jumpSound.play();
+		playSound('swing', 0.35);
 	}
 }
 
@@ -978,7 +992,7 @@ function updateSword(x, feet)
 		{
 			m.beaten = 1;
 			m.hitFrom = snow.facing;
-			coinSound.play();
+			playSound('chop', 0.5);
 			for(var j=0; j<collectables.length; j++) // it drops a coin.
 			{
 				if(collectables[j].snowman === i)
@@ -995,7 +1009,7 @@ function updateSword(x, feet)
 		if(b.beaten == 0 && isInSwordReach(x, b.x) && gameChar_depth < 34 && abs(feet + 40 - b.up) < 60)
 		{
 			b.beaten = 1;
-			coinSound.play();
+			playSound('shatter', 0.45);
 		}
 	}
 }
@@ -1078,13 +1092,14 @@ function updateDoor(x)
 		gameChar_y = ROOM_FLOOR;
 		gameChar_depth = 0;
 		velocityY = 0;
-		coinSound.play();
+		playSound('door', 0.45);
 	}
 }
 
 function leaveCabin()
 {
 	snow.isInside = false;
+	playSound('door', 0.45);
 	snow.safe = 100; // time to look around outside
 	snow.healTime = 0;
 	snow.energy = max(snow.energy, snow.healTo);
@@ -1729,7 +1744,7 @@ function loseEnergy(amount, from_x)
 	snow.safe = 70; // a moment to get away
 	snow.push = gameChar_x - scrollPos < from_x ? -8 : 8;
 	snow.hits.push({x:gameChar_x - scrollPos, y:gameChar_y - 84, time:0, words:"-" + amount});
-	fallSound.play();
+	playSound('hurt', 0.45);
 	if(snow.energy == 0)
 	{
 		snow.isHurt = true;
@@ -1753,7 +1768,7 @@ function healPlayer(amount)
 {
 	snow.healTo = min(100, snow.energy + amount);
 	snow.healTime = 70;
-	levelcompleteSound.play();
+	playSound('heal', 0.4);
 }
 
 function updateHealing() // in the cabin
@@ -1966,6 +1981,10 @@ function createCrumbling(x, y, length) // falls down shortly after the player la
 	p.fall = 0;
 	p.onStand = function()
 	{
+		if(this.time == 0)
+		{
+			playSound('icecrack', 0.35);
+		}
 		this.time = max(this.time, 1);
 	};
 	p.checkContact = function(gc_x, oldY, newY)
@@ -1981,6 +2000,10 @@ function createCrumbling(x, y, length) // falls down shortly after the player la
 		if(this.time > 60)
 		{
 			this.fall += 1;
+			if(this.fall == 1)
+			{
+				playNear('icebreak', this.x + this.length/2, 0.35);
+			}
 		}
 		if(this.time > 230) // a new one freezes.
 		{

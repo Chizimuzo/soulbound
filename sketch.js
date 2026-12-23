@@ -110,6 +110,7 @@ function setup()
 {
 	createCanvas(1024, 576);
 	createBushPic();
+	loadGameSounds(); // the ones in sounds.js
 	floorPos_y = height * 3/4;
 	lives = START_LIVES;
 	gameState = 'playing';
@@ -441,6 +442,7 @@ function draw()
 			if(isContact && !isFlying && !boat.isSafe && gameChar_depth < 40) // safe while flying, on the boat or down on the grass.
 			{
 				lives -= 1;
+				playSound('hurt', 0.4);
 				if(lives > 0){
 					startGame();
 					break;
@@ -1388,11 +1390,22 @@ function drawCanyon(t_canyon)// Function to draw canyon objects.
           t_canyon.x_pos + 170, t_canyon.width + 514); //left bottom
 }
 
+function playFallSounds()
+{
+	if(level == 3 || (level == 2 && isOnLake()))
+	{
+		return; // burning and freezing have their own sounds.
+	}
+	fallSound.play();
+	playSound('splash', 0.4);
+}
+
 function checkCanyon(t_canyon)// Function to check character is over a canyon.
 {
 	if(!t_canyon.isFound)
 	{
 		fallSound.play();
+		playSound('splash', 0.4);
 	}
 	t_canyon.isFound = true;
 }
@@ -1698,7 +1711,7 @@ function bounceOnMushroom() // true when the player lands on a mushroom.
 			d.squash = 12;
 			velocityY = -15;
 			isBouncing = true;
-			jumpSound.play();
+			playSound('boing', 0.35);
 			return true;
 		}
 	}
@@ -1711,6 +1724,7 @@ function drawPlayer() // the game character, with its shadow or half in the pond
 	if(inPond && !wasInPond)
 	{
 		splashTime = 30;
+		playSound('splash', 0.25);
 	}
 	wasInPond = inPond;
 	
@@ -1841,6 +1855,7 @@ function checkTreasure()
 		treasure.showText = 180;
 		game_score += 5;
 		lives += 1;
+		playSound('chest', 0.5);
 		levelcompleteSound.play();
 	}
 }
@@ -1985,7 +2000,7 @@ function updateFlying()// testing mode: arrow keys fly, only falling in water co
 		if(gameChar_y >= floorPos_y) // flew down into the water.
 		{
 			isPlummeting = true;
-			fallSound.play();
+			playFallSounds();
 		}
 	}
 	if(!keyIsDown(DOWN_ARROW) && gameChar_y > floorPos_y - 12 && gameChar_y <= floorPos_y)
@@ -2051,7 +2066,7 @@ function updateJump()// jumping, gravity and landing.
 			if(isOverPit(gameChar_world_x, gameChar_depth))
 			{
 				isPlummeting = true;
-				fallSound.play();
+				playFallSounds();
 			}
 			else if(!wasInAir || !bounceOnMushroom())
 			{

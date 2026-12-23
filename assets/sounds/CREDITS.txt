@@ -1,0 +1,29 @@
+SOUND CREDITS
+
+The sounds in this folder were mixed for this game. Some parts were made from
+scratch (splash, wind, whooshes, chimes, rumbles). The recorded parts come from
+Minetest Game (https://github.com/luanti-org/minetest_game) and were cut,
+layered and changed in volume.
+
+Recordings used:
+- Large fire, crackling fire: Dynamicell, CC BY 3.0, freesound.org/people/Dynamicell/sounds/17548
+- Small fire: dobroide, CC BY 3.0, freesound.org/people/dobroide/sounds/4211
+- Flint and steel: Benboncan, CC BY 3.0, freesound.org/people/Benboncan/sounds/66457
+- Hissing (flame put out, cooling lava): from Minetest Game's "fire" and "default" mods, CC BY-SA 3.0
+- Lava: Halion, CC0, freesound.org/people/Halion/sounds/17785
+- Explosion: steveygos93 / TumeniNodes, CC0, freesound.org/s/80401
+- Ice cracking: dheming, freesound.org/people/dheming/sounds/268023
+- Ice breaking: Angel_Perez_Grandi, freesound.org/people/Angel_Perez_Grandi/sounds/49190
+- Glass breaking: cmusounddesign (71947) and Tomlija (97669), CC BY 3.0, freesound.org
+- Glass step, used for the chattering teeth: Mito551, CC BY-SA 3.0
+- Snow steps: Ryding, freesound.org/people/Ryding/sounds/94337
+- Water step: from Minetest Game's "default" mod
+- Hit: sonictechtonic, CC BY 3.0, freesound.org/people/sonictechtonic/sounds/241872
+- Chop: Sheyvan, freesound.org/people/Sheyvan/sounds/476113
+- Gravel: lolamadeus, freesound.org/people/lolamadeus/sounds/179341
+- Door: CGEffex, changed by BlockMen, CC BY 3.0
+- Chest: sofar, mixed from Sevin7 (CC0), Percy Duke, kingsamas and bulbastre (CC BY 3.0),
+  and Yoyodaman234 (CC0), freesound.org
+
+Because some parts are CC BY-SA 3.0, the mixed sounds in this folder are shared
+under the same licence: https://creativecommons.org/licenses/by-sa/3.0/

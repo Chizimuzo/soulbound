@@ -222,13 +222,17 @@ function updateLevel3()
 		{
 			checkpoint.isReached = true;
 			checkpoint.x_pos = c;
-			coinSound.play();
+			playSound('ignite', 0.4);
 		}
 	}
 	for(var i=0; i<fire.doors.length; i++)
 	{
 		if(isDoorOpen(i))
 		{
+			if(fire.doors[i].down == 0)
+			{
+				playNear('stone', fire.doors[i].x, 0.5);
+			}
 			fire.doors[i].down = min(1, fire.doors[i].down + 0.02);
 		}
 	}
@@ -298,7 +302,11 @@ function startBurning()
 		fire.burn = 1;
 		fire.fallSpeed = 0;
 		isPlummeting = false;
-		fallSound.play();
+		playSound('burn', 0.5);
+		if(fire.isInLava)
+		{
+			playSound('sizzle', 0.4);
+		}
 	}
 }
 
@@ -331,6 +339,7 @@ function updateBurning() // everything else waits while this plays, then a life 
 			{
 				fire.isInLava = true;
 				fire.sinkY = getLavaTop() + 3;
+				playSound('sizzle', 0.4);
 			}
 		}
 		else if(newY >= ground_y)
@@ -496,6 +505,7 @@ function updateChestAndCrystals(x, feet)
 	{
 		fireProgress.hasStaff = true;
 		fire.message = 330;
+		playSound('chest', 0.5);
 		levelcompleteSound.play();
 	}
 	fire.message = max(0, fire.message - 1);
@@ -511,7 +521,7 @@ function updateChestAndCrystals(x, feet)
 			if(i == 2 && !isFlying)
 			{
 				fire.wave.isOn = true; // run!
-				fallSound.play();
+				playSound('stone', 0.6);
 			}
 		}
 	}
@@ -524,6 +534,7 @@ function updateChestAndCrystals(x, feet)
 	else if(countCrystals() == 3 && !isPlummeting && !isFlying && abs(x - CRATER_X) < 40)
 	{
 		fire.freeze = 0.008;
+		playSound('icegrow', 0.55);
 		levelcompleteSound.play();
 	}
 }
@@ -553,6 +564,10 @@ function updateGeysers(x, feet) // 200 frames: quiet, then bubbles as a warning,
 			continue;
 		}
 		g.time = (g.time + 1) % 200;
+		if(g.time == 151)
+		{
+			playNear('geyser', g.x, 0.3);
+		}
 		if(g.time > 150 && abs(x - g.x) < 27 && abs(gameChar_depth - g.depth) < 17 && feet < 200)
 		{
 			fire.isHurt = true;
@@ -576,6 +591,10 @@ function updateMeteors(x, feet) // a shadow shows where it lands.
 	{
 		var m = fire.meteors[i];
 		m.time += 1;
+		if(m.time == 71)
+		{
+			playNear('boom', m.x, 0.4);
+		}
 		if(m.time > 68 && m.time < 76 && abs(x - m.x) < 36 && abs(gameChar_depth - m.depth) < 18 && feet < 60)
 		{
 			fire.isHurt = true;
@@ -593,6 +612,10 @@ function updateFireballs(x, feet)
 	{
 		var b = fire.fireballs[i];
 		b.time = (b.time + 1) % 170;
+		if(b.time == 14 && b.wait == 0)
+		{
+			playNear('fireball', b.x, 0.25);
+		}
 		b.up = b.time < 95 ? -60 + 380*sin(PI*b.time/95) : -60;
 		if(b.wait > 0) // it was frozen
 		{
@@ -681,7 +704,7 @@ function shootIce() // the S key
 		fire.reload = 20;
 		fire.shots.push({x:gameChar_x - scrollPos + fire.facing*30, depth:gameChar_depth, up:feet + 38,
 						 inc:fire.facing*10, time:0});
-		jumpSound.play();
+		playSound('iceshot', 0.35);
 	}
 }
 
@@ -732,7 +755,7 @@ function updateIceShots()
 		}
 		if(hasHit)
 		{
-			coinSound.play();
+			playSound('shatter', 0.4);
 		}
 		if(hasHit || s.time > 46)
 		{
