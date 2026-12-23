@@ -74,7 +74,8 @@ var outOfReach;
 var fish;
 var birds;
 var bushes_x;
-var flowerPics;
+var bushPic;
+var swimmers;
 var boat;
 
 function preload()
@@ -100,7 +101,7 @@ function preload()
 function setup()
 {
 	createCanvas(1024, 576);
-	createFlowerPics();
+	createBushPic();
 	floorPos_y = height * 3/4;
 	lives = 3;
 	gameState = 'playing';
@@ -125,7 +126,7 @@ function draw()
     drawMountains(); // draw mountains.
     drawTrees(); // draw trees.
 	drawBushes();
-	drawFlowers();
+	drawBushRows();
 	
 	drawPit();
 	
@@ -201,6 +202,7 @@ function draw()
 		}
     }
 	drawPit(); // same trick, so the character sinks into the water.
+	drawSwimmers();
 /*3*/pop();
 	
 //// Displays "Game over, press retry
@@ -270,7 +272,7 @@ function draw()
 	var boatMoved = boat.update();
 	if(boat.hasPlayer && !isFlying) // the boat carries the player.
 	{
-		if(gameChar_x < width * 0.8){
+		if((boatMoved > 0 && gameChar_x < width * 0.8) || (boatMoved < 0 && gameChar_x > width * 0.2)){
 			gameChar_x += boatMoved;
 		}
 		else{
@@ -314,7 +316,7 @@ function draw()
 			console.log(enemies[i]);
 			
 			var isContact = enemies[i].checkContact(gameChar_world_x, gameChar_y);
-			if(isContact && !isFlying)
+			if(isContact && !isFlying && !boat.isSafe) // safe while flying or on the boat.
 			{
 				lives -= 1;
 				if(lives > 0){
@@ -705,65 +707,42 @@ function drawBirds() // Function to draw small flocks of birds, far away in the 
 	pop();
 }
 
+function createBushPic() // draws the bush once, so a lot of them can be shown fast.
+{
+	bushPic = createGraphics(110, 48); // the bottom is cut off flat, so bushes sit on the ground.
+	bushPic.noStroke();
+	//back
+	bushPic.fill(0,100,0);
+	bushPic.ellipse(31, 40, 44, 34);
+	bushPic.ellipse(81, 40, 48, 36);
+	bushPic.ellipse(55, 30, 54, 48);
+	//front
+	bushPic.fill(34,139,34);
+	bushPic.ellipse(29, 37, 34, 24);
+	bushPic.ellipse(77, 36, 36, 26);
+	bushPic.ellipse(51, 24, 38, 32);
+}
+
 function drawBushes() // Function to draw bushes on the ground.
 {
-	noStroke();
 	for(var i=0; i<bushes_x.length; i++)
 	{
-		var x = bushes_x[i];
-		//back
-		fill(0,100,0);
-		ellipse(x-24, floorPos_y-8, 44, 34);
-		ellipse(x+26, floorPos_y-8, 48, 36);
-		ellipse(x, floorPos_y-18, 54, 48);
-		//front
-		fill(34,139,34);
-		ellipse(x-26, floorPos_y-11, 34, 24);
-		ellipse(x+22, floorPos_y-12, 36, 26);
-		ellipse(x-4, floorPos_y-24, 38, 32);
-		//covers the bottom, so the bush sits flat on the ground
-		fill(0,155,0);
-		rect(x-52, floorPos_y, 104, 14);
+		image(bushPic, bushes_x[i]-55, floorPos_y-48);
 	}
 }
 
-function createFlowerPics() // draws each colour of flower once, so a lot of them can be shown fast.
+function drawBushRows() // Function to draw rows of bushes along the bottom of the ground.
 {
-	var colours = [[255,150,190], [255,255,255], [190,140,240], [250,100,100]];
-	flowerPics = [];
-	for(var i=0; i<colours.length; i++)
+	var left = -scrollPos - 120;
+	for(var row=0; row<2; row++)
 	{
-		var pic = createGraphics(20, 32);
-		pic.noStroke();
-		//stem and leaf
-		pic.fill(0,100,0);
-		pic.rect(9, 12, 2, 20);
-		pic.ellipse(14, 24, 8, 4);
-		//petals
-		pic.fill(colours[i][0], colours[i][1], colours[i][2]);
-		pic.ellipse(5, 10, 9, 9);
-		pic.ellipse(15, 10, 9, 9);
-		pic.ellipse(10, 5, 9, 9);
-		pic.ellipse(10, 15, 9, 9);
-		//middle
-		pic.fill(255,165,0);
-		pic.ellipse(10, 10, 7, 7);
-		flowerPics.push(pic);
-	}
-}
-
-function drawFlowers() // Function to draw flower beds along the bottom of the ground.
-{
-	var left = -scrollPos - 40;
-	for(var i=floor(left/30); i*30 < left+width+80; i++)
-	{
-		for(var row=0; row<3; row++)
+		for(var i=floor(left/100); i*100 < left+width+240; i++)
 		{
-			var x = i*30 + row*11 + 6*sin(i*5 + row);
-			var y = floorPos_y + 62 + row*24 + 5*sin(i*3 + row*2);
-			if(isGroundAt(x))
+			var x = i*100 + row*50 + 14*sin(i*5 + row);
+			var y = floorPos_y + 100 + row*46 + 4*sin(i*3 + row); // where the bush stands.
+			if(isGroundAt(x-50) && isGroundAt(x+50))
 			{
-				image(flowerPics[abs(i*3 + row*5 + floor(i/4)) % flowerPics.length], x-10, y);
+				image(bushPic, x-55, y-48);
 			}
 		}
 	}
@@ -781,36 +760,29 @@ function isGroundAt(x) // false over the water and its sloping sides.
 	return x < pit.x_pos - 10 || x > pit.x_pos + pit.width + 165;
 }
 
-function createBoat() // a platform that sails across the pit with the player on it.
+function createBoat() // a platform that sails back and forth across the pit by itself.
 {
 	var b = createPlatforms(pit.x_pos + 40, floorPos_y, 120);
-	b.dock_x = b.x;                                          // where it waits.
-	b.end_x = pit.x_pos + pit.width - 40 - b.length;         // the other side.
-	b.sailTime = 0;                                          // keeps sailing for a while when you jump.
+	b.start_x = b.x;
+	b.end_x = pit.x_pos + pit.width - 40 - b.length; // the other side.
+	b.facing = 1;       // 1 sails right, -1 sails left.
+	b.wait = 60;        // short stop at each side, to get on and off.
 	b.hasPlayer = false;
-	b.facing = 1;
+	b.isSafe = false;   // robots can't hurt you on the boat, or while jumping from it.
 	
 	b.update = function() // returns how far the boat moved.
 	{
+		if(this.wait > 0)
+		{
+			this.wait -= 1;
+			return 0;
+		}
 		var oldX = this.x;
-		if(this.hasPlayer)
+		this.x = constrain(this.x + 2*this.facing, this.start_x, this.end_x);
+		if(this.x == this.start_x || this.x == this.end_x)
 		{
-			this.sailTime = 90;
-		}
-		else if(this.sailTime > 0)
-		{
-			this.sailTime -= 1;
-		}
-		
-		if(this.sailTime > 0)
-		{
-			this.x = min(this.x + 2.5, this.end_x);
-			this.facing = 1;
-		}
-		else if(this.x > this.dock_x) // nobody on it, so go back and wait.
-		{
-			this.x = max(this.x - 4, this.dock_x);
-			this.facing = this.x > this.dock_x ? -1 : 1;
+			this.facing = -this.facing; // turn around.
+			this.wait = 60;
 		}
 		return this.x - oldX;
 	}
@@ -836,6 +808,46 @@ function createBoat() // a platform that sails across the pit with the player on
 		pop();
 	}
 	return b;
+}
+
+function drawOneFish(body, fins) // draws a fish at 0,0 facing right.
+{
+	noStroke();
+	//tail
+	fill(fins[0], fins[1], fins[2]);
+	triangle(-13, 0, -26, -9, -26, 9);
+	//fin
+	triangle(-5, -6, 6, -7, -4, -14);
+	//body
+	fill(body[0], body[1], body[2]);
+	ellipse(0, 0, 34, 17);
+	//eye
+	fill(20);
+	ellipse(10, -2, 4, 4);
+}
+
+function drawSwimmers() // Function to draw fish swimming under the water in the pit.
+{
+	for(var i=0; i<swimmers.length; i++)
+	{
+		var f = swimmers[i];
+		var trip = (frameCount*f.speed + f.wait) % (f.range*2);
+		var goingBack = trip > f.range;
+		push();
+		translate(f.x_pos + (goingBack ? f.range*2 - trip : trip),
+				  f.y_pos + 4*sin(frameCount*0.05 + i));
+		scale(goingBack ? -f.size : f.size, f.size);
+		if(i%3 == 0){
+			drawOneFish([150,190,225], [90,125,180]);
+		}
+		else if(i%3 == 1){
+			drawOneFish([175,165,220], [120,110,180]);
+		}
+		else{
+			drawOneFish([140,205,205], [70,140,150]);
+		}
+		pop();
+	}
 }
 
 function drawFish() // Function to draw fish jumping out of the water.
@@ -865,17 +877,7 @@ function drawFish() // Function to draw fish jumping out of the water.
 		}
 		translate(x, y);
 		rotate(atan2(-4*fish[i].jump*(1-2*t), 80));
-		//tail
-		fill(90,110,170);
-		triangle(-13, 0, -26, -9, -26, 9);
-		//fin
-		triangle(-5, -6, 6, -7, -4, -14);
-		//body
-		fill(205,220,235);
-		ellipse(0, 0, 34, 17);
-		//eye
-		fill(20);
-		ellipse(10, -2, 4, 4);
+		drawOneFish([205,220,235], [90,110,170]);
 		pop();
 	}
 }
@@ -1256,6 +1258,7 @@ function isOverCanyon(gc_x)
 function updateFlying()// testing mode: arrow keys fly, only falling in water costs a life.
 {
 	boat.hasPlayer = false;
+	boat.isSafe = false;
 	if(isPlummeting)
 	{
 		return; // already in the water.
@@ -1351,6 +1354,7 @@ function updateJump()// jumping, gravity and landing.
 				gameChar_y = platforms[i].y;
 				isGrounded = true;
 				boat.hasPlayer = platforms[i] == boat;
+				boat.isSafe = boat.hasPlayer;
 				break;
 			}
 		}
@@ -1365,6 +1369,7 @@ function updateJump()// jumping, gravity and landing.
 			{
 				gameChar_y = floorPos_y;
 				isGrounded = true;
+				boat.isSafe = false;
 			}
 		}
 	}
@@ -1624,17 +1629,26 @@ function startGame()
     
     bushes_x = [-1700, -1000, -420, 40, 620, 1180, 1720, 2060, 2880, 3400, 3760, 6860, 7180];
     
+    pit = {x_pos:4000, width:2460};
+    
     // fish in the canyons, then in the pit. wait = delay, jump = how high.
     fish = [{x_pos:-750, wait:0, jump:90},
             {x_pos:293, wait:130, jump:90},
             {x_pos:1440, wait:60, jump:90},
-            {x_pos:2583, wait:190, jump:90},
-            {x_pos:4390, wait:30, jump:100},
-            {x_pos:5060, wait:170, jump:120},
-            {x_pos:5350, wait:90, jump:95},
-            {x_pos:5695, wait:210, jump:105},
-            {x_pos:6190, wait:120, jump:115},
-            {x_pos:6350, wait:10, jump:90}];
+            {x_pos:2583, wait:190, jump:90}];
+    
+    // a lot of fish in the long water: some jump out, some swim under it.
+    for(var i=0; i<22; i++)
+    {
+        fish.push({x_pos:pit.x_pos+140+i*105, wait:(i*97)%240, jump:85+(i*37)%45});
+    }
+    swimmers = [];
+    for(var i=0; i<26; i++)
+    {
+        var swim_x = pit.x_pos + 170 + (i*83)%1900;
+        swimmers.push({x_pos:swim_x, y_pos:floorPos_y+74+(i*29)%58, range:200+(i*53)%180,
+                       speed:0.6+(i%5)*0.2, wait:i*71, size:0.7+(i%4)*0.13});
+    }
 	
 	game_score = 0;
 	if(checkpoint.isReached) // keep the coins already collected.
@@ -1643,7 +1657,6 @@ function startGame()
 		game_score = oldScore;
 	}
 	flagpole = {isReached:false, x_pos:6780};
-	pit = {x_pos:4000, width:2460};
 	outOfReach = {isReached:false, x_pos:-1920};
 	
 	platforms = [];
