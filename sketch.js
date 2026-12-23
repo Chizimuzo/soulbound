@@ -2227,7 +2227,11 @@ function retryGame() // resets lives and restarts the level from gameover or com
 
 function mousePressed() // click to retry when gameover or complete.
 {
-	if(gameState == 'complete')
+	if(level == 4 && gameState == 'playing')
+	{
+		startMouseAim(); // the bubble blaster shoots at the mouse.
+	}
+	else if(gameState == 'complete')
 	{
 		goToLevel(level < 4 ? level + 1 : 1);
 	}

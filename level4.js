@@ -4,6 +4,7 @@
 // The objective: find 3 magic pearls and open the palace gate.
 // The player swims in every direction, so this level has its own movement.
 // ------------------------------------------------------------
+var aim = {x:1, y:0, isOn:false, isMouse:false}; // where the bubble blaster points
 var sea;         // everything that moves or changes in level 4.
 var seaProgress; // the blaster and the pearls, kept after losing a life.
 
@@ -189,6 +190,7 @@ function playUnderwater()
 		else
 		{
 			moveSwimmer();
+			updateAim();
 			updateSea();
 		}
 		if(level != 4)
@@ -205,6 +207,10 @@ function playUnderwater()
 function followSwimmer(speed) // the camera moves sideways and up and down.
 {
 	var wanted = sea.dolphin.isRiding ? 300 : 512 - sea.facing*60;
+	if(isFightingKraken())
+	{
+		wanted = 330; // more room to see him
+	}
 	var screen_x = gameChar_x + (wanted - gameChar_x)*(speed == 1 ? 1 : 0.04);
 	scrollPos = screen_x - sea.x;
 	sea.camera_y += (constrain(sea.y - height/2, 0, SEA_HEIGHT - height) - sea.camera_y)*(speed == 1 ? 1 : 0.1);
@@ -522,7 +528,7 @@ function updateTreasures()
 	if(!seaProgress.hasBlaster && dist(sea.x, sea.y, sea.clam.x, clam_y - 30) < 58)
 	{
 		seaProgress.hasBlaster = true;
-		showSeaMessage("You got the Bubble Blaster! Press S to shoot");
+		showSeaMessage("Bubble Blaster! Hold the mouse or the round stick to aim");
 		levelcompleteSound.play();
 	}
 	
@@ -880,10 +886,47 @@ function shootBubble() // the S key
 	{
 		return;
 	}
-	var up = (keyIsDown(DOWN_ARROW) ? 1 : 0) - (keyIsDown(UP_ARROW) ? 1 : 0);
+	var angle = getAimAngle();
 	sea.reload = 14;
-	sea.shots.push({x:sea.x + sea.facing*34, y:sea.y, vx:sea.facing*9, vy:up*4, time:0});
+	sea.shots.push({x:sea.x + 34*cos(angle), y:sea.y + 34*sin(angle), angle:angle, isAimed:aim.isOn, vx:9*cos(angle), vy:9*sin(angle), time:0});
 	playSound('bubble', 0.35);
+}
+
+function getAimAngle() // any direction with the aiming stick or the mouse.
+{
+	if(aim.isOn)
+	{
+		return atan2(aim.y, aim.x);
+	}
+	var up = (keyIsDown(DOWN_ARROW) ? 1 : 0) - (keyIsDown(UP_ARROW) ? 1 : 0); // only the S key: forward, or tilted up or down
+	return atan2(up, sea.facing);
+}
+
+function updateAim()
+{
+	if(aim.isMouse) // points at the mouse while the button is held.
+	{
+		aim.isOn = mouseIsPressed;
+		aim.isMouse = mouseIsPressed;
+		aim.x = mouseX - gameChar_x;
+		aim.y = mouseY - gameChar_y;
+	}
+	if(aim.isOn && seaProgress.hasBlaster)
+	{
+		if(!sea.dolphin.isRiding && abs(aim.x) > 0.25*abs(aim.y))
+		{
+			sea.facing = aim.x < 0 ? -1 : 1;
+		}
+		shootBubble(); // keeps shooting while aiming.
+	}
+}
+
+function startMouseAim() // called from mousePressed()
+{
+	if(mouseX > 0 && mouseX < width && mouseY > 0 && mouseY < height)
+	{
+		aim.isMouse = true;
+	}
 }
 
 function getTargets() // everything a bubble can catch: {x, y, size, hit()}
@@ -969,17 +1012,22 @@ function updateBubbleShots()
 	{
 		var b = sea.shots[i];
 		b.time += 1;
-		for(var j=0; j<targets.length; j++) // bends a little towards enemies in front
+		var turn = 0;
+		var closest = b.isAimed ? 330 : 560; // the S key can't aim, so its bubbles help more.
+		for(var j=0; j<targets.length; j++) // bends a little towards the closest enemy in front
 		{
-			var t = targets[j];
-			var ahead = (t.x - b.x)*(b.vx > 0 ? 1 : -1);
-			if(ahead > 0 && ahead < 330 && abs(t.y - b.y) < 150)
+			var away = dist(b.x, b.y, targets[j].x, targets[j].y);
+			var off = atan2(targets[j].y - b.y, targets[j].x - b.x) - b.angle;
+			off = atan2(sin(off), cos(off));
+			if(away < closest && abs(off) < (b.isAimed ? 0.5 : 0.9))
 			{
-				b.vy += constrain((t.y - b.y)*0.012, -0.45, 0.45);
-				break;
+				closest = away;
+				turn = b.isAimed ? constrain(off, -0.04, 0.04) : constrain(off, -0.09, 0.09);
 			}
 		}
-		b.vy *= 0.96;
+		b.angle += turn;
+		b.vx = 9*cos(b.angle);
+		b.vy = 9*sin(b.angle);
 		b.x += b.vx;
 		b.y += b.vy;
 		var isGone = b.time > 62;
@@ -2404,7 +2452,20 @@ function drawSwimmer()
 	{
 		push();
 		translate(sea.x + sea.facing*(12 + 14*cos(turn - 0.2)), sea.y + 2 + 9*sin(turn - 0.4));
-		scale(sea.facing*0.8, 0.8);
+		if(aim.isOn)
+		{
+			rotate(atan2(aim.y, aim.x));
+			fill(255,255,255,150);
+			for(var i=0; i<9; i++) // dots show where the bubbles go
+			{
+				ellipse(48 + i*26 + (frameCount*1.5) % 26, 0, 6 - i*0.4, 6 - i*0.4);
+			}
+			scale(0.8, aim.x < 0 ? -0.8 : 0.8);
+		}
+		else
+		{
+			scale(sea.facing*0.8, 0.8);
+		}
 		drawBlaster();
 		pop();
 	}
@@ -2473,7 +2534,7 @@ function drawSeaHints()
 	}
 	if(isFightingKraken() && sea.kraken.time < 200)
 	{
-		drawSeaHint(9500, sea.camera_y + 240, "Shoot the kraken! Watch the sand for his arms");
+		drawSeaHint(9500, sea.camera_y + 240, "Aim at the kraken! Watch the sand for his arms");
 	}
 }
 
