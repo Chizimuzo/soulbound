@@ -38,6 +38,9 @@ function startLevel3(oldCollectables, oldScore)
 		facing:1,
 		sinkY:0,
 		isHurt:false,
+		burn:0,    // counts up while the player is burning.
+		isInLava:false,
+		fallSpeed:0,
 		message:0,
 		reload:0,  // time until the staff can shoot again.
 		freeze:0,  // 0 = burning, 1 = the volcano is frozen.
@@ -242,22 +245,249 @@ function updateLevel3()
 	}
 	updateIceShots();
 	
+	// the lava burns as soon as the feet touch it.
+	if(isPlummeting)
+	{
+		gameChar_y += 5; // drops in quickly
+	}
+	if(!isFlying && fire.freeze < 1)
+	{
+		var pool = isPlummeting && !isOverLavaHole(x);
+		if(pool || (isOverLavaHole(x) && gameChar_y >= getLavaTop()))
+		{
+			fire.isInLava = true;
+			fire.sinkY = pool ? floorPos_y + gameChar_depth + 4 : getLavaTop() + 3;
+			gameChar_y = min(gameChar_y, fire.sinkY + 6);
+			startBurning();
+		}
+	}
 	if(fire.isHurt)
 	{
 		fire.isHurt = false;
 		if(!isFlying && !isPlummeting)
 		{
-			lives -= 1;
-			if(lives > 0)
-			{
-				startGame();
-			}
-			else
-			{
-				gameState = 'gameover';
-			}
+			startBurning();
 		}
 	}
+}
+
+// ------------------------------
+// Burning
+// ------------------------------
+function getLavaTop()
+{
+	return floorPos_y + 46*(1 - fire.freeze) + 2;
+}
+
+function isOverLavaHole(x)
+{
+	for(var i=0; i<fire.holes.length; i++)
+	{
+		if(x > fire.holes[i].x && x < fire.holes[i].x + fire.holes[i].width)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+function startBurning()
+{
+	if(fire.burn == 0)
+	{
+		fire.burn = 1;
+		fire.fallSpeed = 0;
+		isPlummeting = false;
+		fallSound.play();
+	}
+}
+
+function updateBurning() // everything else waits while this plays, then a life is lost.
+{
+	fire.burn += 1;
+	if(fire.isInLava)
+	{
+		gameChar_y += 0.9; // sinks slowly
+	}
+	else
+	{
+		// hit in the air: keeps falling until it lands on something.
+		var x = gameChar_x - scrollPos;
+		var oldY = gameChar_y;
+		fire.fallSpeed += GRAVITY;
+		var newY = gameChar_y + fire.fallSpeed;
+		var ground_y = floorPos_y + gameChar_depth;
+		for(var i=0; i<platforms.length; i++)
+		{
+			if(platforms[i].checkContact(x, oldY, newY))
+			{
+				newY = platforms[i].y;
+				fire.fallSpeed = 0;
+			}
+		}
+		if(isOverLavaHole(x))
+		{
+			if(newY >= getLavaTop())
+			{
+				fire.isInLava = true;
+				fire.sinkY = getLavaTop() + 3;
+			}
+		}
+		else if(newY >= ground_y)
+		{
+			newY = max(oldY, ground_y);
+			fire.fallSpeed = 0;
+		}
+		gameChar_y = newY;
+	}
+	
+	if(fire.burn > 85)
+	{
+		lives -= 1;
+		if(lives > 0)
+		{
+			startGame();
+		}
+		else
+		{
+			gameState = 'gameover';
+		}
+	}
+}
+
+function drawBurningPlayer()
+{
+	var t = min(fire.burn, 85);
+	var black = min(1, t/42);              // turns into charcoal
+	var gone = constrain((t - 52)/22, 0, 1); // then falls apart
+	var x = gameChar_x;
+	var y = gameChar_y;
+	var shake = gone == 0 ? 2.5*sin(t*1.9) : 0;
+	
+	push();
+	if(fire.isInLava) // only the part above the lava is drawn.
+	{
+		drawingContext.save();
+		drawingContext.beginPath();
+		drawingContext.rect(0, 0, width, fire.sinkY);
+		drawingContext.clip();
+	}
+	noStroke();
+	fill(255,130,40, 60*(1 - gone));
+	ellipse(x, y - 34, 130 + 14*sin(t*0.5), 140);
+	
+	// flames behind the body
+	drawFlames(x, y, t, 1 - gone, 0);
+	
+	push();
+	translate(x + shake, y);
+	scale(1 + gone*0.25, 1 - gone*0.86); // falls down into a heap
+	function burnt(red, green, blue)
+	{
+		return color(red + (30-red)*black, green + (24-green)*black, blue + (28-blue)*black);
+	}
+	stroke(40,20,20);
+	fill(burnt(50,50,60));//legs
+	rect(-9, -20, 7, 20);
+	rect(3, -20, 7, 20);
+	var wave = 0.5*sin(t*0.7); // the arms wave in the air
+	fill(burnt(255,222,173));
+	push();
+	translate(-11, -42);
+	rotate(2.5 + wave);
+	rect(-3, 0, 7, 24, 3);
+	pop();
+	push();
+	translate(11, -42);
+	rotate(-2.5 - wave);
+	rect(-3, 0, 7, 24, 3);
+	pop();
+	fill(burnt(255,127,80));//body
+	rect(-10, -46, 20, 28, 2);
+	fill(burnt(255,222,173));//head
+	ellipse(0, -58, 25, 25);
+	noStroke();
+	fill(255);//big eyes and an open mouth
+	ellipse(-5, -60, 8, 9);
+	ellipse(5, -60, 8, 9);
+	fill(0);
+	ellipse(-5, -60, 3, 3);
+	ellipse(5, -60, 3, 3);
+	fill(90,10,10);
+	ellipse(0, -51, 7, 6 + 2*sin(t*0.9));
+	if(black > 0.5) // glowing cracks in the charcoal
+	{
+		stroke(255, 120 + 60*sin(t*0.6), 30, 255*(1 - gone));
+		strokeWeight(2);
+		line(-6, -42, 1, -34);
+		line(1, -34, -3, -25);
+		line(6, -40, 4, -30);
+		strokeWeight(1);
+	}
+	pop();
+	
+	// flames in front
+	drawFlames(x, y, t, 1 - gone, 1);
+	
+	if(gone > 0 && !fire.isInLava) // a small heap of ash with smoke
+	{
+		noStroke();
+		fill(44,38,44, 255*gone);
+		ellipse(x, y - 2, 50, 15);
+		ellipse(x - 5, y - 8, 28, 15);
+		fill(255,120,40, 200*gone*(0.6 + 0.4*sin(t*0.5)));
+		ellipse(x - 9, y - 6, 6, 4);
+		ellipse(x + 10, y - 4, 5, 3);
+	}
+	if(fire.isInLava)
+	{
+		drawingContext.restore();
+	}
+	noStroke();
+	for(var i=0; i<5; i++) // smoke
+	{
+		var s = t - 18 - i*9;
+		if(s > 0)
+		{
+			fill(60,48,54, max(0, 150 - s*2.6));
+			ellipse(x + 10*sin(s*0.09 + i*2), min(y, fire.isInLava ? fire.sinkY : y) - 50 - s*1.5, 18 + s*0.6, 16 + s*0.5);
+		}
+	}
+	if(fire.isInLava) // the lava splashes and burns around the player
+	{
+		for(var i=-4; i<=4; i++)
+		{
+			var k = min(1, t/34);
+			fill(255, 150 + abs(i)*14, 50, 255*(1 - k));
+			ellipse(x + i*(8 + k*13), fire.sinkY - (76 - abs(i)*10)*4*k*(1-k), 10 - k*3, 12 - k*4);
+		}
+		drawFlames(x, fire.sinkY + 4, t, 0.7*(1 - gone), 1);
+	}
+	pop();
+}
+
+function drawFlames(x, y, t, size, isFront)
+{
+	var grow = min(1, t/14)*size;
+	if(grow <= 0.03)
+	{
+		return;
+	}
+	noStroke();
+	for(var i=0; i<5; i++)
+	{
+		var side = (i - 2)*(isFront ? 7 : 11);
+		var tall = (isFront ? 34 : 86) + 16*sin(t*0.55 + i*1.9 + isFront);
+		tall *= grow*(1 - abs(i - 2)*0.16);
+		var bend = 6*sin(t*0.4 + i);
+		var wide = (isFront ? 7 : 12)*grow + 1;
+		fill(245,82,24, isFront ? 200 : 235);
+		triangle(x + side - wide, y + 2, x + side + wide, y + 2, x + side + bend, y - tall);
+		fill(255,178,50, 225);
+		triangle(x + side - wide*0.6, y + 2, x + side + wide*0.6, y + 2, x + side + bend*0.7, y - tall*0.66);
+	}
+	fill(255,244,170, 220);
+	triangle(x - 6*grow, y + 2, x + 6*grow, y + 2, x + 3*sin(t*0.5), y - (isFront ? 16 : 34)*grow);
 }
 
 function updateChestAndCrystals(x, feet)
@@ -445,7 +675,7 @@ function updateWave(x)
 // ------------------------------
 function shootIce() // the S key
 {
-	if(fireProgress.hasStaff && fire.reload == 0 && gameState == 'playing' && !isPlummeting)
+	if(fireProgress.hasStaff && fire.reload == 0 && fire.burn == 0 && gameState == 'playing' && !isPlummeting)
 	{
 		var feet = floorPos_y + gameChar_depth - gameChar_y;
 		fire.reload = 20;
@@ -761,7 +991,7 @@ function drawFireWorld()
 	
 	for(var i=0; i<platforms.length; i++)
 	{
-		if(gameState == 'playing')
+		if(gameState == 'playing' && fire.burn == 0)
 		{
 			platforms[i].update();
 		}

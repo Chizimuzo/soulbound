@@ -334,6 +334,14 @@ function draw()
 		return;
 	}
 	
+	if(level == 3 && fire.burn > 0) // the player is burning, nothing else moves.
+	{
+		updateBurning();
+		checkPlayerDie(); // draws the lives.
+		gameChar_world_x = gameChar_x - scrollPos;
+		return;
+	}
+	
 ///// Logic to make the game character move or the background scroll.
 	var isInPit = isPlummeting && isOverPit(gameChar_world_x, gameChar_depth); // no steering once inside the pit.
 	var slow = isInPond() ? 0.5 : 1; // wading through the pond is slower.
@@ -495,7 +503,7 @@ function keyPressed() //"key"=keyboard.
        goToLevel(keyCode - 48);
        return;
     }
-    if(keyCode == 70 && gameState == 'playing' && !isPlummeting) // F key turns flying on and off.
+    if(keyCode == 70 && gameState == 'playing' && !isPlummeting && !(level == 3 && fire.burn > 0)) // F key turns flying on and off.
     {
        isFlying = !isFlying;
        isGrounded = false;
@@ -1698,6 +1706,12 @@ function drawPlayer() // the game character, with its shadow or half in the pond
 		splashTime = 30;
 	}
 	wasInPond = inPond;
+	
+	if(level == 3 && fire.burn > 0)
+	{
+		drawBurningPlayer();
+		return;
+	}
 	
 	if(isPlummeting && (level == 3 || (level == 2 && gameChar_world_x > LAKE_LEFT && gameChar_world_x < LAKE_RIGHT)))
 	{
