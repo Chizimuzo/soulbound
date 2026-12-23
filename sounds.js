@@ -7,8 +7,9 @@ var soundFiles = ['splash', 'burn', 'sizzle', 'freeze', 'icecrack', 'icebreak', 
 				  'geyser', 'fireball', 'boom', 'stone', 'boing',
 				  'bubble', 'bubbles', 'pop', 'swoosh', 'lowair', 'sting', 'bite', 'growl', 'squeak',
 				  'ghost', 'bat', 'lever', 'organ', 'thunder', 'laugh', 'whistle',
-				  'shot', 'neigh', 'screech', 'twang', 'brake'];
-var loopFiles = ['slide', 'sled', 'wave', 'lava', 'fire', 'sea', 'castle', 'train', 'anthem', 'western', 'gallop']; // keep playing while something happens
+				  'shot', 'neigh', 'screech', 'twang', 'brake',
+				  'timeback', 'timeslow', 'timefast', 'portal', 'roar', 'laser', 'clang', 'bell'];
+var loopFiles = ['slide', 'sled', 'wave', 'lava', 'fire', 'sea', 'castle', 'train', 'anthem', 'western', 'gallop', 'clockwork', 'rewind']; // keep playing while something happens
 var loopVolumes = {}; // how loud each loop should be right now
 
 function loadGameSounds() // loads in the background, so the game does not have to wait.
@@ -48,7 +49,7 @@ function playNear(name, x, volume) // quieter when it happens far from the playe
 
 function chooseLoops() // decides which loops can be heard, once every frame.
 {
-	loopVolumes = {slide:0, sled:0, wave:0, lava:0, fire:0, sea:0, castle:0, train:0, anthem:0, western:0, gallop:0};
+	loopVolumes = {slide:0, sled:0, wave:0, lava:0, fire:0, sea:0, castle:0, train:0, anthem:0, western:0, gallop:0, clockwork:0, rewind:0};
 	if(gameState != 'playing')
 	{
 		return;
@@ -80,6 +81,11 @@ function chooseLoops() // decides which loops can be heard, once every frame.
 			loopVolumes.anthem = isFightingVampire() ? 0.42 : 0.28;
 		}
 		loopVolumes.train = castle.train.isRiding && castle.train.up == 0 ? 0.3 : 0;
+	}
+	else if(level == 7)
+	{
+		loopVolumes.clockwork = timeProgress.evilBeaten || chrono.isRewinding ? 0 : (isFightingEvil() ? 0.38 : 0.27);
+		loopVolumes.rewind = chrono.isRewinding ? 0.4 : 0;
 	}
 	else if(level == 6)
 	{
@@ -130,6 +136,15 @@ function updateLoops()
 				sound.lastVolume = volume;
 			}
 			sound.quietTime = 0;
+			if(name == 'clockwork') // the music slows down together with the time
+			{
+				var speed = chrono.slow > 0 ? 0.6 : 1;
+				if(sound.lastSpeed != speed)
+				{
+					sound.rate(speed);
+					sound.lastSpeed = speed;
+				}
+			}
 		}
 		else if(sound.isPlaying())
 		{

@@ -44,6 +44,7 @@ function goToLevel(number)
 	resetSeaProgress();
 	resetCastleProgress();
 	resetWestProgress();
+	resetTimeProgress();
 	level = number;
 	gameState = 'playing';
 	checkpoint = {x_pos: number == 1 ? 3860 : 0, isReached:false};

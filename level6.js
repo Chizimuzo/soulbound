@@ -775,6 +775,12 @@ function updateWest()
 		showWestMessage("A lasso! Click, press S or use the Lasso stick");
 		levelcompleteSound.play();
 	}
+	if(!west.hasClock && west.rest <= 0 && west.x > 16415) // a strange clock, level 7 is next
+	{
+		west.hasClock = true;
+		showWestMessage("A strange watch... its hands turn backwards!");
+		playSound('portal', 0.35);
+	}
 	if(countBags() == 3 && west.gate.open < 1)
 	{
 		if(west.gate.open == 0)
@@ -2328,6 +2334,20 @@ function drawWestThings()
 		fill(60,46,54);
 		rect(x + 6, y - 69, 21, 5, 2);
 		rect(x + 6, y - 42, 21, 5, 2);
+	}
+	if(!west.hasClock && west.rest <= 0 && isInView(16425, 60)) // the strange watch
+	{
+		noStroke();
+		drawGlow(16425, STATION_Y - 42, 60, 160, 230, 255, 0.8);
+		fill(226,186,90);
+		ellipse(16425, STATION_Y - 42, 36, 36);
+		fill(250,250,255);
+		ellipse(16425, STATION_Y - 42, 27, 27);
+		stroke(60,50,90);
+		strokeWeight(3);
+		line(16425, STATION_Y - 42, 16425 + 10*cos(-frameCount*0.1), STATION_Y - 42 + 10*sin(-frameCount*0.1));
+		strokeWeight(1);
+		noStroke();
 	}
 	for(var i=0; i<west.beans.length; i++) // a hot pan of beans gives energy
 	{
