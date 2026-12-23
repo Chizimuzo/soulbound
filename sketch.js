@@ -190,6 +190,7 @@ function draw()
 			gameChar_y += 0.5;
 		}
     }
+	drawPit(); // same trick, so the character sinks into the water.
 /*3*/pop();
 	
 //// Displays "Game over, press retry
@@ -390,7 +391,7 @@ function drawGreenGround()
     rect(+362, floorPos_y, width-90, height/4); // 3rd green ground. 
     rect(+1510, floorPos_y, width-100, height/4); // 4th green ground.
     rect(+2655, floorPos_y, pit.x_pos-2655, height/4); // 5th green ground, stops at the pit.
-    drawBrickGround(pit.x_pos + pit.width, 1500); // brick ground on the other side.
+    rect(pit.x_pos + pit.width, floorPos_y, 1500, height/4); // 6th green ground, on the other side of the pit.
 }
 
 // ------------------------------
@@ -853,22 +854,23 @@ function checkFlagpole()// function to check is flagpole has been reached.
 	}
 }
 
-function renderCheckpoint()// small flag, turns green once reached.
+function renderCheckpoint()// small version of the finish flag, goes up once reached.
 {
+	push();
+	strokeWeight(5);
+	stroke(240,230,140);
+	line(checkpoint.x_pos, floorPos_y, checkpoint.x_pos, floorPos_y -100);
+	fill(250, 100, 100);
 	noStroke();
-	fill(240,230,140);
-	rect(checkpoint.x_pos-2, floorPos_y-80, 4, 80);
 	if(checkpoint.isReached)
 	{
-		fill(60,190,90);
+		rect(checkpoint.x_pos, floorPos_y -100, 35, 25);
 	}
 	else
 	{
-		fill(200);
+		rect(checkpoint.x_pos, floorPos_y -25, 35, 25);
 	}
-	triangle(checkpoint.x_pos+2, floorPos_y-80,
-			 checkpoint.x_pos+42, floorPos_y-65,
-			 checkpoint.x_pos+2, floorPos_y-50);
+	pop();
 }
 
 function cantReach()
@@ -941,80 +943,28 @@ function createPlatforms(x,y,length)//function to create Platforms
 	return p;
 }
 
-function createPillar(x, y, length)// platform with a grass top on a tall trunk.
+function drawPit()// a wide canyon, same shapes and colours as drawCanyon().
 {
-	var p = createPlatforms(x, y, length);
-	p.draw = function()
-	{
-		var trunk_x = this.x + this.length*0.22;
-		var trunk_w = this.length*0.56;
-		
-		noStroke();
-		fill(160,82,45);//trunk
-		rect(trunk_x, this.y+20, trunk_w, height-this.y);
-		fill(110,52,25);//bark marks
-		for(var row=0; this.y+40 + row*24 < height; row++)
-		{
-			for(var col=1; col<5; col++)
-			{
-				rect(trunk_x + col*trunk_w/5 - 1 + (row%2)*3,
-					 this.y+40 + row*24, 3, 14);
-			}
-		}
-		
-		fill(0,110,0);//grass top, dark edge
-		rect(this.x, this.y, this.length, 28, 8);
-		fill(124,205,50);
-		rect(this.x+3, this.y+3, this.length-6, 20, 6);
-	};
-	return p;
-}
-
-function createGirder(x, y, length)// thin floating metal platform.
-{
-	var p = createPlatforms(x, y, length);
-	p.draw = function()
-	{
-		noStroke();
-		fill(178,74,40);
-		rect(this.x, this.y, this.length, 18);
-		fill(255,205,170);//light top edge
-		rect(this.x, this.y, this.length, 4);
-		fill(100,155,255);//holes
-		var holes = floor(this.length/20);
-		for(var i=0; i<holes; i++)
-		{
-			ellipse(this.x + (i+0.5)*this.length/holes, this.y+11, 10, 8);
-		}
-	};
-	return p;
-}
-
-function drawBrickGround(x, length)
-{
+	var left = pit.x_pos;
+	var right = pit.x_pos + pit.width;
 	noStroke();
-	fill(70,30,15);//mortar
-	rect(x, floorPos_y, length, height-floorPos_y);
-	fill(190,85,40);
-	for(var row=0; row<6; row++)
-	{
-		var offset = (row%2)*24;
-		for(var bx=x-offset; bx<x+length; bx+=48)
-		{
-			var left = max(bx, x);
-			rect(left, floorPos_y + row*24 + 3, bx+45-left, 21);
-		}
-	}
-}
-
-function drawPit()// open air below the ground line.
-{
-	noStroke();
-	for(var i=0; i<12; i++) // gets darker towards the bottom.
-	{
-		fill(95-i*6, 158-i*9, 160-i*6);
-		rect(pit.x_pos, floorPos_y + i*12, pit.width, 12);
-	}
+	//brown
+	fill(102,51,0);
+	quad(right, floorPos_y,
+		 right + 55, floorPos_y + 57,
+		 right + 150, floorPos_y + 168,
+		 right, floorPos_y + 168);
+	//green
+	fill(0,155,0);
+	triangle(left, floorPos_y,
+			 left + 122, floorPos_y + 168,
+			 left, floorPos_y + 168);
+	//blue(water)
+	fill(70,130,180, 235);
+	quad(left + 36, floorPos_y + 50,
+		 right - 1, floorPos_y + 50,
+		 right + 116, floorPos_y + 182,
+		 left + 132, floorPos_y + 182);
 }
 
 function isOverPit(gc_x)
@@ -1317,7 +1267,24 @@ function startGame()
 			  {x_pos:5600, y_pos:50, size:50, size2:50},
 			  {x_pos:6000, y_pos:90, size:35, size2:60},
 			  {x_pos:6400, y_pos:50, size:50, size2:50},
-			  {x_pos:6800, y_pos:90, size:35, size2:60}];
+			  {x_pos:6800, y_pos:90, size:35, size2:60},
+			  // clouds above the pit
+			  {x_pos:7250, y_pos:50, size:50, size2:50},
+			  {x_pos:7680, y_pos:20, size:40, size2:50},
+			  {x_pos:8110, y_pos:90, size:35, size2:60},
+			  {x_pos:8540, y_pos:40, size:50, size2:50},
+			  {x_pos:8970, y_pos:80, size:50, size2:50},
+			  {x_pos:9400, y_pos:30, size:40, size2:50},
+			  {x_pos:9830, y_pos:50, size:50, size2:50},
+			  {x_pos:10260, y_pos:20, size:40, size2:50},
+			  {x_pos:10690, y_pos:90, size:35, size2:60},
+			  {x_pos:11120, y_pos:40, size:50, size2:50},
+			  {x_pos:11550, y_pos:80, size:50, size2:50},
+			  {x_pos:11980, y_pos:30, size:40, size2:50},
+			  {x_pos:12410, y_pos:50, size:50, size2:50},
+			  {x_pos:12840, y_pos:20, size:40, size2:50},
+			  {x_pos:13270, y_pos:90, size:35, size2:60},
+			  {x_pos:13700, y_pos:40, size:50, size2:50}];
     
     cloudScale = 0.6; 
     
@@ -1349,13 +1316,13 @@ function startGame()
 	platforms.push(createPlatforms(3050,floorPos_y-238,150));
 	
 	// stepping stones across the pit. A jump reaches about 175 high and 240 across.
-	platforms.push(createPillar(4130,floorPos_y-20,190));
-	platforms.push(createPillar(4450,floorPos_y-130,160));
-	platforms.push(createPillar(4770,floorPos_y-130,170));
-	platforms.push(createGirder(5110,floorPos_y-150,150));
-	platforms.push(createPillar(5450,floorPos_y-30,180));
-	platforms.push(createPillar(5760,floorPos_y-150,160));
-	platforms.push(createGirder(6110,floorPos_y-90,150));
+	platforms.push(createPlatforms(4130,floorPos_y-20,190));
+	platforms.push(createPlatforms(4450,floorPos_y-130,160));
+	platforms.push(createPlatforms(4770,floorPos_y-130,170));
+	platforms.push(createPlatforms(5110,floorPos_y-150,150));
+	platforms.push(createPlatforms(5450,floorPos_y-30,180));
+	platforms.push(createPlatforms(5760,floorPos_y-150,160));
+	platforms.push(createPlatforms(6110,floorPos_y-90,150));
     
 //	platforms.push(createPlatforms(-1620,floorPos_y-350,100));
 //	platforms.push(createPlatforms(-1560,floorPos_y-310,100));
