@@ -1187,18 +1187,20 @@ function createFlyingEnemy(x, y, range)// robot with wings, flies down and up by
 {
 	var e = new Enemy(x, y, 0);
 	var drawRobot = e.draw;
+	var speed = 3;
 	e.topY = y;
+	e.inc = speed;
 	
 	e.update = function()
 	{
 		this.y += this.inc;
 		if(this.y >= this.topY + range)
 		{
-			this.inc = -1;
+			this.inc = -speed;
 		}
 		else if(this.y <= this.topY)
 		{
-			this.inc = 1;
+			this.inc = speed;
 		}
 	}
 	
@@ -1418,11 +1420,11 @@ function startGame()
 	enemies.push(new Enemy(-1030,floorPos_y,120));
 	
 	// robots around the pit
-	enemies.push(createFlyingEnemy(4690,floorPos_y-150,110)); // between the first two tall platforms
+	enemies.push(createFlyingEnemy(4690,floorPos_y-230,220)); // between the first two tall platforms
 	enemies.push(new Enemy(5475,floorPos_y-30,85)); // guards the coins on the low platform
-	enemies.push(createFlyingEnemy(6015,floorPos_y-220,120)); // before the last floating platform
-	enemies.push(createFlyingEnemy(5025,floorPos_y-220,130)); // before the first floating platform
-	enemies.push(createFlyingEnemy(6360,floorPos_y-205,130)); // over the last jump to the ground
+	enemies.push(createFlyingEnemy(6015,floorPos_y-275,265)); // before the last floating platform
+	enemies.push(createFlyingEnemy(5025,floorPos_y-250,240)); // before the first floating platform
+	enemies.push(createFlyingEnemy(6360,floorPos_y-225,215)); // over the last jump to the ground
 	enemies.push(new Enemy(6640,floorPos_y,80)); // guards the finish flag
 }
 
