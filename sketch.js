@@ -943,6 +943,23 @@ function createPlatforms(x,y,length)//function to create Platforms
 	return p;
 }
 
+function createElevated(x, y, length)// raised piece of ground standing in the water.
+{
+	var p = createPlatforms(x, y, length);
+	p.draw = function()
+	{
+		var side = this.length*0.18;
+		noStroke();
+		fill(102,51,0);//brown, same as the canyon side
+		rect(this.x + side, this.y+20, this.length - side*2, height-this.y);
+		fill(75,36,0);//shaded side
+		rect(this.x + this.length - side*2, this.y+20, side, height-this.y);
+		fill(0,155,0);//green, same as the ground
+		rect(this.x, this.y, this.length, 30, 10);
+	};
+	return p;
+}
+
 function drawPit()// a wide canyon, same shapes and colours as drawCanyon().
 {
 	var left = pit.x_pos;
@@ -1316,12 +1333,12 @@ function startGame()
 	platforms.push(createPlatforms(3050,floorPos_y-238,150));
 	
 	// stepping stones across the pit. A jump reaches about 175 high and 240 across.
-	platforms.push(createPlatforms(4130,floorPos_y-20,190));
-	platforms.push(createPlatforms(4450,floorPos_y-130,160));
-	platforms.push(createPlatforms(4770,floorPos_y-130,170));
+	platforms.push(createElevated(4130,floorPos_y-20,190));
+	platforms.push(createElevated(4450,floorPos_y-130,160));
+	platforms.push(createElevated(4770,floorPos_y-130,170));
 	platforms.push(createPlatforms(5110,floorPos_y-150,150));
-	platforms.push(createPlatforms(5450,floorPos_y-30,180));
-	platforms.push(createPlatforms(5760,floorPos_y-150,160));
+	platforms.push(createElevated(5450,floorPos_y-30,180));
+	platforms.push(createElevated(5760,floorPos_y-150,160));
 	platforms.push(createPlatforms(6110,floorPos_y-90,150));
     
 //	platforms.push(createPlatforms(-1620,floorPos_y-350,100));
