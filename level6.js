@@ -772,7 +772,7 @@ function updateWest()
 	if(!westProgress.hasLasso && abs(west.x - 500) < 32)
 	{
 		westProgress.hasLasso = true;
-		showWestMessage("A lasso! Click, press S or use the Lasso stick");
+		showWestMessage("A lasso! Aim with the mouse, the keys or the stick");
 		levelcompleteSound.play();
 	}
 	if(!west.hasClock && west.rest <= 0 && west.x > 16415) // a strange clock, level 7 is next

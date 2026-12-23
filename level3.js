@@ -708,9 +708,14 @@ function shootIce() // the S key
 	if(fireProgress.hasStaff && fire.reload == 0 && fire.burn == 0 && gameState == 'playing' && !isPlummeting)
 	{
 		var feet = floorPos_y + gameChar_depth - gameChar_y;
+		var angle = aim.isOn ? atan2(aim.y, aim.x) : (fire.facing > 0 ? 0 : PI); // any direction, or straight ahead
+		if(aim.isOn && abs(aim.x) > 0.25*abs(aim.y))
+		{
+			fire.facing = aim.x < 0 ? -1 : 1;
+		}
 		fire.reload = 20;
-		fire.shots.push({x:gameChar_x - scrollPos + fire.facing*30, depth:gameChar_depth, up:feet + 38,
-						 inc:fire.facing*10, time:0});
+		fire.shots.push({x:gameChar_x - scrollPos + 30*cos(angle), depth:gameChar_depth, up:feet + 38 - 30*sin(angle),
+						 inc:10*cos(angle), rise:-10*sin(angle), time:0});
 		playSound('iceshot', 0.35);
 	}
 }
@@ -718,10 +723,16 @@ function shootIce() // the S key
 function updateIceShots()
 {
 	fire.reload = max(0, fire.reload - 1);
+	pointAtMouse(gameChar_x, gameChar_y - 38);
+	if(aim.isOn)
+	{
+		shootIce(); // keeps shooting while aiming.
+	}
 	for(var i=fire.shots.length-1; i>=0; i--)
 	{
 		var s = fire.shots[i];
 		s.x += s.inc;
+		s.up = max(8, s.up + s.rise); // slides along the ground
 		s.time += 1;
 		var hasHit = false;
 		for(var j=0; j<fire.imps.length; j++)
@@ -1143,7 +1154,8 @@ function drawFireThings(inFront)
 			var y = floorPos_y + s.depth - s.up;
 			noStroke();
 			fill(160,230,255,90);
-			ellipse(s.x - s.inc*1.2, y, 44, 16);
+			ellipse(s.x - s.inc*0.8, y + s.rise*0.8, 26, 26);
+			ellipse(s.x - s.inc*1.6, y + s.rise*1.6, 17, 17);
 			fill(120,214,255);
 			ellipse(s.x, y, 22, 22);
 			fill(240,252,255);
@@ -1229,7 +1241,7 @@ function drawLevel3Items() // the objective, the key or the staff.
 		rect(width/2 - 300, 176, 600, 104, 14);
 		fill(150,228,255);
 		textSize(26);
-		text("You got the Ice Staff! Press S to shoot", width/2, 212);
+		text("You got the Ice Staff! Aim it anywhere", width/2, 212);
 		fill(255);
 		textSize(18);
 		text("Objective: find 3 ice crystals and freeze the volcano.", width/2, 242);

@@ -496,7 +496,7 @@ function updateCastle()
 	if(!castleProgress.hasLantern && abs(castle.x - 330) < 32)
 	{
 		castleProgress.hasLantern = true;
-		showCastleMessage("A lantern! Hold the mouse, S or the Light stick");
+		showCastleMessage("A lantern! Aim with the mouse, the keys or the stick");
 		levelcompleteSound.play();
 	}
 	

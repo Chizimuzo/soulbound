@@ -479,8 +479,9 @@ function keyPressed() //"key"=keyboard.
        goToLevel(level < 8 ? level + 1 : 1);
        return;
     }
-    if(keyCode == 83) // S key swings the sword or shoots ice.
+    if(keyCode == 83) // S key swings the sword or shoots.
     {
+       aimSAtMouse(); // at the mouse, when it is used
        if(level == 3)
        {
           shootIce();
@@ -491,11 +492,11 @@ function keyPressed() //"key"=keyboard.
        }
        else if(level == 6)
        {
-          throwLasso();
+          throwLasso(aim.isOn ? atan2(aim.y, aim.x) : undefined);
        }
        else if(level == 8)
        {
-          throwHook();
+          throwHook(aim.isOn ? atan2(aim.y, aim.x) : undefined);
        }
        else
        {
@@ -1451,6 +1452,7 @@ function checkCollectable(t_collectable)// Function to check character has colle
 
 function drawMessages()// the words on the screen after a game over or a finished level.
 {
+	drawAimHelp();
 //// Displays "Game over, press retry
 //// to continue.",when lives finish. 
 	if(gameState == 'gameover')
@@ -2291,9 +2293,9 @@ function retryGame() // resets lives and restarts the level from gameover or com
 
 function mousePressed() // click to retry when gameover or complete.
 {
-	if(level >= 4 && gameState == 'playing')
+	if(level >= 3 && gameState == 'playing')
 	{
-		startMouseAim(); // the bubble blaster, the lantern and the lasso point at the mouse.
+		startMouseAim(); // the ice staff, the blaster, the lantern, the lasso and the hook point at the mouse.
 	}
 	else if(gameState == 'complete')
 	{

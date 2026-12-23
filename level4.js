@@ -4,7 +4,6 @@
 // The objective: find 3 magic pearls and open the palace gate.
 // The player swims in every direction, so this level has its own movement.
 // ------------------------------------------------------------
-var aim = {x:1, y:0, isOn:false, isMouse:false}; // where the bubble blaster points
 var sea;         // everything that moves or changes in level 4.
 var seaProgress; // the blaster and the pearls, kept after losing a life.
 
@@ -534,7 +533,7 @@ function updateTreasures()
 	if(!seaProgress.hasBlaster && dist(sea.x, sea.y, sea.clam.x, clam_y - 30) < 58)
 	{
 		seaProgress.hasBlaster = true;
-		showSeaMessage("Bubble Blaster! Hold the mouse or the round stick to aim");
+		showSeaMessage("Bubble Blaster! Aim with the mouse, the keys or the stick");
 		levelcompleteSound.play();
 	}
 	
@@ -908,17 +907,6 @@ function getAimAngle() // any direction with the aiming stick or the mouse.
 	return atan2(up, sea.facing);
 }
 
-function pointAtMouse(from_x, from_y) // while the mouse button is held.
-{
-	if(aim.isMouse)
-	{
-		aim.isOn = mouseIsPressed;
-		aim.isMouse = mouseIsPressed;
-		aim.x = mouseX - from_x;
-		aim.y = mouseY - from_y;
-	}
-}
-
 function updateAim()
 {
 	pointAtMouse(gameChar_x, gameChar_y);
@@ -929,14 +917,6 @@ function updateAim()
 			sea.facing = aim.x < 0 ? -1 : 1;
 		}
 		shootBubble(); // keeps shooting while aiming.
-	}
-}
-
-function startMouseAim() // called from mousePressed()
-{
-	if(mouseX > 0 && mouseX < width && mouseY > 0 && mouseY < height)
-	{
-		aim.isMouse = true;
 	}
 }
 
