@@ -71,6 +71,7 @@ var JUMP_SPEED = 12;
 var GRAVITY = 0.4;
 var enemies;
 var outOfReach;
+var fish;
 
 function preload()
 {
@@ -108,6 +109,7 @@ function draw()
    background(100, 155, 255); // fill the sky blue.
 	drawBackGround(); // draw back ground.
 	noStroke();
+	drawSun(); // stays in the sky while the ground scrolls.
 /*1*/push();
 /*1*/translate(scrollPos,0);
 	drawGreenGround(); // draw green ground.
@@ -142,6 +144,7 @@ function draw()
 			gameChar_y += 0.5;
 		}
     }	
+	drawFish(); // only for looks, they can't hurt you.
 	for(var i=0; i<collectables.length; i++) // draw collectables.
     {
         if(!collectables[i].isFound)
@@ -628,6 +631,66 @@ function drawGameChar() // Function to draw the game character.
 // ---------------------------
 // Background render functions
 // ---------------------------
+function drawSun() // Function to draw the sun, behind the clouds.
+{
+	push();
+	translate(480, 95);
+	noStroke();
+	fill(255,215,60);//rays
+	for(var i=0; i<12; i++)
+	{
+		rotate(TWO_PI/12);
+		triangle(-9, -58, 9, -58, 0, -80);
+	}
+	fill(255,235,130);//outer circle
+	ellipse(0, 0, 100, 100);
+	fill(255,225,70);//inner circle
+	ellipse(0, 0, 82, 82);
+	pop();
+}
+
+function drawFish() // Function to draw fish jumping out of the water.
+{
+	var water_y = floorPos_y + 50;
+	for(var i=0; i<fish.length; i++)
+	{
+		// every fish jumps for 60 frames, then waits under the water.
+		var t = ((frameCount + fish[i].wait) % 240) / 60;
+		if(t > 1)
+		{
+			continue;
+		}
+		var x = fish[i].x_pos + (t-0.5)*80;
+		var y = water_y + 25 - 4*fish[i].jump*t*(1-t);
+		
+		push();
+		noStroke();
+		//splash
+		if(t < 0.25 || t > 0.75)
+		{
+			fill(225,240,250);
+			var splash_x = fish[i].x_pos + (t < 0.5 ? -30 : 30);
+			ellipse(splash_x-12, water_y-6, 6, 9);
+			ellipse(splash_x, water_y-12, 7, 11);
+			ellipse(splash_x+12, water_y-6, 6, 9);
+		}
+		translate(x, y);
+		rotate(atan2(-4*fish[i].jump*(1-2*t), 80));
+		//tail
+		fill(90,110,170);
+		triangle(-13, 0, -26, -9, -26, 9);
+		//fin
+		triangle(-5, -6, 6, -7, -4, -14);
+		//body
+		fill(205,220,235);
+		ellipse(0, 0, 34, 17);
+		//eye
+		fill(20);
+		ellipse(10, -2, 4, 4);
+		pop();
+	}
+}
+
 function drawClouds() // Function to draw cloud objects.
 {
     for(var i = 0; i < clouds.length; i++)
@@ -1260,7 +1323,8 @@ function startGame()
 	velocityY = 0;
 	
 // Initialise arrays of scenery objects.
-    trees_x = [-300, 200, 1350, 3420];
+    trees_x = [-300, 200, 1350, 3420,
+			   2007, 3037, 6367, 6647]; // second half of the level
     
     collectables = [{x_pos:-600, y_pos:floorPos_y, size:40, size2:40, isFound:false},
                     {x_pos:80, y_pos:floorPos_y, size:40, size2:40, isFound:false},
@@ -1354,7 +1418,21 @@ function startGame()
     mountains = [{x_pos:width/2-999, y_pos:height/2+2},
                  {x_pos:width/2+400, y_pos:height/2+2},
                  {x_pos:width/2+1400, y_pos:height/2+2},
-                 {x_pos:width/2+2343, y_pos:height/2+2}];
+                 {x_pos:width/2+2343, y_pos:height/2+2},
+                 {x_pos:3560, y_pos:height/2+2},
+                 {x_pos:6930, y_pos:height/2+2}];
+    
+    // fish in the canyons, then in the pit. wait = delay, jump = how high.
+    fish = [{x_pos:-750, wait:0, jump:90},
+            {x_pos:293, wait:130, jump:90},
+            {x_pos:1440, wait:60, jump:90},
+            {x_pos:2583, wait:190, jump:90},
+            {x_pos:4390, wait:30, jump:100},
+            {x_pos:5060, wait:170, jump:120},
+            {x_pos:5350, wait:90, jump:95},
+            {x_pos:5695, wait:210, jump:105},
+            {x_pos:6190, wait:120, jump:115},
+            {x_pos:6350, wait:10, jump:90}];
 	
 	game_score = 0;
 	if(checkpoint.isReached) // keep the coins already collected.
