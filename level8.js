@@ -15,7 +15,7 @@ var TRAIN_TO = 14910;
 var KING_LEFT = 16700;
 var KING_RIGHT = 17700;
 var KING_HIGH = 250;
-var TOWERS = [{x:6230, y:60}, {x:9020, y:-60}, {x:15555, y:100}];
+var TOWERS = [{x:6230, y:60}, {x:9020, y:-10}, {x:15555, y:100}];
 var TOWER_COLOURS = [[255,80,190], [80,230,255], [255,210,80]];
 
 function resetCityProgress()
@@ -68,13 +68,13 @@ function startLevel8(oldCollectables, oldScore)
 				{x:7320, y:400, w:240, h:1600},
 				{x:8340, y:380, w:900, h:1600},
 				{x:8760, y:20, w:50, h:270, neon:[1], isPole:true},
-				{x:8960, y:-60, w:120, h:440, neon:[-1], isPole:true},
+				{x:8960, y:-10, w:120, h:390, neon:[-1], isPole:true},
 				{x:14980, y:TRACK_Y, w:4400, h:1600},
 				{x:15500, y:100, w:110, h:320, neon:[-1], isPole:true}],
 		cars:[], // the cars of the sky train
 		boxes:[{x:11600, y:220, w:120, h:200, neon:[-1], isPole:true},
 			   {x:10960, y:60, w:46, h:305, isSign:true}, {x:12390, y:60, w:46, h:305, isSign:true}, {x:12660, y:60, w:46, h:305, isSign:true}, {x:13980, y:60, w:46, h:305, isSign:true}],
-		lanes:[{x:6480, w:800, y:420, speed:2, n:3}, {x:7540, w:810, y:410, speed:-1.8, n:3}],
+		lanes:[{x:6480, w:800, y:420, speed:2, n:3}, {x:7540, w:810, y:410, speed:-1.6, n:4}],
 		hooks:[{x:3460, y:90, len:170}, {x:5210, y:20, len:170}, {x:5530, y:20, len:170}, {x:13170, y:150, len:170}, {x:17000, y:-20, len:110}, {x:17400, y:-20, len:110}],
 		walkers:[{x:2960, y:380, from:2850, to:3170}, {x:2400, y:330, from:2280, to:2500}, {x:4800, y:300, from:4640, to:4930}, {x:6000, y:330, from:5930, to:6130},
 				 {x:10300, y:TRACK_Y, from:10180, to:10560}, {x:13720, y:TRACK_Y, from:13600, to:13880}, {x:16000, y:TRACK_Y, from:15760, to:16120}],
@@ -1033,7 +1033,7 @@ function updateKingRobot()
 	{
 		playSound('laser', 0.5);
 	}
-	if(phase == 'shock' && c.y > TRACK_Y - 12 && hurtRunner(20))
+	if(phase == 'shock' && c.y > TRACK_Y - 12 && hurtRunner(15))
 	{
 		c.vy = -9;
 		c.flung = 1;
@@ -1053,7 +1053,7 @@ function updateKingRobot()
 		w.x += w.dir*5;
 		if(abs(w.x - c.x) < 22 && c.y > TRACK_Y - 34)
 		{
-			hurtRunner(20);
+			hurtRunner(15);
 		}
 		if(w.x < KING_LEFT + 10 || w.x > KING_RIGHT - 10)
 		{
@@ -1097,6 +1097,7 @@ function hitRobotKing()
 	k.hurt = 60;
 	k.time = -80;
 	c.safe = max(c.safe, 50);
+	c.energy = min(100, c.energy + 20); // the hot chip gives some power back
 	playSound('boom', 0.5);
 	playSound('bell', 0.4);
 	addCityDust(k.x, TRACK_Y - KING_HIGH, [255,230,90]);
@@ -1512,7 +1513,7 @@ function drawSkyCars()
 	{
 		var g = cars[i];
 		var way = city.lanes[g.lane].speed > 0 ? 1 : -1;
-		var c = [[255,90,130], [90,200,255], [255,200,80]][g.number];
+		var c = [[255,90,130], [90,200,255], [255,200,80]][g.number % 3];
 		drawGlow(g.x + 65, g.y + 40, 80, 90, 230, 255, 0.45);
 		push();
 		translate(g.x + 65, g.y);
@@ -2142,7 +2143,7 @@ function drawCityHints()
 	}
 	else if(c.x > 8700 && c.x < 9100 && !cityProgress.towers[1])
 	{
-		drawCityHint(8900, c.y - 190, c.y < -40 ? "Press Up to switch the tower off" : "Watch out for the sparks!");
+		drawCityHint(8900, c.y - 190, c.y < 10 ? "Press Up to switch the tower off" : "Watch out for the sparks!");
 	}
 	else if(c.x > 10560 && c.x < 11020)
 	{
