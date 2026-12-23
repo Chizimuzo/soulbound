@@ -362,24 +362,55 @@ function keyReleased()
 // ------------------------------
 // Back ground render function
 // ------------------------------
-function drawBackGround()
+function drawBackGround() // three layers of misty hills, far ones scroll slower.
 {
-	fill(95,158,160);
-	rect(0,floorPos_y+50, width, height-650);
-	fill(95,158,160);
-	triangle(0,floorPos_y-20, 80,floorPos_y-20, 40,floorPos_y-40);
-	triangle(90,floorPos_y-20, 170,floorPos_y-20, 130,floorPos_y - 40);
-	triangle(170,floorPos_y - 20, 260,floorPos_y-20, 220,floorPos_y - 40);
-	triangle(260,floorPos_y - 20, 350,floorPos_y-20, 310,floorPos_y - 40);
-	triangle(350,floorPos_y - 20, 440,floorPos_y-20, 400,floorPos_y - 40);
-	triangle(440,floorPos_y - 20, 530,floorPos_y-20, 490,floorPos_y - 40);
-	triangle(530,floorPos_y - 20, 620,floorPos_y-20, 580,floorPos_y - 40);
-	triangle(620,floorPos_y - 20, 710,floorPos_y-20, 670,floorPos_y - 40);
-	triangle(710,floorPos_y - 20, 800,floorPos_y-20, 760,floorPos_y - 40);
-	triangle(800,floorPos_y - 20, 890,floorPos_y-20, 850,floorPos_y - 40);
-	triangle(890,floorPos_y - 20, 980,floorPos_y-20, 940,floorPos_y - 40);
-	triangle(980,floorPos_y - 20, 1070,floorPos_y-20, 1030,floorPos_y - 40);
-	
+	noStroke();
+	fill(150,195,222);
+	drawHills(0.08, 330, 34, 210);
+	fill(140,200,190);
+	drawHills(0.16, 368, 26, 150);
+	fill(122,188,148);
+	drawHills(0.28, 402, 18, 120);
+	drawHillTrees(0.28, 402, 18, 120);
+}
+
+// height of a hill layer at x. two waves together, so the hills don't look repeated.
+function hillY(x, y, size, wide)
+{
+	return y - size*sin(x/wide) - size*0.5*sin(x/(wide*0.43) + 1);
+}
+
+// speed = how much the layer scrolls (0 to 1), y = middle height, size = how tall, wide = how wide.
+function drawHills(speed, y, size, wide)
+{
+	var shift = -scrollPos*speed;
+	var bottom = floorPos_y + 50; // the water starts here.
+	beginShape();
+	vertex(0, bottom);
+	for(var x=0; x<=width; x+=8)
+	{
+		vertex(x, hillY(x + shift, y, size, wide));
+	}
+	vertex(width, bottom);
+	endShape(CLOSE);
+}
+
+function drawHillTrees(speed, y, size, wide) // tiny far away trees on a hill layer.
+{
+	var shift = -scrollPos*speed;
+	for(var i=floor(shift/130)-1; i*130 < shift+width+130; i++)
+	{
+		var hill_x = i*130 + 45*sin(i*7); // uneven spacing.
+		var tall = 24 + 7*sin(i*3);
+		var x = hill_x - shift;
+		var ground = hillY(hill_x, y, size, wide) + 4;
+		fill(110,120,95);//trunk
+		rect(x-2, ground-6, 4, 7);
+		fill(92,162,122);//leaves
+		triangle(x, ground-tall-4, x-9, ground-5, x+9, ground-5);
+		fill(78,145,110);//shadow
+		triangle(x, ground-tall-4, x+4, ground-5, x+9, ground-5);
+	}
 }
 
 // ------------------------------
