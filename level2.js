@@ -893,7 +893,7 @@ function playInCabin() // the whole game while the player is in the cabin.
 	if(isLeft != isRight)
 	{
 		snow.facing = isLeft ? -1 : 1;
-		gameChar_x = constrain(gameChar_x + snow.facing*4, 80, width - 60);
+		gameChar_x = constrain(gameChar_x + snow.facing*4, 105, width - 60);
 	}
 	var isAtExit = abs(gameChar_x - 130) < 36;
 	if(!keyIsDown(UP_ARROW))
