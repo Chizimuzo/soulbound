@@ -73,9 +73,14 @@ function startLevel8(oldCollectables, oldScore)
 				{x:15500, y:100, w:110, h:320, neon:[-1], isPole:true}],
 		cars:[], // the cars of the sky train
 		boxes:[{x:11600, y:220, w:120, h:200, neon:[-1], isPole:true},
-			   {x:10960, y:60, w:46, h:305, isSign:true}, {x:12390, y:60, w:46, h:305, isSign:true}, {x:12660, y:60, w:46, h:305, isSign:true}, {x:13980, y:60, w:46, h:305, isSign:true}],
+			   {x:10960, y:60, w:46, h:305, isSign:true}, {x:12660, y:60, w:46, h:305, isSign:true}],
 		lanes:[{x:6480, w:800, y:420, speed:2, n:3}, {x:7540, w:810, y:410, speed:-1.6, n:4}],
-		hooks:[{x:3460, y:90, len:170}, {x:5210, y:20, len:170}, {x:5530, y:20, len:170}, {x:13170, y:150, len:170}, {x:17000, y:-20, len:110}, {x:17400, y:-20, len:110}],
+		hooks:[{x:3460, y:90, len:170}, {x:5210, y:20, len:170}, {x:5530, y:20, len:170}, 
+			   // the rings along the sky train, to swing away from the hunter
+			   {x:10080, y:140, len:170}, {x:10370, y:140, len:170}, {x:11220, y:140, len:170},
+			   {x:11850, y:140, len:170}, {x:12130, y:140, len:170}, {x:12880, y:140, len:170}, {x:13170, y:140, len:170},
+			   {x:13460, y:140, len:170}, {x:13750, y:140, len:170}, {x:14040, y:140, len:170}, {x:14330, y:140, len:170}, {x:14620, y:140, len:170},
+			   {x:17000, y:-20, len:110}, {x:17400, y:-20, len:110}],
 		walkers:[{x:2960, y:380, from:2850, to:3170}, {x:2400, y:330, from:2280, to:2500}, {x:4800, y:300, from:4640, to:4930}, {x:6000, y:330, from:5930, to:6130},
 				 {x:10300, y:TRACK_Y, from:10180, to:10560}, {x:13720, y:TRACK_Y, from:13600, to:13880}, {x:16000, y:TRACK_Y, from:15760, to:16120}],
 		drones:[{x:4000, y:120, off:0}, {x:4700, y:60, off:2}, {x:7440, y:150, off:1}, {x:8560, y:130, off:3}, {x:15280, y:170, off:2}, {x:15840, y:160, off:0}],
@@ -138,6 +143,11 @@ function createCityCoins()
 				 [13800,390], [14150,390], [14500,390], [14700,390], [15200,390], [15470,300], [15470,200], [15700,390], [16100,390],
 				 [17900,390], [17980,350], [18060,320], [18140,350], [18220,390]];
 	var coins = [];
+	var gaps = [10225, 12000, 13025, 13315, 13605, 13895, 14185, 14475]; // in the air between the rings
+	for(var i=0; i<gaps.length; i++)
+	{
+		spots.push([gaps[i], 250]);
+	}
 	for(var i=0; i<spots.length; i++)
 	{
 		coins.push({x_pos:spots[i][0], y_pos:spots[i][1], size:27, size2:38, isFound:false});
@@ -700,6 +710,11 @@ function swingRunner(newJump, go)
 		if(newJump)
 		{
 			c.vx = constrain(c.vx*1.15, -8, 8);
+			if(c.hunter.isOn && c.vx > 3) // a boost to get away from the hunter
+			{
+				c.vx = 9.5;
+				addCityDust(c.x, c.y - 20, [80,240,255]);
+			}
 			c.vy = min(c.vy, 0) - 6.5;
 			jumpSound.play();
 		}
@@ -937,7 +952,7 @@ function updateHunter() // the machine that eats the train
 		h.isOn = true;
 		h.x = c.x - 640;
 		h.time = 0;
-		showCityMessage("A hunter machine! RUN!");
+		showCityMessage("A hunter machine! Swing away on the rings!");
 		playSound('roar', 0.5);
 	}
 	if(h.isOn)
