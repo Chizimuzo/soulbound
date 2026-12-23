@@ -62,6 +62,11 @@ var fallSound;
 var jumpSound;
 
 var platforms;
+var pit;        // the big gap that can only be crossed by jumping.
+var velocityY;  // vertical speed of the character, negative is up.
+var isGrounded; // true when standing on the ground or on a platform.
+var JUMP_SPEED = 12;
+var GRAVITY = 0.4;
 var enemies;
 var outOfReach;
 
@@ -109,6 +114,8 @@ function draw()
 /*2*/pop();
     drawMountains(); // draw mountains.
     drawTrees(); // draw trees.
+	
+	drawPit();
 	
 	cantReach();
 	
@@ -218,7 +225,8 @@ function draw()
 	}
 	
 ///// Logic to make the game character move or the background scroll.
-	if(isLeft && gameChar_world_x > outOfReach.x_pos + 20) //moving to the left, stopped by the boundary.
+	var isInPit = isPlummeting && isOverPit(gameChar_world_x); // no steering once inside the pit.
+	if(isLeft && !isInPit && gameChar_world_x > outOfReach.x_pos + 20) //moving to the left, stopped by the boundary.
 	{
 		if(gameChar_x > width * 0.2){
 			gameChar_x -= 4;
@@ -227,7 +235,7 @@ function draw()
 			scrollPos += 5;
 		}
 	}
-	if(isRight) //moving to the right.
+	if(isRight && !isInPit) //moving to the right.
 	{
 		if(gameChar_x < width * 0.8){
 			gameChar_x  += 4;
@@ -244,25 +252,7 @@ function draw()
         gameChar_y += 2;
         isPlummeting = false;} */ 
 
-	///////////////////////////// TESTING = new code! //////////////////////
-	if(isFalling == true){ //falling down the canyon.
-		gameChar_y -= 2;
-    }
-    else if(gameChar_y < floorPos_y)
-	{
-		var isContact = false; //making the platforms active.
-        for(var i=0; i<platforms.length; i++)
-		{
-			if(platforms[i].checkContact(gameChar_world_x, gameChar_y) == true)
-			{
-				isContact = true;
-				break;
-			}}
-		if(isContact == false)
-		{
-			gameChar_y += 2;
-			isFalling = false;
-		}}
+	updateJump(); // jumping, gravity and landing.
 	
 	if(isPlummeting){
 		gameChar_y += 3;
@@ -325,8 +315,7 @@ function keyPressed() //"key"=keyboard.
     }
     else if(keyCode == 38)
     {
-       console.log("up arrow");
-       isFalling = true;
+       console.log("up arrow"); // the jump itself happens in updateJump().
     }
 }
 
@@ -341,11 +330,6 @@ function keyReleased()
     {
        console.log("right arrow");
        isRight = false; 
-    }
-    else if(keyCode == 38)
-    {
-       console.log("up arrow");
-       isFalling = false;
     }
 }
 
@@ -382,7 +366,8 @@ function drawGreenGround()
 	rect(-680, floorPos_y, width-200, height/4); // 2nd green ground.
     rect(+362, floorPos_y, width-90, height/4); // 3rd green ground. 
     rect(+1510, floorPos_y, width-100, height/4); // 4th green ground.
-    rect(+2655, floorPos_y, width+550, height/4); // 5th green ground.
+    rect(+2655, floorPos_y, pit.x_pos-2655, height/4); // 5th green ground, stops at the pit.
+    drawBrickGround(pit.x_pos + pit.width, 1500); // brick ground on the other side.
 }
 
 // ------------------------------
@@ -907,20 +892,149 @@ function createPlatforms(x,y,length)//function to create Platforms
 			fill(85,107,47);
 			rect(this.x, this.y, this.length, 20,10);
 	    },
-	checkContact: function(gc_x, gc_y)
+	checkContact: function(gc_x, oldY, newY) // true when the feet pass down through the top.
 	{
-		if(gc_x>this.x && gc_x<this.x + this.length)
-		{
-			var d = this.y - gc_y;
-			if(d >= 0 && d < 2)
-			{
-				return true;
-			}
-		}
-		return false;
+		return gc_x > this.x && gc_x < this.x + this.length
+			&& oldY <= this.y && newY >= this.y;
 	}
  }
 	return p;
+}
+
+function createPillar(x, y, length)// platform with a grass top on a tall trunk.
+{
+	var p = createPlatforms(x, y, length);
+	p.draw = function()
+	{
+		var trunk_x = this.x + this.length*0.22;
+		var trunk_w = this.length*0.56;
+		
+		noStroke();
+		fill(160,82,45);//trunk
+		rect(trunk_x, this.y+20, trunk_w, height-this.y);
+		fill(110,52,25);//bark marks
+		for(var row=0; this.y+40 + row*24 < height; row++)
+		{
+			for(var col=1; col<5; col++)
+			{
+				rect(trunk_x + col*trunk_w/5 - 1 + (row%2)*3,
+					 this.y+40 + row*24, 3, 14);
+			}
+		}
+		
+		fill(0,110,0);//grass top, dark edge
+		rect(this.x, this.y, this.length, 28, 8);
+		fill(124,205,50);
+		rect(this.x+3, this.y+3, this.length-6, 20, 6);
+	};
+	return p;
+}
+
+function createGirder(x, y, length)// thin floating metal platform.
+{
+	var p = createPlatforms(x, y, length);
+	p.draw = function()
+	{
+		noStroke();
+		fill(178,74,40);
+		rect(this.x, this.y, this.length, 18);
+		fill(255,205,170);//light top edge
+		rect(this.x, this.y, this.length, 4);
+		fill(100,155,255);//holes
+		var holes = floor(this.length/20);
+		for(var i=0; i<holes; i++)
+		{
+			ellipse(this.x + (i+0.5)*this.length/holes, this.y+11, 10, 8);
+		}
+	};
+	return p;
+}
+
+function drawBrickGround(x, length)
+{
+	noStroke();
+	fill(70,30,15);//mortar
+	rect(x, floorPos_y, length, height-floorPos_y);
+	fill(190,85,40);
+	for(var row=0; row<6; row++)
+	{
+		var offset = (row%2)*24;
+		for(var bx=x-offset; bx<x+length; bx+=48)
+		{
+			var left = max(bx, x);
+			rect(left, floorPos_y + row*24 + 3, bx+45-left, 21);
+		}
+	}
+}
+
+function drawPit()// open air below the ground line.
+{
+	noStroke();
+	for(var i=0; i<12; i++) // gets darker towards the bottom.
+	{
+		fill(95-i*6, 158-i*9, 160-i*6);
+		rect(pit.x_pos, floorPos_y + i*12, pit.width, 12);
+	}
+}
+
+function isOverPit(gc_x)
+{
+	return gc_x > pit.x_pos && gc_x < pit.x_pos + pit.width;
+}
+
+function updateJump()// jumping, gravity and landing.
+{
+	if(isPlummeting)
+	{
+		return; // already falling into a canyon or the pit.
+	}
+	
+	if(isGrounded && keyIsDown(UP_ARROW))
+	{
+		velocityY = -JUMP_SPEED;
+		jumpSound.play();
+	}
+	else if(!isGrounded && velocityY < -4 && !keyIsDown(UP_ARROW))
+	{
+		velocityY = -4; // letting go of the up arrow early gives a shorter jump.
+	}
+	
+	var oldY = gameChar_y;
+	velocityY += GRAVITY;
+	gameChar_y += velocityY;
+	isGrounded = false;
+	
+	if(velocityY > 0) // only land on the way down.
+	{
+		for(var i=0; i<platforms.length; i++)
+		{
+			if(platforms[i].checkContact(gameChar_world_x, oldY, gameChar_y))
+			{
+				gameChar_y = platforms[i].y;
+				isGrounded = true;
+				break;
+			}
+		}
+		if(!isGrounded && gameChar_y >= floorPos_y)
+		{
+			if(isOverPit(gameChar_world_x))
+			{
+				isPlummeting = true;
+				fallSound.play();
+			}
+			else
+			{
+				gameChar_y = floorPos_y;
+				isGrounded = true;
+			}
+		}
+	}
+	
+	if(isGrounded)
+	{
+		velocityY = 0;
+	}
+	isFalling = !isGrounded; // picks the jumping poses.
 }
 
 function Enemy(x, y, range)
@@ -987,7 +1101,6 @@ function Enemy(x, y, range)
 		}
 		return false;
 	}
-	    jumpSound.play();
 }
 
 function retryGame() // resets lives and restarts the level from gameover or complete.
@@ -1022,6 +1135,8 @@ function startGame()
 	isRight = false;
 	isFalling = false;
 	isPlummeting = false;
+	isGrounded = true;
+	velocityY = 0;
 	
 // Initialise arrays of scenery objects.
     trees_x = [-300, 200, 1350, 3420];
@@ -1046,7 +1161,13 @@ function startGame()
 					{x_pos:3640, y_pos:floorPos_y-164, size:30, size2:30, isFound:false},
 					{x_pos:3120, y_pos:floorPos_y-256, size:30, size2:30, isFound:false},
 					{x_pos:3350, y_pos:floorPos_y-195, size:30, size2:30, isFound:false},
-					
+					// coins over the pit
+					{x_pos:4195, y_pos:floorPos_y-45, size:27, size2:35, isFound:false},
+					{x_pos:4255, y_pos:floorPos_y-45, size:27, size2:35, isFound:false},
+					{x_pos:4665, y_pos:floorPos_y-250, size:27, size2:35, isFound:false},
+					{x_pos:4720, y_pos:floorPos_y-290, size:27, size2:35, isFound:false},
+					{x_pos:5185, y_pos:floorPos_y-175, size:27, size2:35, isFound:false},
+					{x_pos:5840, y_pos:floorPos_y-175, size:27, size2:35, isFound:false},
 				   ];
     
     canyons = [{x_pos:-900, width:100, isFound:false},
@@ -1085,7 +1206,8 @@ function startGame()
                  {x_pos:width/2+2343, y_pos:height/2+2}];
 	
 	game_score = 0;
-	flagpole = {isReached:false, x_pos:3820};
+	flagpole = {isReached:false, x_pos:6780};
+	pit = {x_pos:4000, width:2460};
 	outOfReach = {isReached:false, x_pos:-1920};
 	
 	platforms = [];
@@ -1099,6 +1221,15 @@ function startGame()
 	platforms.push(createPlatforms(3550,floorPos_y-148,100));
 	platforms.push(createPlatforms(3250,floorPos_y-178,150));
 	platforms.push(createPlatforms(3050,floorPos_y-238,150));
+	
+	// stepping stones across the pit. A jump reaches about 175 high and 240 across.
+	platforms.push(createPillar(4130,floorPos_y-20,190));
+	platforms.push(createPillar(4450,floorPos_y-130,160));
+	platforms.push(createPillar(4770,floorPos_y-130,170));
+	platforms.push(createGirder(5110,floorPos_y-150,150));
+	platforms.push(createPillar(5450,floorPos_y-30,180));
+	platforms.push(createPillar(5760,floorPos_y-150,160));
+	platforms.push(createGirder(6110,floorPos_y-90,150));
     
 //	platforms.push(createPlatforms(-1620,floorPos_y-350,100));
 //	platforms.push(createPlatforms(-1560,floorPos_y-310,100));
