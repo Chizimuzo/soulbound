@@ -74,7 +74,8 @@ function startLevel2(oldCollectables, oldScore)
 		healTo:0,
 		usedKit:false,
 		usedCocoa:false,
-		isInside:false, // in the cabin
+		isInside:false, // in the house or in the igloo
+		isInIgloo:false,
 		outside_x:0,
 		roomSpeed:0,
 		doorWait:true,  // the up arrow has to be let go before using the door again.
@@ -199,6 +200,10 @@ function createLevel2Coins()
 	coins.push({x_pos:430, y_pos:ROOM_FLOOR-20, size:27, inRoom:true, isFound:false});
 	coins.push({x_pos:530, y_pos:ROOM_FLOOR-150, size:27, inRoom:true, isFound:false});
 	coins.push({x_pos:930, y_pos:ROOM_FLOOR-20, size:27, inRoom:true, isFound:false});
+	// inside the igloo
+	coins.push({x_pos:430, y_pos:ROOM_FLOOR-160, size:27, inRoom:true, inIgloo:true, isFound:false});
+	coins.push({x_pos:640, y_pos:ROOM_FLOOR-20, size:27, inRoom:true, inIgloo:true, isFound:false});
+	coins.push({x_pos:925, y_pos:ROOM_FLOOR-70, size:27, inRoom:true, inIgloo:true, isFound:false});
 	return coins;
 }
 
@@ -342,12 +347,6 @@ function updateLevel2()
 	updateRobots(x, feet);
 	updateSword(x, feet);
 	updateDoor(x);
-	if(!snow.hasIglooKey && !isFlying && abs(x - IGLOO_X) < 34 && feet < 60) // the key in the igloo
-	{
-		snow.hasIglooKey = true;
-		snow.keyTime = 200;
-		levelcompleteSound.play();
-	}
 	snow.keyTime = max(0, snow.keyTime - 1);
 	
 	if(isPlummeting && !isFlying && x > LAKE_LEFT && x < LAKE_RIGHT) // through the thin ice
@@ -1074,15 +1073,21 @@ function isAtDoor()
 	return level == 2 && !snow.sled.isRiding && gameChar_depth < 4 && abs(gameChar_x - scrollPos - DOOR_X) < 30;
 }
 
+function isAtIgloo()
+{
+	return level == 2 && gameChar_depth < 4 && abs(gameChar_x - scrollPos - IGLOO_X) < 30;
+}
+
 function updateDoor(x)
 {
 	if(!keyIsDown(UP_ARROW))
 	{
 		snow.doorWait = false;
 	}
-	if(isAtDoor() && houseKey && isGrounded && !isFlying && !snow.doorWait && !snow.isHurt && keyIsDown(UP_ARROW))
+	if(((isAtDoor() && houseKey) || isAtIgloo()) && isGrounded && !isFlying && !snow.doorWait && !snow.isHurt && keyIsDown(UP_ARROW))
 	{
 		snow.isInside = true;
+		snow.isInIgloo = isAtIgloo();
 		snow.doorWait = true;
 		snow.outside_x = gameChar_x;
 		snow.usedKit = false; // always a fresh kit and a fresh cup
@@ -1092,14 +1097,15 @@ function updateDoor(x)
 		gameChar_y = ROOM_FLOOR;
 		gameChar_depth = 0;
 		velocityY = 0;
-		playSound('door', 0.45);
+		playSound(snow.isInIgloo ? 'chop' : 'door', snow.isInIgloo ? 0.25 : 0.45); // snowy steps in the igloo
 	}
 }
 
 function leaveCabin()
 {
 	snow.isInside = false;
-	playSound('door', 0.45);
+	playSound(snow.isInIgloo ? 'chop' : 'door', snow.isInIgloo ? 0.25 : 0.45);
+	snow.isInIgloo = false;
 	snow.safe = 100; // time to look around outside
 	snow.healTime = 0;
 	snow.energy = max(snow.energy, snow.healTo);
@@ -1113,7 +1119,7 @@ function leaveCabin()
 	isFalling = false;
 }
 
-function playInCabin() // the whole game while the player is in the cabin.
+function playInCabin() // the whole game while the player is in the house or the igloo.
 {
 	// moving
 	if(isLeft != isRight)
@@ -1146,19 +1152,27 @@ function playInCabin() // the whole game while the player is in the cabin.
 	isFalling = !isGrounded;
 	snow.swing = max(0, snow.swing - 1);
 	
-	if(!hasSword && abs(gameChar_x - 760) < 34)
+	if(!snow.isInIgloo && !hasSword && abs(gameChar_x - 760) < 34)
 	{
 		hasSword = true;
 		snow.message = 200;
 		levelcompleteSound.play();
 	}
 	
-	updateHealing();
-	drawRoom();
+	if(snow.isInIgloo)
+	{
+		takeIglooKey();
+		drawIglooRoom();
+	}
+	else
+	{
+		updateHealing();
+		drawRoom();
+	}
 	for(var i=0; i<collectables.length; i++)
 	{
 		var c = collectables[i];
-		if(c.inRoom && !c.isFound)
+		if(c.inRoom && !c.isFound && (c.inIgloo == true) == snow.isInIgloo)
 		{
 			drawCollectable(c);
 			if(abs(gameChar_x - c.x_pos) < 28 && c.y_pos > gameChar_y - 82 && c.y_pos < gameChar_y + 12)
@@ -1175,6 +1189,51 @@ function playInCabin() // the whole game while the player is in the cabin.
 	drawPlayerSword();
 	drawHealing();
 	
+	if(snow.isInIgloo)
+	{
+		if(snow.keyTime > 0)
+		{
+			drawHint(700, 196, "You got the igloo key! It opens a chest in Level 3");
+		}
+		else if(!snow.hasIglooKey)
+		{
+			drawHint(790, 250, "Jump to get the key!");
+		}
+	}
+	else
+	{
+		drawHouseHints();
+	}
+	if(isAtExit)
+	{
+		drawHint(130, 300, "Press Up to go out");
+	}
+	if(snow.hasIglooKey)
+	{
+		push();
+		translate(36, 78);
+		drawKey();
+		pop();
+	}
+	fill(255);
+	noStroke();
+	textSize(36);
+	textFont("Tahoma");
+	text("coins: " + game_score, 20, 50);
+	if(!snow.isInIgloo)
+	{
+		drawEnergyBar();
+	}
+	checkPlayerDie(); // draws the lives.
+	
+	if(isAtExit && isGrounded && !snow.doorWait && keyIsDown(UP_ARROW))
+	{
+		leaveCabin();
+	}
+}
+
+function drawHouseHints()
+{
 	if(snow.message > 0)
 	{
 		snow.message -= 1;
@@ -1191,22 +1250,6 @@ function playInCabin() // the whole game while the player is in the cabin.
 	if(snow.energy < 100 && snow.healTime == 0 && !snow.usedCocoa)
 	{
 		drawHint(300, 330, "Hot cocoa: some energy");
-	}
-	if(isAtExit)
-	{
-		drawHint(130, 300, "Press Up to go out");
-	}
-	fill(255);
-	noStroke();
-	textSize(36);
-	textFont("Tahoma");
-	text("coins: " + game_score, 20, 50);
-	drawEnergyBar();
-	checkPlayerDie(); // draws the lives.
-	
-	if(isAtExit && isGrounded && !snow.doorWait && keyIsDown(UP_ARROW))
-	{
-		leaveCabin();
 	}
 }
 
@@ -1912,6 +1955,303 @@ function drawHurtFlash()
 	}
 }
 
+// ------------------------------
+// Inside the igloo: the key to level 3 is up here.
+// ------------------------------
+function takeIglooKey()
+{
+	var key_y = getIglooKeyY();
+	if(!snow.hasIglooKey && abs(gameChar_x - 790) < 32 && key_y > gameChar_y - 86 && key_y < gameChar_y + 10)
+	{
+		snow.hasIglooKey = true;
+		snow.keyTime = 220;
+		levelcompleteSound.play();
+		playSound('shatter', 0.25);
+	}
+	snow.keyTime = max(0, snow.keyTime - 1);
+}
+
+function getIglooKeyY() // high up, the player has to jump.
+{
+	return ROOM_FLOOR - 172 + 5*sin(frameCount*0.06);
+}
+
+function drawIglooRoom()
+{
+	noStroke();
+	background(18,34,78);
+	// the round wall, made of rows of ice blocks
+	fill(120,172,220);
+	ellipse(width/2, ROOM_FLOOR + 40, 1180, 1010);
+	for(var row=0; row<9; row++)
+	{
+		var y = ROOM_FLOOR - row*50;
+		var half = 590*sqrt(max(0, 1 - sq((ROOM_FLOOR + 40 - y + 24)/505)));
+		var count = floor(half*2/112);
+		for(var i=-1; i<=count; i++)
+		{
+			var x = width/2 - half + i*112 + (row % 2)*56;
+			var left = max(x, width/2 - half);
+			var right = min(x + 106, width/2 + half);
+			if(right - left > 14)
+			{
+				var light = (i*3 + row*5) % 4;
+				fill(158 + light*9, 204 + light*7, 238 + light*3);
+				rect(left, y - 48, right - left, 45, 7);
+				fill(255,255,255,70);
+				rect(left + 7, y - 43, (right - left)*0.5, 5, 3);
+			}
+		}
+	}
+	
+	// smoke hole with the night sky
+	fill(84,130,186);
+	ellipse(512, 44, 150, 50);
+	fill(14,24,66);
+	ellipse(512, 42, 126, 36);
+	fill(255);
+	for(var i=0; i<7; i++)
+	{
+		ellipse(464 + i*16, 36 + (i*7)%14, 3, 3);
+	}
+	for(var i=0; i<9; i++) // icicles
+	{
+		var x = 250 + i*66;
+		fill(212,238,255);
+		triangle(x, 84 - abs(i-4)*-9, x + 16, 84 - abs(i-4)*-9, x + 8, 112 + abs(i-4)*9 + (i*13)%22);
+	}
+	
+	fill(214,232,250);//snow floor
+	rect(0, ROOM_FLOOR, width, height - ROOM_FLOOR);
+	fill(188,212,240);
+	for(var i=0; i<7; i++)
+	{
+		ellipse(70 + i*160, ROOM_FLOOR + 24 + (i*37)%56, 90, 8);
+	}
+	fill(240,248,255);
+	rect(0, ROOM_FLOOR, width, 5);
+	
+	// tunnel to the outside
+	fill(96,142,196);
+	arc(130, ROOM_FLOOR, 142, 270, PI, TWO_PI);
+	fill(20,34,84);
+	arc(130, ROOM_FLOOR, 108, 226, PI, TWO_PI);
+	fill(226,238,252);
+	arc(130, ROOM_FLOOR, 106, 36, PI, TWO_PI);
+	fill(255);
+	for(var i=0; i<9; i++)
+	{
+		ellipse(92 + (i*29)%76, ROOM_FLOOR - 78 + (i*23 + frameCount*0.7)%64, 3, 3);
+	}
+	
+	drawIceLamp(246, 210);
+	drawIceLamp(650, 190);
+	drawIceLamp(916, 250);
+	drawDryingFish();
+	drawIglooFire();
+	drawFurBed();
+	
+	// ice pedestal with the key above it
+	drawGlow(790, getIglooKeyY(), 150, 255, 226, 140, snow.hasIglooKey ? 0 : 0.6);
+	fill(98,160,216);
+	quad(736, ROOM_FLOOR + 3, 844, ROOM_FLOOR + 3, 822, ROOM_FLOOR - 64, 758, ROOM_FLOOR - 64);
+	fill(186,228,252);
+	quad(736, ROOM_FLOOR + 3, 778, ROOM_FLOOR + 3, 782, ROOM_FLOOR - 64, 758, ROOM_FLOOR - 64);
+	fill(224,244,255);
+	rect(748, ROOM_FLOOR - 74, 84, 13, 4);
+	for(var i=0; i<4; i++) // crystals around it
+	{
+		var x = [728, 746, 836, 854][i];
+		var tall = [30, 46, 52, 28][i];
+		fill(150,214,250);
+		triangle(x - 10, ROOM_FLOOR + 3, x + 10, ROOM_FLOOR + 3, x + 3, ROOM_FLOOR - tall);
+		fill(232,248,255);
+		triangle(x - 10, ROOM_FLOOR + 3, x - 2, ROOM_FLOOR + 3, x + 3, ROOM_FLOOR - tall);
+	}
+	if(!snow.hasIglooKey)
+	{
+		push();
+		translate(786, getIglooKeyY());
+		scale(1.25);
+		drawKey();
+		pop();
+		for(var i=0; i<5; i++) // sparkles
+		{
+			var t = (frameCount + i*24) % 120;
+			fill(255,255,255, 230*sin(PI*t/120));
+			ellipse(790 + 54*cos(i*1.26 + 0.4), getIglooKeyY() + 40*sin(i*1.26 + 0.4), 4, 4);
+		}
+	}
+	
+	drawFishingHole();
+	drawBabyPenguin(600, ROOM_FLOOR + 52, 1);
+	drawBabyPenguin(646, ROOM_FLOOR + 62, -1);
+	drawGlow(430, ROOM_FLOOR - 24, 300 + 8*sin(frameCount*0.3), 255, 170, 90, 0.42);
+}
+
+function drawIceLamp(x, y) // a candle in a block of ice
+{
+	fill(96,142,196);
+	rect(x - 22, y + 20, 44, 8, 3);
+	drawGlow(x, y, 74 + 4*sin(frameCount*0.13 + x), 255, 214, 130, 0.65);
+	fill(206,236,255,200);
+	rect(x - 15, y - 20, 30, 40, 6);
+	fill(255,190,80);
+	ellipse(x, y - 1, 9, 19 + 2*sin(frameCount*0.3 + x));
+	fill(255,244,190);
+	ellipse(x, y + 3, 5, 9);
+}
+
+function drawDryingFish()
+{
+	stroke(112,76,52);
+	strokeWeight(6);
+	line(262, ROOM_FLOOR, 276, ROOM_FLOOR - 128);
+	line(366, ROOM_FLOOR, 352, ROOM_FLOOR - 128);
+	strokeWeight(4);
+	line(268, ROOM_FLOOR - 118, 360, ROOM_FLOOR - 118);
+	strokeWeight(1);
+	for(var i=0; i<3; i++)
+	{
+		var sway = 0.08*sin(frameCount*0.03 + i);
+		push();
+		translate(288 + i*27, ROOM_FLOOR - 117);
+		rotate(sway);
+		stroke(240);
+		line(0, 0, 0, 14);
+		noStroke();
+		fill([104,232,120][i], [160,146,190][i], [206,110,150][i]);
+		ellipse(0, 34, 15, 40);
+		triangle(-9, 62, 9, 62, 0, 48);
+		fill(255);
+		ellipse(3, 22, 5, 5);
+		fill(0);
+		ellipse(3, 22, 2, 2);
+		pop();
+	}
+}
+
+function drawIglooFire() // with a pot of soup
+{
+	fill(104,116,146);
+	for(var i=0; i<5; i++)
+	{
+		ellipse(396 + i*17, ROOM_FLOOR - 2, 21, 13);
+	}
+	fill(98,62,42);
+	rect(400, ROOM_FLOOR - 13, 60, 8, 4);
+	for(var i=-1; i<=1; i++)
+	{
+		var bend = 5*sin(frameCount*0.24 + i*2);
+		fill(255,110,40);
+		triangle(420 + i*13, ROOM_FLOOR - 10, 440 + i*13, ROOM_FLOOR - 10, 430 + i*12 + bend, ROOM_FLOOR - 46 + abs(i)*12);
+		fill(255,214,90);
+		triangle(424 + i*12, ROOM_FLOOR - 10, 436 + i*12, ROOM_FLOOR - 10, 430 + i*11 + bend*0.5, ROOM_FLOOR - 30 + abs(i)*8);
+	}
+	stroke(84,58,44);
+	strokeWeight(5);
+	line(388, ROOM_FLOOR, 432, ROOM_FLOOR - 118);
+	line(474, ROOM_FLOOR, 428, ROOM_FLOOR - 118);
+	strokeWeight(2);
+	stroke(60,64,84);
+	line(430, ROOM_FLOOR - 112, 430, ROOM_FLOOR - 78);
+	strokeWeight(1);
+	noStroke();
+	fill(52,56,76);
+	arc(430, ROOM_FLOOR - 76, 50, 52, 0, PI);
+	fill(76,82,106);
+	rect(403, ROOM_FLOOR - 81, 54, 7, 3);
+	for(var i=0; i<3; i++)
+	{
+		var t = (frameCount*0.5 + i*16) % 48;
+		fill(255,255,255, 120 - t*2.5);
+		ellipse(430 + 7*sin(t*0.13 + i*2), ROOM_FLOOR - 88 - t, 9 + t*0.2, 10);
+	}
+}
+
+function drawFurBed()
+{
+	fill(170,214,242);
+	rect(884, ROOM_FLOOR - 26, 124, 28, 6);
+	fill(150,108,78);
+	rect(880, ROOM_FLOOR - 42, 118, 22, 10);
+	fill(182,138,102);
+	for(var i=0; i<9; i++)
+	{
+		triangle(886 + i*12, ROOM_FLOOR - 24, 898 + i*12, ROOM_FLOOR - 24, 892 + i*12, ROOM_FLOOR - 13);
+	}
+	fill(246,250,255);
+	rect(962, ROOM_FLOOR - 56, 42, 22, 9);
+}
+
+function drawFishingHole() // a fish looks out now and then
+{
+	fill(160,196,230);
+	ellipse(300, ROOM_FLOOR + 54, 138, 40);
+	fill(22,58,112);
+	ellipse(300, ROOM_FLOOR + 56, 118, 31);
+	fill(70,130,190,150);
+	ellipse(286, ROOM_FLOOR + 52, 54 + 6*sin(frameCount*0.05), 9);
+	var t = frameCount % 260;
+	if(t < 70)
+	{
+		var up = 58*sin(PI*t/70);
+		push();
+		drawingContext.save();
+		drawingContext.beginPath();
+		drawingContext.rect(0, 0, width, ROOM_FLOOR + 60);
+		drawingContext.clip();
+		translate(276 + t*0.7, ROOM_FLOOR + 72 - up);
+		rotate((t - 35)*0.03);
+		fill(110,206,220);
+		ellipse(0, 0, 32, 16);
+		triangle(-13, 0, -25, -8, -25, 8);
+		fill(255);
+		ellipse(9, -2, 6, 6);
+		fill(0);
+		ellipse(10, -2, 3, 3);
+		drawingContext.restore();
+		pop();
+	}
+}
+
+function drawBabyPenguin(x, y, side) // hops when the player jumps
+{
+	var hop = isGrounded ? 0 : 7*abs(sin(frameCount*0.25 + x));
+	var look = gameChar_x < x ? -1 : 1;
+	push();
+	translate(x, y);
+	fill(120,150,190,120);
+	ellipse(0, 2, 34, 8);
+	translate(0, -hop);
+	scale(look, 1);
+	rotate(0.05*sin(frameCount*0.07 + x));
+	fill(255,160,60);
+	ellipse(-6, 0, 11, 5);
+	ellipse(7, 0, 11, 5);
+	fill(108,120,146);
+	ellipse(0, -16, 29, 34);
+	fill(250);
+	ellipse(3, -13, 19, 26);
+	fill(38,44,64);
+	ellipse(0, -36, 26, 23);
+	fill(250);
+	ellipse(5, -35, 15, 15);
+	fill(20);
+	ellipse(7, -37, 4, 4);
+	fill(255,160,60);
+	triangle(11, -35, 11, -30, 19, -32);
+	fill(88,100,126);
+	push();
+	translate(-12, -22);
+	rotate(0.3 + (isGrounded ? 0 : 0.9));
+	ellipse(0, 7, 8, 18);
+	pop();
+	fill(side == 1 ? color(222,62,66) : color(70,130,210));//scarf
+	rect(-10, -28, 21, 5, 2);
+	pop();
+}
+
 function drawLevel2Items() // the key and the sword, under the coins.
 {
 	drawHurtFlash();
@@ -2398,15 +2738,9 @@ function drawSnowWorld()
 		}
 	}
 	drawDecorations(false);
-	if(!snow.hasIglooKey)
+	if(!snow.hasIglooKey) // the doorway glows until the key is taken.
 	{
-		push();
-		noStroke();
-		fill(255,226,140, 50 + 24*sin(frameCount*0.07));
-		ellipse(IGLOO_X, floorPos_y - 30, 90, 90);
-		translate(IGLOO_X - 4, floorPos_y - 28 + 4*sin(frameCount*0.08));
-		drawKey();
-		pop();
+		drawGlow(IGLOO_X + 2, floorPos_y - 24, 74 + 8*sin(frameCount*0.07), 255, 214, 120, 0.6);
 	}
 	drawSnowCreatures(false);
 	if(!snow.sled.isRiding)
@@ -2433,13 +2767,9 @@ function drawSnowFront() // everything in front of the player, inside the scroll
 	{
 		drawHint(x, gameChar_y - 112, "Heal in the house!");
 	}
-	if(snow.keyTime > 0)
+	if(!snow.hasIglooKey && x > 9800 && !isFlying)
 	{
-		drawHint(IGLOO_X, floorPos_y - 150, "The igloo key! It opens a chest in Level 3");
-	}
-	else if(!snow.hasIglooKey && x > 9800 && !isFlying)
-	{
-		drawHint(IGLOO_X, floorPos_y - 150, "Take the key from the igloo");
+		drawHint(IGLOO_X, floorPos_y - 150, isAtIgloo() ? "Press Up to go in" : "The key is in the igloo");
 	}
 	if(snow.yeti.lives > 0 && x > 8700 && x < 9760)
 	{

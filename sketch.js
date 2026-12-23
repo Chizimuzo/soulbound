@@ -2024,7 +2024,7 @@ function updateJump()// jumping, gravity and landing.
 	walkOnGrass();
 	
 	// space jumps anywhere, the up arrow jumps from the path and the platforms.
-	var wantsJump = keyIsDown(32) || (keyIsDown(UP_ARROW) && gameChar_depth == 0 && !upWalked && !isAtDoor());
+	var wantsJump = keyIsDown(32) || (keyIsDown(UP_ARROW) && gameChar_depth == 0 && !upWalked && !isAtDoor() && !isAtIgloo());
 	if(isGrounded && wantsJump)
 	{
 		velocityY = -JUMP_SPEED;

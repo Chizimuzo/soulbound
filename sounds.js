@@ -55,7 +55,7 @@ function chooseLoops() // decides which loops can be heard, once every frame.
 	{
 		if(snow.isInside)
 		{
-			loopVolumes.fire = 0.2;
+			loopVolumes.fire = snow.isInIgloo ? 0.1 : 0.2;
 		}
 		else if(snow.cold == 0 && !isPlummeting && !isFlying && isGrounded)
 		{
