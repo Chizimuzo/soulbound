@@ -72,6 +72,9 @@ var GRAVITY = 0.4;
 var enemies;
 var outOfReach;
 var fish;
+var birds;
+var bushes_x;
+var flowers_x;
 
 function preload()
 {
@@ -109,6 +112,7 @@ function draw()
    background(100, 155, 255); // fill the sky blue.
 	drawBackGround(); // draw back ground.
 	noStroke();
+	drawBirds(); // behind the clouds.
 /*1*/push();
 /*1*/translate(scrollPos,0);
 	drawGreenGround(); // draw green ground.
@@ -118,8 +122,11 @@ function draw()
 /*2*/pop();
     drawMountains(); // draw mountains.
     drawTrees(); // draw trees.
+	drawBushes();
+	drawFlowers();
 	
 	drawPit();
+	drawSailboat(); // behind the platforms.
 	
 	cantReach();
 	
@@ -661,6 +668,115 @@ function drawGameChar() // Function to draw the game character.
 // ---------------------------
 // Background render functions
 // ---------------------------
+function drawBirds() // Function to draw small flocks of birds, far away in the sky.
+{
+	push();
+	noFill();
+	stroke(45,60,95);
+	strokeWeight(2.5);
+	for(var i=0; i<birds.length; i++)
+	{
+		// fly to the right, then come back in from the left.
+		var span = width + 300;
+		var x = birds[i].x_pos + frameCount*birds[i].speed + scrollPos*0.12;
+		x = ((x % span) + span) % span - 200;
+		for(var b=0; b<birds[i].count; b++) // V shape, the leader is in front.
+		{
+			var row = ceil(b/2);
+			var bird_x = x - row*24;
+			var bird_y = birds[i].y_pos + (b%2 == 0 ? row*12 : -row*12);
+			var flap = 5*sin(frameCount*0.12 + b);
+			line(bird_x, bird_y, bird_x-8, bird_y-3-flap);
+			line(bird_x, bird_y, bird_x+8, bird_y-3-flap);
+		}
+	}
+	pop();
+}
+
+function drawBushes() // Function to draw bushes on the ground.
+{
+	noStroke();
+	for(var i=0; i<bushes_x.length; i++)
+	{
+		var x = bushes_x[i];
+		//back
+		fill(0,100,0);
+		ellipse(x-24, floorPos_y-8, 44, 34);
+		ellipse(x+26, floorPos_y-8, 48, 36);
+		ellipse(x, floorPos_y-18, 54, 48);
+		//front
+		fill(34,139,34);
+		ellipse(x-26, floorPos_y-11, 34, 24);
+		ellipse(x+22, floorPos_y-12, 36, 26);
+		ellipse(x-4, floorPos_y-24, 38, 32);
+		//covers the bottom, so the bush sits flat on the ground
+		fill(0,155,0);
+		rect(x-52, floorPos_y, 104, 14);
+	}
+}
+
+function drawFlowers() // Function to draw small groups of flowers in the grass.
+{
+	noStroke();
+	for(var i=0; i<flowers_x.length; i++)
+	{
+		for(var j=0; j<3; j++)
+		{
+			var x = flowers_x[i] + j*20;
+			var y = floorPos_y + 18 + (j%2)*14;
+			//stem
+			fill(0,100,0);
+			rect(x-1, y, 2, 14);
+			//petals
+			if((i+j)%3 == 0){
+				fill(255,150,190);
+			}
+			else if((i+j)%3 == 1){
+				fill(255);
+			}
+			else{
+				fill(190,140,240);
+			}
+			ellipse(x-4, y, 7, 7);
+			ellipse(x+4, y, 7, 7);
+			ellipse(x, y-4, 7, 7);
+			ellipse(x, y+4, 7, 7);
+			//middle
+			fill(255,165,0);
+			ellipse(x, y, 5, 5);
+		}
+	}
+}
+
+function drawSailboat() // Function to draw a boat sailing back and forth across the pit.
+{
+	var from = pit.x_pos + 650;
+	var distance = 1200;
+	var sailed = (frameCount*0.6 + 300) % (distance*2);
+	var goingBack = sailed > distance;
+	
+	push();
+	translate(from + (goingBack ? distance*2 - sailed : sailed),
+			  floorPos_y + 50 + 2*sin(frameCount*0.04));
+	rotate(0.03*sin(frameCount*0.03));
+	if(goingBack)
+	{
+		scale(-1, 1); // turn the boat around.
+	}
+	noStroke();
+	fill(102,51,0);//mast
+	rect(-2, -84, 4, 74);
+	fill(250);//big sail
+	triangle(4, -80, 4, -18, 40, -18);
+	fill(225,232,240);//small sail
+	triangle(-4, -70, -4, -18, -30, -18);
+	fill(150,60,50);//hull
+	quad(-42, -12, 48, -12, 32, 8, -30, 8);
+	fill(250);//stripe
+	rect(-40, -12, 86, 4);
+	pop();
+}
+
 function drawFish() // Function to draw fish jumping out of the water.
 {
 	var water_y = floorPos_y + 50;
@@ -1433,6 +1549,15 @@ function startGame()
                  {x_pos:width/2+2343, y_pos:height/2+2},
                  {x_pos:3560, y_pos:height/2+2},
                  {x_pos:6930, y_pos:height/2+2}];
+    
+    // each flock: start position, height, how many birds, speed.
+    birds = [{x_pos:150, y_pos:170, count:5, speed:0.7},
+             {x_pos:800, y_pos:235, count:3, speed:0.5}];
+    
+    bushes_x = [-1700, -1000, -420, 40, 620, 1180, 1720, 2060, 2880, 3400, 3760, 6860, 7180];
+    
+    flowers_x = [-1800, -1450, -1120, -480, -120, 60, 560, 860, 1100, 1700, 2030, 2300,
+                 2850, 3080, 3480, 3880, 6640, 6880, 7100, 7300];
     
     // fish in the canyons, then in the pit. wait = delay, jump = how high.
     fish = [{x_pos:-750, wait:0, jump:90},
