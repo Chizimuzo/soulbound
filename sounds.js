@@ -8,8 +8,9 @@ var soundFiles = ['splash', 'burn', 'sizzle', 'freeze', 'icecrack', 'icebreak', 
 				  'bubble', 'bubbles', 'pop', 'swoosh', 'lowair', 'sting', 'bite', 'growl', 'squeak',
 				  'ghost', 'bat', 'lever', 'organ', 'thunder', 'laugh', 'whistle',
 				  'shot', 'neigh', 'screech', 'twang', 'brake',
-				  'timeback', 'timeslow', 'timefast', 'portal', 'roar', 'laser', 'clang', 'bell'];
-var loopFiles = ['slide', 'sled', 'wave', 'lava', 'fire', 'sea', 'castle', 'train', 'anthem', 'western', 'gallop', 'clockwork', 'rewind']; // keep playing while something happens
+				  'timeback', 'timeslow', 'timefast', 'portal', 'roar', 'laser', 'clang', 'bell',
+				  'hookshot', 'kick', 'powerdown', 'alarm'];
+var loopFiles = ['slide', 'sled', 'wave', 'lava', 'fire', 'sea', 'castle', 'train', 'anthem', 'western', 'gallop', 'clockwork', 'rewind', 'neon']; // keep playing while something happens
 var loopVolumes = {}; // how loud each loop should be right now
 
 function loadGameSounds() // loads in the background, so the game does not have to wait.
@@ -49,7 +50,7 @@ function playNear(name, x, volume) // quieter when it happens far from the playe
 
 function chooseLoops() // decides which loops can be heard, once every frame.
 {
-	loopVolumes = {slide:0, sled:0, wave:0, lava:0, fire:0, sea:0, castle:0, train:0, anthem:0, western:0, gallop:0, clockwork:0, rewind:0};
+	loopVolumes = {slide:0, sled:0, wave:0, lava:0, fire:0, sea:0, castle:0, train:0, anthem:0, western:0, gallop:0, clockwork:0, rewind:0, neon:0};
 	if(gameState != 'playing')
 	{
 		return;
@@ -81,6 +82,11 @@ function chooseLoops() // decides which loops can be heard, once every frame.
 			loopVolumes.anthem = isFightingVampire() ? 0.42 : 0.28;
 		}
 		loopVolumes.train = castle.train.isRiding && castle.train.up == 0 ? 0.3 : 0;
+	}
+	else if(level == 8)
+	{
+		loopVolumes.neon = cityProgress.kingBeaten ? 0.16 : (isFightingRobotKing() || city.hunter.isOn ? 0.38 : 0.28);
+		loopVolumes.train = isOnSkyTrain() && city.speed > 4 ? 0.12 : 0;
 	}
 	else if(level == 7)
 	{

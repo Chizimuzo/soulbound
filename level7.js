@@ -644,6 +644,12 @@ function updateTimeWorld()
 	{
 		loseToTime("Out of energy!");
 	}
+	if(!c.hasCard && timeProgress.evilBeaten && c.x > 21455) // a card from the robots, level 8 is next
+	{
+		c.hasCard = true;
+		showTimeMessage("A card from Robot City: PLEASE HELP US!");
+		playSound('portal', 0.35);
+	}
 	if(c.x > flagpole.x_pos - 15 && c.dead == 0)
 	{
 		flagpole.isReached = true;
@@ -1107,6 +1113,13 @@ function drawTimeWorld()
 		{
 			drawCollectable(collectables[i]);
 		}
+	}
+	if(!chrono.hasCard && timeProgress.evilBeaten && isInView(21470, 60)) // the card
+	{
+		drawGlow(21470, TIME_FLOOR - 42, 60, 90, 240, 255, 0.8);
+		fill(30,24,70);
+		rect(21450, TIME_FLOOR - 56 + 3*sin(frameCount*0.07), 40, 28, 5);
+		drawRobotHead(21470, TIME_FLOOR - 42 + 3*sin(frameCount*0.07), 0.45, true, [255,140,0]);
 	}
 	drawShooters();
 	drawTimePeople();
