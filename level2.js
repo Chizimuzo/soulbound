@@ -41,6 +41,7 @@ function goToLevel(number)
 	lives = isNext ? max(lives, START_LIVES) : START_LIVES; // an extra life is kept.
 	hasSword = false;
 	resetFireProgress();
+	resetSeaProgress();
 	level = number;
 	gameState = 'playing';
 	checkpoint = {x_pos: number == 1 ? 3860 : 0, isReached:false};

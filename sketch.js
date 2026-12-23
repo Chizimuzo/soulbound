@@ -117,6 +117,7 @@ function setup()
 	checkpoint = {x_pos:3860, isReached:false};
 	treasure = createTreasure();
 	resetFireProgress();
+	resetSeaProgress();
 	startGame();
 }
 
@@ -125,6 +126,11 @@ function draw()
 	if(level == 2 && snow.isInside && gameState == 'playing')
 	{
 		playInCabin();
+		return;
+	}
+	if(level == 4) // swimming works differently, so all of it is in level4.js
+	{
+		playUnderwater();
 		return;
 	}
 	var enemiesDrawn = false;
@@ -283,55 +289,9 @@ function draw()
 /*3*/	pop();
 	}
 	
-//// Displays "Game over, press retry
-//// to continue.",when lives finish. 
-	if(gameState == 'gameover')
-	{	
-		noStroke();
-		fill(255);
-/*4*/	push();
-		textAlign(CENTER);
-		textSize(45);
-		textFont("Tahoma");
-		text("Game over, Press R or Click to Retry.", width/2, height/2);
-/*4*/	pop();
-		return;
-	}
-	
-///// Level complete, Press retry,
-//// to continue when flagpole.isReached is true.	
-	if(gameState == 'complete')
+	drawMessages();
+	if(gameState != 'playing')
 	{
-		noStroke();
-		fill(16,28,62,215); // panel behind the words
-		rect(width/2 - 270, height/2 - 64, 540, 130, 14);
-		fill(245,255,250);
-/*5*/	push();
-		textAlign(CENTER);
-		textSize(30);
-		textFont("Tahoma");
-		if(level == 1)
-		{
-			text('LEVEL 1 COMPLETE', width/2, height/2 - 20);
-			textSize(20);
-			text('Press Enter or click the game for Level 2: Snowy Night', width/2, height/2 + 16);
-			text('Press R to play Level 1 again', width/2, height/2 + 46);
-		}
-		else if(level == 2)
-		{
-			text('LEVEL 2 COMPLETE', width/2, height/2 - 20);
-			textSize(20);
-			text('Press Enter or click the game for Level 3: Volcano World', width/2, height/2 + 16);
-			text('Press R to play Level 2 again', width/2, height/2 + 46);
-		}
-		else
-		{
-			text('YOU FROZE THE VOLCANO!', width/2, height/2 - 20);
-			textSize(20);
-			text('You finished the game with ' + game_score + ' coins', width/2, height/2 + 16);
-			text('Press R or click to play again from Level 1', width/2, height/2 + 46);
-		}
-/*5*/	pop();
 		return;
 	}
 	
@@ -480,7 +440,7 @@ function keyPressed() //"key"=keyboard.
 {
     if(keyCode == 82 && (gameState == 'gameover' || gameState == 'complete')) // R key retries.
     {
-       if(level == 3 && gameState == 'complete')
+       if(level == 4 && gameState == 'complete')
        {
           goToLevel(1); // the whole game again.
        }
@@ -492,7 +452,7 @@ function keyPressed() //"key"=keyboard.
     }
     if(keyCode == 13 && gameState == 'complete') // Enter key goes on to the next level.
     {
-       goToLevel(level < 3 ? level + 1 : 1);
+       goToLevel(level < 4 ? level + 1 : 1);
        return;
     }
     if(keyCode == 83) // S key swings the sword or shoots ice.
@@ -501,18 +461,22 @@ function keyPressed() //"key"=keyboard.
        {
           shootIce();
        }
+       else if(level == 4)
+       {
+          shootBubble();
+       }
        else
        {
           swingSword();
        }
        return;
     }
-    if(keyCode >= 49 && keyCode <= 51) // testing: the 1, 2 and 3 keys jump to a level.
+    if(keyCode >= 49 && keyCode <= 52) // testing: the 1, 2, 3 and 4 keys jump to a level.
     {
        goToLevel(keyCode - 48);
        return;
     }
-    if(keyCode == 70 && gameState == 'playing' && !isPlummeting && !(level == 3 && fire.burn > 0) && !(level == 2 && snow.cold > 0)) // F key turns flying on and off.
+    if(keyCode == 70 && gameState == 'playing' && !isPlummeting && !(level == 3 && fire.burn > 0) && !(level == 2 && snow.cold > 0) && !(level == 4 && sea.dead > 0)) // F key turns flying on and off.
     {
        isFlying = !isFlying;
        isGrounded = false;
@@ -1453,6 +1417,67 @@ function checkCollectable(t_collectable)// Function to check character has colle
 	}	
 }
 
+function drawMessages()// the words on the screen after a game over or a finished level.
+{
+//// Displays "Game over, press retry
+//// to continue.",when lives finish. 
+	if(gameState == 'gameover')
+	{	
+		noStroke();
+		fill(255);
+/*4*/	push();
+		textAlign(CENTER);
+		textSize(45);
+		textFont("Tahoma");
+		text("Game over, Press R or Click to Retry.", width/2, height/2);
+/*4*/	pop();
+		return;
+	}
+	
+///// Level complete, Press retry,
+//// to continue when flagpole.isReached is true.	
+	if(gameState == 'complete')
+	{
+		noStroke();
+		fill(16,28,62,215); // panel behind the words
+		rect(width/2 - 270, height/2 - 64, 540, 130, 14);
+		fill(245,255,250);
+/*5*/	push();
+		textAlign(CENTER);
+		textSize(30);
+		textFont("Tahoma");
+		if(level == 1)
+		{
+			text('LEVEL 1 COMPLETE', width/2, height/2 - 20);
+			textSize(20);
+			text('Press Enter or click the game for Level 2: Snowy Night', width/2, height/2 + 16);
+			text('Press R to play Level 1 again', width/2, height/2 + 46);
+		}
+		else if(level == 2)
+		{
+			text('LEVEL 2 COMPLETE', width/2, height/2 - 20);
+			textSize(20);
+			text('Press Enter or click the game for Level 3: Volcano World', width/2, height/2 + 16);
+			text('Press R to play Level 2 again', width/2, height/2 + 46);
+		}
+		else if(level == 3)
+		{
+			text('YOU FROZE THE VOLCANO!', width/2, height/2 - 20);
+			textSize(20);
+			text('Press Enter or click the game for Level 4: Underwater', width/2, height/2 + 16);
+			text('Press R to play Level 3 again', width/2, height/2 + 46);
+		}
+		else
+		{
+			text('YOU SAVED THE SEA PALACE!', width/2, height/2 - 20);
+			textSize(20);
+			text('You finished the game with ' + game_score + ' coins', width/2, height/2 + 16);
+			text('Press R or click to play again from Level 1', width/2, height/2 + 46);
+		}
+/*5*/	pop();
+		return;
+	}
+}
 function renderFlagpole()// funtion to draw the flagpole.
 {
 /*7*/push();
@@ -1791,6 +1816,10 @@ function drawPlayer() // the game character, with its shadow or half in the pond
 		else if(level == 3)
 		{
 			drawPlayerStaff();
+			if(fire.hasHelmet)
+			{
+				drawDivingHelmet(gameChar_x + 2, gameChar_y - 64);
+			}
 		}
 	}
 	
@@ -2191,6 +2220,7 @@ function retryGame() // resets lives and restarts the level from gameover or com
 	treasure = createTreasure();
 	hasSword = false;
 	resetFireProgress();
+	resetSeaProgress();
 	checkpoint.isReached = false; // a new game starts from the beginning.
 	startGame();
 }
@@ -2199,7 +2229,7 @@ function mousePressed() // click to retry when gameover or complete.
 {
 	if(gameState == 'complete')
 	{
-		goToLevel(level < 3 ? level + 1 : 1);
+		goToLevel(level < 4 ? level + 1 : 1);
 	}
 	else if(gameState == 'gameover')
 	{
@@ -2245,6 +2275,11 @@ function startGame()
 	if(level == 3)
 	{
 		startLevel3(oldCollectables, oldScore);
+		return;
+	}
+	if(level == 4)
+	{
+		startLevel4(oldCollectables, oldScore);
 		return;
 	}
 	

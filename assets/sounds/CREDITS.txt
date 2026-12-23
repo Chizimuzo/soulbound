@@ -1,7 +1,7 @@
 SOUND CREDITS
 
 The sounds in this folder were mixed for this game. Some parts were made from
-scratch (splash, wind, whooshes, chimes, rumbles). The recorded parts come from
+scratch (splash, wind, whooshes, chimes, rumbles, bubbles and sea creatures). The recorded parts come from
 Minetest Game (https://github.com/luanti-org/minetest_game) and were cut,
 layered and changed in volume.
 

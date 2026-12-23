@@ -11,6 +11,8 @@ var LAVA_LEFT = 3100;  // the lava lake
 var LAVA_RIGHT = 4700;
 var CRATER_X = 6800;
 
+var HELMET_X = 7400; // the way into level 4
+
 function resetFireProgress()
 {
 	fireProgress = {hasStaff:false, crystals:[false, false, false]};
@@ -212,6 +214,11 @@ function isOverLava(x, depth)
 // ------------------------------
 function updateLevel3()
 {
+	if(!fire.hasHelmet && fire.freeze > 0 && abs(gameChar_x - scrollPos - HELMET_X) < 40) // for level 4
+	{
+		fire.hasHelmet = true;
+		playSound('chest', 0.4);
+	}
 	var x = gameChar_x - scrollPos;
 	var feet = floorPos_y + gameChar_depth - gameChar_y; // how high the player is above the ground.
 	
@@ -1029,6 +1036,13 @@ function drawFireWorld()
 	}
 	drawCrater();
 	renderFlagpole();
+	if(!fire.hasHelmet) // the diving helmet waits on a rock near the flag.
+	{
+		noStroke();
+		fill(70,64,84);
+		quad(HELMET_X - 30, floorPos_y + 3, HELMET_X + 30, floorPos_y + 3, HELMET_X + 20, floorPos_y - 20, HELMET_X - 20, floorPos_y - 20);
+		drawDivingHelmet(HELMET_X, floorPos_y - 38);
+	}
 	drawFireDoors();
 	for(var i=0; i<collectables.length; i++)
 	{
@@ -1068,6 +1082,10 @@ function drawFireFront() // everything in front of the player, inside the scroll
 	else if(fire.freeze == 0 && countCrystals() < 3 && abs(x - CRATER_X) < 130)
 	{
 		drawHint(CRATER_X, floorPos_y - 190, "Bring 3 ice crystals here");
+	}
+	else if(x > HELMET_X - 330)
+	{
+		drawHint(HELMET_X, floorPos_y - 130, fire.hasHelmet ? "You got a diving helmet! Next stop: the sea" : "What's that by the flag?");
 	}
 	else if(abs(x - 3475) < 180 && gameChar_y > floorPos_y - 120)
 	{
