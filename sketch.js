@@ -1421,6 +1421,8 @@ function startGame()
 	enemies.push(createFlyingEnemy(4690,floorPos_y-150,110)); // between the first two tall platforms
 	enemies.push(new Enemy(5475,floorPos_y-30,85)); // guards the coins on the low platform
 	enemies.push(createFlyingEnemy(6015,floorPos_y-220,120)); // before the last floating platform
+	enemies.push(createFlyingEnemy(5025,floorPos_y-220,130)); // before the first floating platform
+	enemies.push(createFlyingEnemy(6360,floorPos_y-205,130)); // over the last jump to the ground
 	enemies.push(new Enemy(6640,floorPos_y,80)); // guards the finish flag
 }
 
