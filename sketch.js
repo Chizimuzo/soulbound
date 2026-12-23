@@ -76,6 +76,7 @@ var birds;
 var bushes_x;
 var bushPic;
 var swimmers;
+var decorations;
 var boat;
 
 function preload()
@@ -126,7 +127,7 @@ function draw()
     drawMountains(); // draw mountains.
     drawTrees(); // draw trees.
 	drawBushes();
-	drawBushRows();
+	drawDecorations();
 	
 	drawPit();
 	
@@ -731,33 +732,174 @@ function drawBushes() // Function to draw bushes on the ground.
 	}
 }
 
-function drawBushRows() // Function to draw rows of bushes along the bottom of the ground.
+function drawDecorations() // draws what is on the grass below the path, different on every ground.
 {
-	var left = -scrollPos - 120;
-	for(var row=0; row<2; row++)
+	noStroke();
+	for(var i=0; i<decorations.length; i++)
 	{
-		for(var i=floor(left/100); i*100 < left+width+240; i++)
+		var d = decorations[i];
+		if(d.x_pos + scrollPos < -300 || d.x_pos + scrollPos > width + 300)
 		{
-			var x = i*100 + row*50 + 14*sin(i*5 + row);
-			var y = floorPos_y + 100 + row*46 + 4*sin(i*3 + row); // where the bush stands.
-			if(isGroundAt(x-50) && isGroundAt(x+50))
-			{
-				image(bushPic, x-55, y-48);
-			}
+			continue; // not on the screen.
 		}
+		push();
+		translate(d.x_pos, floorPos_y + d.y_pos); // y_pos = how far below the path it stands.
+		scale(d.size);
+		d.draw();
+		pop();
 	}
 }
 
-function isGroundAt(x) // false over the water and its sloping sides.
+// Every function below draws one thing standing at 0,0.
+function drawBush()
 {
-	for(var i=0; i<canyons.length; i++)
+	image(bushPic, -55, -48);
+}
+
+function drawBoulder()
+{
+	fill(0,120,0);//shadow
+	ellipse(8, -2, 84, 16);
+	fill(125,130,135);
+	quad(-36, 0, -26, -30, 8, -42, 38, 0);
+	fill(155,160,165);//light side
+	quad(-36, 0, -26, -30, 8, -42, 0, 0);
+	fill(125,130,135);
+	triangle(-52, 0, -40, -16, -26, 0);
+}
+
+function drawTallGrass()
+{
+	fill(0,110,0);
+	triangle(-14, 0, -8, 0, -20, -26);
+	triangle(-6, 0, 0, 0, -6, -38);
+	triangle(2, 0, 8, 0, 8, -34);
+	triangle(8, 0, 14, 0, 22, -24);
+	fill(60,185,60);
+	triangle(-10, 0, -4, 0, -13, -30);
+	triangle(-2, 0, 4, 0, 2, -28);
+	triangle(6, 0, 11, 0, 15, -28);
+}
+
+function drawMushroom()
+{
+	fill(240,230,210);//stem
+	rect(-5, -20, 10, 20, 3);
+	fill(200,60,60);//cap
+	arc(0, -18, 40, 34, PI, TWO_PI);
+	fill(250);//dots
+	ellipse(-9, -25, 6, 6);
+	ellipse(2, -30, 6, 6);
+	ellipse(11, -23, 5, 5);
+}
+
+function drawStump()
+{
+	fill(100,60,20);
+	rect(-24, -30, 48, 30);
+	triangle(-24, -10, -36, 0, -24, 0);//roots
+	triangle(24, -10, 36, 0, 24, 0);
+	fill(75,45,15);
+	rect(8, -30, 16, 30);
+	fill(215,175,120);//cut top with rings
+	ellipse(0, -30, 48, 16);
+	fill(185,140,90);
+	ellipse(0, -30, 30, 9);
+	fill(215,175,120);
+	ellipse(0, -30, 14, 4);
+}
+
+function drawLog()
+{
+	fill(75,45,15);
+	rect(-60, -14, 116, 14, 6);
+	fill(100,60,20);
+	rect(-60, -28, 116, 20, 8);
+	fill(215,175,120);
+	ellipse(56, -14, 18, 28);
+	fill(185,140,90);
+	ellipse(56, -14, 9, 15);
+}
+
+function drawPond()
+{
+	fill(0,120,0);//bank
+	ellipse(0, 0, 250, 62);
+	fill(70,130,180);
+	ellipse(0, 0, 234, 50);
+	fill(110,165,210);//shine
+	ellipse(-52, -11, 60, 6);
+	ellipse(48, 13, 40, 5);
+	fill(60,170,80);//lily pads
+	arc(-14, 7, 40, 15, 0.4, TWO_PI);
+	arc(66, -7, 32, 12, 0.4, TWO_PI);
+	arc(-76, 5, 26, 10, 0.4, TWO_PI);
+	fill(255,190,215);//water lily
+	triangle(-24, 5, -16, -9, -10, 5);
+	triangle(-18, 5, -6, -8, -4, 5);
+}
+
+function drawReeds()
+{
+	fill(0,100,0);
+	rect(-13, -44, 3, 44);
+	rect(-1, -58, 3, 58);
+	rect(11, -38, 3, 38);
+	triangle(-8, 0, -3, 0, -20, -30);
+	triangle(4, 0, 9, 0, 22, -30);
+	fill(102,51,0);
+	rect(-15, -56, 7, 18, 3);
+	rect(-3, -70, 7, 18, 3);
+	rect(9, -50, 7, 18, 3);
+}
+
+function drawFence()
+{
+	fill(110,70,30);
+	rect(-112, -34, 224, 6);
+	rect(-112, -17, 224, 6);
+	for(var x=-104; x<=104; x+=52)
 	{
-		if(x > canyons[i].x_pos - 10 && x < canyons[i].x_pos + 385)
-		{
-			return false;
-		}
+		fill(140,92,45);
+		rect(x-5, -42, 10, 42);
+		triangle(x-5, -42, x+5, -42, x, -50);
 	}
-	return x < pit.x_pos - 10 || x > pit.x_pos + pit.width + 165;
+}
+
+function drawHay()
+{
+	fill(0,120,0);//shadow
+	ellipse(6, -1, 72, 12);
+	fill(190,150,80);
+	rect(-32, -44, 50, 44, 8);
+	fill(215,180,110);
+	ellipse(18, -22, 30, 44);
+	fill(180,140,75);
+	ellipse(18, -22, 18, 27);
+	fill(215,180,110);
+	ellipse(18, -22, 8, 12);
+}
+
+function drawPathStone()
+{
+	fill(0,120,0);
+	ellipse(2, 2, 46, 16);
+	fill(170,170,165);
+	ellipse(0, 0, 44, 14);
+	fill(195,195,190);
+	ellipse(-4, -2, 28, 7);
+}
+
+function drawLantern()
+{
+	fill(75,45,15);//post
+	rect(-3, -62, 6, 62);
+	rect(-3, -62, 24, 4);
+	fill(255,235,160);//light
+	rect(12, -54, 12, 15, 2);
+	fill(60,60,65);
+	triangle(9, -54, 27, -54, 18, -62);
+	rect(10, -40, 16, 3);
 }
 
 function createBoat() // a platform that sails back and forth across the pit by itself.
@@ -1626,6 +1768,56 @@ function startGame()
     // each flock: start position, height, how many birds, speed.
     birds = [{x_pos:150, y_pos:170, count:5, speed:0.7},
              {x_pos:800, y_pos:235, count:3, speed:0.5}];
+    
+    decorations = [
+        // 1st ground: rocky
+        {draw:drawBoulder, x_pos:-1770, y_pos:112, size:1.25},
+        {draw:drawTallGrass, x_pos:-1660, y_pos:132, size:1},
+        {draw:drawTallGrass, x_pos:-1575, y_pos:84, size:0.8},
+        {draw:drawBoulder, x_pos:-1470, y_pos:78, size:0.75},
+        {draw:drawTallGrass, x_pos:-1360, y_pos:122, size:1.1},
+        {draw:drawBoulder, x_pos:-1210, y_pos:128, size:1},
+        {draw:drawBoulder, x_pos:-1130, y_pos:136, size:0.5},
+        {draw:drawTallGrass, x_pos:-1040, y_pos:92, size:0.9},
+        // 2nd ground: forest floor
+        {draw:drawStump, x_pos:-385, y_pos:118, size:1},
+        {draw:drawMushroom, x_pos:-318, y_pos:130, size:1},
+        {draw:drawMushroom, x_pos:-288, y_pos:136, size:0.65},
+        {draw:drawMushroom, x_pos:-205, y_pos:80, size:0.8},
+        {draw:drawLog, x_pos:-85, y_pos:128, size:1},
+        {draw:drawMushroom, x_pos:48, y_pos:112, size:1.05},
+        {draw:drawMushroom, x_pos:76, y_pos:120, size:0.7},
+        // 3rd ground: bushes
+        {draw:drawBush, x_pos:585, y_pos:136, size:1},
+        {draw:drawBush, x_pos:737, y_pos:76, size:1},
+        {draw:drawBush, x_pos:889, y_pos:112, size:1},
+        {draw:drawBush, x_pos:1118, y_pos:74, size:1},
+        {draw:drawBush, x_pos:1205, y_pos:138, size:1},
+        // 4th ground: pond
+        {draw:drawReeds, x_pos:1842, y_pos:96, size:0.9},
+        {draw:drawPond, x_pos:1985, y_pos:110, size:1},
+        {draw:drawReeds, x_pos:2116, y_pos:124, size:1},
+        {draw:drawPathStone, x_pos:1760, y_pos:128, size:0.9},
+        {draw:drawPathStone, x_pos:2215, y_pos:132, size:0.7},
+        {draw:drawReeds, x_pos:2350, y_pos:132, size:0.75},
+        // 5th ground: farm
+        {draw:drawFence, x_pos:2960, y_pos:98, size:1},
+        {draw:drawHay, x_pos:3135, y_pos:132, size:1},
+        {draw:drawTallGrass, x_pos:3215, y_pos:96, size:0.8},
+        {draw:drawHay, x_pos:3470, y_pos:120, size:1.1},
+        {draw:drawHay, x_pos:3545, y_pos:134, size:0.8},
+        {draw:drawFence, x_pos:3760, y_pos:134, size:1},
+        {draw:drawTallGrass, x_pos:3925, y_pos:90, size:0.9},
+        // 6th ground: stone path to the flag
+        {draw:drawPathStone, x_pos:6668, y_pos:134, size:1},
+        {draw:drawPathStone, x_pos:6716, y_pos:116, size:0.95},
+        {draw:drawPathStone, x_pos:6758, y_pos:97, size:0.85},
+        {draw:drawPathStone, x_pos:6792, y_pos:78, size:0.75},
+        {draw:drawLantern, x_pos:6828, y_pos:122, size:1},
+        {draw:drawPathStone, x_pos:6900, y_pos:132, size:1},
+        {draw:drawPathStone, x_pos:6965, y_pos:120, size:0.95},
+        {draw:drawLantern, x_pos:7040, y_pos:118, size:1},
+        {draw:drawTallGrass, x_pos:7130, y_pos:130, size:1}];
     
     bushes_x = [-1700, -1000, -420, 40, 620, 1180, 1720, 2060, 2880, 3400, 3760, 6860, 7180];
     
