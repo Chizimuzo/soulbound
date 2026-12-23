@@ -9,8 +9,13 @@ var snow;            // everything that moves or changes in level 2.
 var nightSky;        // the sky picture, drawn once.
 var snowflakes = [];
 
-var CAVE_LEFT = 3130;
-var CAVE_RIGHT = 4630;
+var houseKey = false; // the key from the chest in level 1, it opens the cabin.
+var hasSword = false;
+
+var CAVE_LEFT = 3100;
+var CAVE_RIGHT = 4660;
+var DOOR_X = 120;
+var ROOM_FLOOR = 480;
 var LAKE_LEFT = 1250;
 var LAKE_RIGHT = 2860;
 
@@ -19,6 +24,8 @@ function goToLevel(number)
 	if(number == 2 && level == 1)
 	{
 		level1Score = game_score;
+		// jumping here with the 2 key while testing gives the key too.
+		houseKey = treasure.hasKey || treasure.isOpen || gameState != 'complete';
 		lives = max(lives, 3); // the extra life from the treasure is kept.
 	}
 	else
@@ -29,6 +36,7 @@ function goToLevel(number)
 	{
 		treasure = createTreasure();
 	}
+	hasSword = false;
 	level = number;
 	gameState = 'playing';
 	checkpoint = {x_pos: number == 1 ? 3860 : 0, isReached:false};
@@ -48,10 +56,18 @@ function startLevel2(oldCollectables, oldScore)
 	flagpole = {isReached:false, x_pos:9950};
 	outOfReach = {isReached:false, x_pos:-260};
 	
+	var oldSnowmen = snow && checkpoint.isReached ? snow.snowmen : null; // beaten ones stay beaten.
 	snow = {
 		speed:0, // sideways speed of the player, ice keeps you sliding.
 		sinkY:0, // the water line, when falling through the thin ice.
 		isHurt:false,
+		isInside:false, // in the cabin
+		outside_x:0,
+		roomSpeed:0,
+		doorWait:true,  // the up arrow has to be let go before using the door again.
+		facing:1,
+		swing:0,
+		message:0,
 		holes:[{x:3100, width:1560}, // the ice cave
 			   {x:6000, width:250},  // two ravines on the sled ride
 			   {x:7450, width:250}],
@@ -74,32 +90,42 @@ function startLevel2(oldCollectables, oldScore)
 					 {x:2380, from:2360, to:2780, depth:0, inc:3.5},
 					 {x:2300, from:1500, to:2700, depth:100, inc:4.5}];
 	
-	var icicles_x = [3300, 3705, 4150, 4325];
+	var icicles_x = [3310, 3880, 4450]; // above the three solid ledges
 	for(var i=0; i<icicles_x.length; i++)
 	{
 		snow.icicles.push({x:icicles_x[i], y:135, speed:0, shake:0, wait:0});
 	}
 	
-	platforms = [createIcePillar(3200, floorPos_y-50, 170),
-				 createCrumbling(3510, floorPos_y-110, 125),
-				 createCrumbling(3785, floorPos_y-150, 125),
-				 createIcePillar(4060, floorPos_y-80, 180),
-				 createCrumbling(4390, floorPos_y-140, 125)];
+	// five ledges, all the same size and the same distance apart: up, up, down, down.
+	platforms = [createIcePillar(3235, floorPos_y-50, 150),
+				 createCrumbling(3520, floorPos_y-100, 150),
+				 createIcePillar(3805, floorPos_y-150, 150),
+				 createCrumbling(4090, floorPos_y-100, 150),
+				 createIcePillar(4375, floorPos_y-50, 150)];
+	
+	// frozen robots: {position, lowest, highest, speed}. Always after a solid ledge, so there is time to wait.
+	snow.robots = [createIceRobot(3452, 50, 300, 2.5),
+				   createIceRobot(4022, 50, 330, 2.5),
+				   // sled ride: slide under the high ones, jump over the low one
+				   createIceRobot(5700, 125, 185, 1.5),
+				   createIceRobot(6540, 22, 48, 0.8),
+				   createIceRobot(7130, 125, 185, 1.5),
+				   createIceRobot(7990, 125, 185, 1.5)];
+	
+	snow.snowmen = oldSnowmen || [createSnowman(-130, 100), createSnowman(290, 112), createSnowman(765, 100),
+								  createSnowman(945, 45), createSnowman(1090, 115)];
 	
 	decorations = [
 		// the village
-		{draw:drawCabin, x_pos:120, y_pos:0, size:1.1},
+		{draw:drawCabin, x_pos:DOOR_X, y_pos:0, size:1.1, isHouse:true},
 		{draw:drawCabin, x_pos:760, y_pos:0, size:0.9},
 		{draw:drawLightTree, x_pos:445, y_pos:0, size:1.2},
-		{draw:drawSnowman, x_pos:300, y_pos:112, size:1, isSnowman:true},
-		{draw:drawSnowman, x_pos:680, y_pos:84, size:0.9, isSnowman:true},
-		{draw:drawSnowman, x_pos:1010, y_pos:124, size:1, isSnowman:true},
 		{draw:drawLampPost, x_pos:590, y_pos:8, size:1},
 		{draw:drawLampPost, x_pos:980, y_pos:8, size:1},
-		{draw:drawLogPile, x_pos:-60, y_pos:96, size:1, solid:[48,10,36]},
+		{draw:drawLogPile, x_pos:-200, y_pos:60, size:1, solid:[48,10,36]},
 		{draw:drawIceSign, x_pos:1165, y_pos:44, size:1, words:"Thin ice! Keep moving"},
 		// after the lake
-		{draw:drawIgloo, x_pos:3010, y_pos:112, size:0.9},
+		{draw:drawIgloo, x_pos:2975, y_pos:116, size:0.85},
 		// the sled ride
 		{draw:drawIceSign, x_pos:4850, y_pos:50, size:1, words:"Sled ride: jump!"},
 		{draw:drawSnowRock, x_pos:5400, y_pos:4, size:1, solid:[30,12,32], isCrash:true},
@@ -111,7 +137,7 @@ function startLevel2(oldCollectables, oldScore)
 		{draw:drawLampPost, x_pos:10010, y_pos:8, size:1}];
 	
 	// pine trees along the path, {position, size}
-	snow.pines = [[-190,1.1], [270,0.8], [930,1], [1130,0.75], [2900,0.9], [4700,0.8], [5080,1.1], [5230,0.75],
+	snow.pines = [[-190,1.1], [270,0.8], [930,1], [1130,0.75], [2900,0.9], [4820,0.8], [5080,1.1], [5230,0.75],
 				  [5600,1], [5820,0.8], [6420,1.1], [6610,0.8], [7040,1], [7260,1.15], [7860,0.85], [8040,1.1],
 				  [8420,0.9], [8800,1.1], [9080,0.8], [9330,1], [9650,0.85], [10400,1.1], [10600,0.9]];
 	
@@ -135,9 +161,13 @@ function startLevel2(oldCollectables, oldScore)
 function createLevel2Coins()
 {
 	// {position, height above the path}, below 0 is down on the snow or the ice.
-	var spots = [[200,30], [840,30], [500,-90], [880,-60],
+	var spots = [// around the two houses
+				 [-25,-45], [50,-85], [190,-85], [265,-45], [120,-118],
+				 [635,-35], [690,-80], [830,-80], [885,-35], [760,-118],
+				 // the lake
 				 [1480,-40], [1700,20], [1820,-100], [2150,-60], [2200,-120], [2480,-10], [2740,-90],
-				 [3285,95], [3440,190], [3572,155], [3847,195], [3975,230], [4150,125], [4290,210], [4452,185],
+				 // the cave, one above every ledge and every jump
+				 [3310,95], [3452,190], [3595,145], [3737,240], [3880,195], [4022,240], [4165,145], [4307,190], [4450,95],
 				 [5320,120], [5400,155], [5480,120], [6040,130], [6125,165], [6210,130],
 				 [6740,120], [6820,155], [6900,120], [7490,130], [7575,165], [7660,130], [8200,155],
 				 [8750,-60], [8950,-110], [9150,30]];
@@ -146,10 +176,14 @@ function createLevel2Coins()
 	{
 		coins.push({x_pos:spots[i][0], y_pos:floorPos_y-spots[i][1], size:27, size2:38, isFound:false});
 	}
-	// held by the snowmen, collected by walking into them.
-	coins.push({x_pos:300, depth:106, size:27, inBush:true, isFound:false});
-	coins.push({x_pos:680, depth:84, size:27, inBush:true, isFound:false});
-	coins.push({x_pos:1010, depth:118, size:27, inBush:true, isFound:false});
+	for(var i=0; i<5; i++) // dropped by the snowmen when they are beaten.
+	{
+		coins.push({x_pos:0, y_pos:-999, size:27, size2:38, snowman:i, isFound:false});
+	}
+	// inside the cabin
+	coins.push({x_pos:430, y_pos:ROOM_FLOOR-20, size:27, inRoom:true, isFound:false});
+	coins.push({x_pos:530, y_pos:ROOM_FLOOR-150, size:27, inRoom:true, isFound:false});
+	coins.push({x_pos:930, y_pos:ROOM_FLOOR-20, size:27, inRoom:true, isFound:false});
 	return coins;
 }
 
@@ -291,6 +325,10 @@ function updateLevel2()
 	
 	updateIcicles(x);
 	updateYeti(x, feet);
+	updateSnowmen(x, feet);
+	updateRobots(x, feet);
+	updateSword(x, feet);
+	updateDoor(x);
 	
 	if(snow.isHurt)
 	{
@@ -480,6 +518,582 @@ function updateYeti(x, feet)
 		{
 			snow.snowballs.splice(i, 1);
 		}
+	}
+}
+
+// ------------------------------
+// Evil snowmen and frozen robots
+// ------------------------------
+function createSnowman(x, depth)
+{
+	return {x:x, depth:depth, home_x:x, home_depth:depth, inc:1, isAngry:false, beaten:0};
+}
+
+function updateSnowmen(x, feet)
+{
+	for(var i=0; i<snow.snowmen.length; i++)
+	{
+		var m = snow.snowmen[i];
+		if(m.beaten > 0)
+		{
+			m.beaten += 1;
+			continue;
+		}
+		// they chase the player, but never go far from home.
+		m.isAngry = !isFlying && abs(x - m.x) < 165 && abs(x - m.home_x) < 330;
+		if(m.isAngry)
+		{
+			m.inc = x < m.x ? -1 : 1;
+			if(abs(x - m.x) > 3)
+			{
+				m.x += m.inc*1.5;
+			}
+			m.depth += constrain(gameChar_depth - m.depth, -0.9, 0.9);
+		}
+		else
+		{
+			if(m.x > m.home_x + 35)
+			{
+				m.inc = -1;
+			}
+			else if(m.x < m.home_x - 35)
+			{
+				m.inc = 1;
+			}
+			m.x += m.inc*0.7;
+			m.depth += constrain(m.home_depth - m.depth, -0.6, 0.6);
+		}
+		m.x = constrain(m.x, outOfReach.x_pos + 40, LAKE_LEFT - 40);
+		if(abs(x - m.x) < 28 && abs(gameChar_depth - m.depth) < 15 && feet < 66)
+		{
+			snow.isHurt = true;
+		}
+	}
+}
+
+function drawSnowman(m)
+{
+	push();
+	translate(m.x, floorPos_y + m.depth);
+	noStroke();
+	fill(110,130,176,160);
+	ellipse(0, 0, 66, 12);
+	if(m.beaten > 0)
+	{
+		var t = min(m.beaten, 60);
+		fill(214,226,244);
+		ellipse(-10, -7, 50, 22);
+		ellipse(18, -5, 34, 16);
+		if(t < 60) // chopped: the head flies off and the middle slides away.
+		{
+			var side = m.hitFrom;
+			fill(206,220,242, 255 - t*4);
+			push();
+			translate(side*t*1.4, -48 + t*t*0.02);
+			rotate(side*t*0.05);
+			arc(0, 0, 38, 36, PI, TWO_PI);
+			arc(4, 5, 38, 36, 0, PI);
+			pop();
+			push();
+			translate(side*t*2.6, -76 - t*3.4 + t*t*0.09);
+			rotate(side*t*0.2);
+			drawSnowmanHead(255 - t*4);
+			pop();
+		}
+		pop();
+		return;
+	}
+	var hop = m.isAngry ? -abs(5*sin(frameCount*0.25)) : 0;
+	translate(0, hop);
+	scale(m.inc, 1); // looks where it goes.
+	stroke(92,112,160);
+	fill(206,220,242);
+	ellipse(0, -19, 52, 44);
+	ellipse(0, -48, 38, 36);
+	stroke(48,30,26); // claws
+	strokeWeight(4);
+	var reach = m.isAngry ? 5*sin(frameCount*0.3) - 8 : 6;
+	line(12, -52, 38, -58 + reach);
+	line(-14, -52, -36, -58 - reach);
+	strokeWeight(2);
+	for(var i=-1; i<=1; i++)
+	{
+		line(38, -58 + reach, 49, -58 + reach + i*8);
+		line(-36, -58 - reach, -46, -58 - reach + i*8);
+	}
+	strokeWeight(1);
+	line(-8, -60, 2, -48); // a crack in the ice
+	line(2, -48, -4, -38);
+	noStroke();
+	fill(150,24,34);
+	rect(-16, -65, 32, 7, 3);
+	triangle(-14, -61, -5, -61, -20, -40);
+	translate(0, -76);
+	drawSnowmanHead(255);
+	pop();
+}
+
+function drawSnowmanHead(see)
+{
+	noStroke();
+	fill(66,42,38, see); // horns
+	triangle(-15, -8, -5, -14, -22, -31);
+	triangle(15, -8, 5, -14, 22, -31);
+	fill(206,220,242, see);
+	ellipse(0, 0, 34, 32);
+	fill(255,50,40, see*0.3); // glowing eyes
+	ellipse(-6, -4, 17, 15);
+	ellipse(8, -4, 17, 15);
+	fill(255,44,30, see);
+	triangle(-13, -9, -1, -3, -11, 1);
+	triangle(15, -9, 3, -3, 13, 1);
+	fill(255,236,120, see);
+	ellipse(-8, -3, 3, 4);
+	ellipse(10, -3, 3, 4);
+	fill(34,12,22, see); // mouth with sharp teeth
+	arc(1, 4, 24, 18, 0, PI);
+	fill(250,250,255, see);
+	triangle(-9, 4, -4, 4, -6.5, 9);
+	triangle(-3, 4, 2, 4, -0.5, 10);
+	triangle(3, 4, 8, 4, 5.5, 9);
+}
+
+function createIceRobot(x, low, high, speed) // low and high = how far above the path it flies.
+{
+	return {x:x, low:low, high:high, up:low, inc:speed, beaten:0};
+}
+
+function updateRobots(x, feet)
+{
+	for(var i=0; i<snow.robots.length; i++)
+	{
+		var b = snow.robots[i];
+		if(b.beaten > 0)
+		{
+			b.beaten += 1;
+			continue;
+		}
+		b.up += b.inc;
+		if((b.up > b.high && b.inc > 0) || (b.up < b.low && b.inc < 0))
+		{
+			b.inc *= -1;
+		}
+		if(abs(x - b.x) < 30 && gameChar_depth < 30 && b.up + 17 > feet && b.up - 17 < feet + 66)
+		{
+			snow.isHurt = true;
+		}
+	}
+}
+
+function drawIceRobot(b) // the flying robot from level 1, frozen.
+{
+	if(b.beaten > 40)
+	{
+		return;
+	}
+	push();
+	translate(b.x, floorPos_y - b.up);
+	if(b.beaten > 0) // broken into pieces of ice
+	{
+		noStroke();
+		for(var i=0; i<8; i++)
+		{
+			fill(170,220,246, 255 - b.beaten*6);
+			var a = i*PI/4;
+			var far = b.beaten*2.6;
+			var x = cos(a)*far;
+			var y = sin(a)*far + b.beaten*b.beaten*0.06;
+			triangle(x - 8, y + 5, x + 8, y + 4, x + 2, y - 9);
+		}
+		pop();
+		return;
+	}
+	var flap = 7*sin(frameCount*0.3);
+	stroke(110,170,214);
+	fill(214,240,255,225); // icy wings
+	triangle(-18, -4, -50, -22 + flap, -38, 0);
+	triangle(-18, -2, -42, 8 + flap*0.5, -26, 8);
+	triangle(18, -4, 50, -22 + flap, 38, 0);
+	triangle(18, -2, 42, 8 + flap*0.5, 26, 8);
+	stroke(50,96,150);
+	fill(120,190,232);
+	ellipse(0, 0, 45, 45);
+	fill(38,70,122);
+	rect(-16, -10, 32, 23, 5);
+	fill(120,250,255);
+	ellipse(-7, -2, 8, 8);
+	ellipse(7, -2, 8, 8);
+	ellipse(0, -10, 8, 8);
+	for(var i=-2; i<=2; i++)
+	{
+		line(i*4, 6, i*4, 8);
+	}
+	noStroke();
+	fill(248,252,255); // snow on top, icicles below
+	arc(0, -9, 40, 30, PI, TWO_PI);
+	fill(206,238,255);
+	triangle(-13, 17, -5, 20, -9, 33);
+	triangle(-4, 21, 4, 21, 0, 38);
+	triangle(5, 20, 13, 17, 9, 31);
+	pop();
+}
+
+// ------------------------------
+// The sword
+// ------------------------------
+function swingSword() // the S key
+{
+	if(level == 2 && hasSword && snow.swing == 0 && gameState == 'playing' && !isPlummeting)
+	{
+		snow.swing = 18;
+		jumpSound.play();
+	}
+}
+
+function updateSword(x, feet)
+{
+	if(isLeft != isRight)
+	{
+		snow.facing = isLeft ? -1 : 1;
+	}
+	if(snow.sled.isRiding)
+	{
+		snow.facing = 1;
+	}
+	if(snow.swing == 0)
+	{
+		return;
+	}
+	snow.swing -= 1;
+	
+	for(var i=0; i<snow.snowmen.length; i++)
+	{
+		var m = snow.snowmen[i];
+		if(m.beaten == 0 && isInSwordReach(x, m.x) && abs(gameChar_depth - m.depth) < 34 && feet < 80)
+		{
+			m.beaten = 1;
+			m.hitFrom = snow.facing;
+			coinSound.play();
+			for(var j=0; j<collectables.length; j++) // it drops a coin.
+			{
+				if(collectables[j].snowman === i)
+				{
+					collectables[j].x_pos = min(m.x + snow.facing*20, LAKE_LEFT - 20);
+					collectables[j].y_pos = floorPos_y + m.depth - 12;
+				}
+			}
+		}
+	}
+	for(var i=0; i<snow.robots.length; i++)
+	{
+		var b = snow.robots[i];
+		if(b.beaten == 0 && isInSwordReach(x, b.x) && gameChar_depth < 34 && abs(feet + 40 - b.up) < 60)
+		{
+			b.beaten = 1;
+			coinSound.play();
+		}
+	}
+}
+
+function isInSwordReach(x, enemy_x)
+{
+	var away = (enemy_x - x)*snow.facing;
+	return away > -15 && away < 85;
+}
+
+function drawSword(angle) // drawn from the handle at 0,0, pointing up.
+{
+	push();
+	rotate(angle);
+	stroke(70,96,140);
+	fill(206,232,250);
+	quad(-5, -8, 5, -8, 4, -52, -4, -52);
+	triangle(-4, -52, 4, -52, 0, -64);
+	noStroke();
+	fill(255);
+	rect(-1, -50, 2, 40);
+	fill(255,206,80);
+	rect(-12, -10, 24, 5, 2);
+	fill(110,60,40);
+	rect(-3, -5, 6, 14, 2);
+	fill(255,206,80);
+	ellipse(0, 10, 8, 8);
+	pop();
+}
+
+function drawPlayerSword()
+{
+	if(!hasSword || isPlummeting)
+	{
+		return;
+	}
+	push();
+	translate(gameChar_x + snow.facing*15, gameChar_y - 30);
+	scale(snow.facing, 1);
+	if(snow.swing > 0)
+	{
+		var t = 1 - snow.swing/18;
+		noFill(); // the shine behind the blade
+		stroke(220,244,255, 200 - t*170);
+		strokeWeight(10);
+		arc(0, 0, 112, 112, -HALF_PI - 0.6, -HALF_PI - 0.5 + t*2.7);
+		strokeWeight(1);
+		drawSword(-0.6 + t*2.7);
+	}
+	else
+	{
+		drawSword(0.45);
+	}
+	pop();
+}
+
+// ------------------------------
+// The cabin
+// ------------------------------
+function isAtDoor()
+{
+	return level == 2 && !snow.sled.isRiding && gameChar_depth < 4 && abs(gameChar_x - scrollPos - DOOR_X) < 30;
+}
+
+function updateDoor(x)
+{
+	if(!keyIsDown(UP_ARROW))
+	{
+		snow.doorWait = false;
+	}
+	if(isAtDoor() && houseKey && isGrounded && !isFlying && !snow.doorWait && !snow.isHurt && keyIsDown(UP_ARROW))
+	{
+		snow.isInside = true;
+		snow.doorWait = true;
+		snow.outside_x = gameChar_x;
+		gameChar_x = 190;
+		gameChar_y = ROOM_FLOOR;
+		gameChar_depth = 0;
+		velocityY = 0;
+		coinSound.play();
+	}
+}
+
+function leaveCabin()
+{
+	snow.isInside = false;
+	snow.doorWait = true;
+	snow.speed = 0;
+	snow.swing = 0;
+	gameChar_x = snow.outside_x;
+	gameChar_y = floorPos_y;
+	velocityY = 0;
+	isGrounded = true;
+	isFalling = false;
+}
+
+function playInCabin() // the whole game while the player is in the cabin.
+{
+	// moving
+	if(isLeft != isRight)
+	{
+		snow.facing = isLeft ? -1 : 1;
+		gameChar_x = constrain(gameChar_x + snow.facing*4, 80, width - 60);
+	}
+	var isAtExit = abs(gameChar_x - 130) < 36;
+	if(!keyIsDown(UP_ARROW))
+	{
+		snow.doorWait = false;
+	}
+	isGrounded = gameChar_y >= ROOM_FLOOR;
+	if(isGrounded)
+	{
+		gameChar_y = ROOM_FLOOR;
+		velocityY = 0;
+		if(keyIsDown(32) || (keyIsDown(UP_ARROW) && !isAtExit && !snow.doorWait))
+		{
+			velocityY = -JUMP_SPEED;
+			isGrounded = false;
+			jumpSound.play();
+		}
+	}
+	else
+	{
+		velocityY += GRAVITY;
+	}
+	gameChar_y = min(gameChar_y + velocityY, ROOM_FLOOR);
+	isFalling = !isGrounded;
+	snow.swing = max(0, snow.swing - 1);
+	
+	if(!hasSword && abs(gameChar_x - 760) < 34)
+	{
+		hasSword = true;
+		snow.message = 200;
+		levelcompleteSound.play();
+	}
+	
+	drawRoom();
+	for(var i=0; i<collectables.length; i++)
+	{
+		var c = collectables[i];
+		if(c.inRoom && !c.isFound)
+		{
+			drawCollectable(c);
+			if(abs(gameChar_x - c.x_pos) < 28 && c.y_pos > gameChar_y - 82 && c.y_pos < gameChar_y + 12)
+			{
+				c.isFound = true;
+				game_score += 1;
+				coinSound.play();
+			}
+		}
+	}
+	stroke(50);
+	drawGameChar();
+	drawPlayerSword();
+	
+	if(snow.message > 0)
+	{
+		snow.message -= 1;
+		drawHint(gameChar_x, 250, "You got the sword! Press S to swing it");
+	}
+	else if(!hasSword)
+	{
+		drawHint(760, 250, "Take the sword!");
+	}
+	if(isAtExit)
+	{
+		drawHint(170, 250, "Press Up to go out");
+	}
+	fill(255);
+	noStroke();
+	textSize(36);
+	textFont("Tahoma");
+	text("coins: " + game_score, 20, 50);
+	checkPlayerDie(); // draws the lives.
+	
+	if(isAtExit && isGrounded && !snow.doorWait && keyIsDown(UP_ARROW))
+	{
+		leaveCabin();
+	}
+}
+
+function drawRoom()
+{
+	noStroke();
+	background(98,62,42);
+	stroke(74,45,30);
+	strokeWeight(3);
+	for(var y=40; y<ROOM_FLOOR; y+=40) // log walls
+	{
+		line(0, y, width, y);
+	}
+	strokeWeight(1);
+	noStroke();
+	fill(58,34,24);
+	rect(0, 0, width, 22);
+	fill(150,102,64);//floor
+	rect(0, ROOM_FLOOR, width, height - ROOM_FLOOR);
+	fill(126,82,50);
+	for(var i=0; i<4; i++)
+	{
+		rect(0, ROOM_FLOOR + 6 + i*26, width, 3);
+	}
+	fill(168,44,54);//rug
+	ellipse(560, ROOM_FLOOR + 48, 420, 44);
+	fill(226,178,96);
+	ellipse(560, ROOM_FLOOR + 48, 340, 30);
+	fill(168,44,54);
+	ellipse(560, ROOM_FLOOR + 48, 300, 22);
+	
+	fill(56,34,24);//door
+	rect(82, ROOM_FLOOR - 150, 96, 150, 4);
+	fill(120,76,46);
+	rect(90, ROOM_FLOOR - 142, 80, 142, 3);
+	fill(255,206,96);
+	ellipse(158, ROOM_FLOOR - 68, 9, 9);
+	
+	fill(58,34,24);//window with the night outside
+	rect(232, 170, 120, 104, 4);
+	fill(20,32,80);
+	rect(240, 178, 104, 88);
+	fill(255);
+	for(var i=0; i<12; i++)
+	{
+		ellipse(244 + (i*37)%98, 180 + (i*29 + frameCount*0.7)%84, 3, 3);
+	}
+	fill(58,34,24);
+	rect(289, 178, 6, 88);
+	rect(240, 219, 104, 6);
+	
+	fill(104,104,116);//fireplace
+	rect(470, 60, 120, 130);
+	rect(440, 190, 180, ROOM_FLOOR - 190, 6);
+	fill(82,82,94);
+	for(var i=0; i<9; i++)
+	{
+		rect(448 + (i%3)*58, 204 + floor(i/3)*30 , 50, 22, 4);
+	}
+	fill(26,18,20);
+	arc(530, ROOM_FLOOR - 70, 120, 100, PI, TWO_PI);
+	rect(470, ROOM_FLOOR - 70, 120, 70);
+	fill(74,45,30);
+	rect(426, 182, 208, 14, 3);
+	var f = 8*sin(frameCount*0.3);
+	fill(255,150,60, 26 + f);
+	ellipse(530, ROOM_FLOOR - 40, 420, 300);
+	fill(255,110,40);
+	triangle(490, ROOM_FLOOR - 8, 570, ROOM_FLOOR - 8, 530 + f, ROOM_FLOOR - 98);
+	fill(255,180,50);
+	triangle(504, ROOM_FLOOR - 8, 556, ROOM_FLOOR - 8, 530 - f, ROOM_FLOOR - 70);
+	fill(255,240,150);
+	triangle(516, ROOM_FLOOR - 8, 544, ROOM_FLOOR - 8, 530 + f*0.5, ROOM_FLOOR - 42);
+	fill(84,52,34);
+	rect(484, ROOM_FLOOR - 14, 92, 14, 6);
+	
+	fill(84,52,34);//bed
+	rect(850, ROOM_FLOOR - 78, 12, 78);
+	rect(1004, ROOM_FLOOR - 104, 14, 104);
+	rect(856, ROOM_FLOOR - 40, 154, 20);
+	fill(56,92,160);
+	rect(860, ROOM_FLOOR - 66, 116, 32, 8);
+	fill(240,244,255);
+	rect(962, ROOM_FLOOR - 74, 42, 24, 8);
+	
+	fill(124,126,140);//the stone that holds the sword
+	quad(720, ROOM_FLOOR, 734, ROOM_FLOOR - 34, 786, ROOM_FLOOR - 34, 800, ROOM_FLOOR);
+	fill(98,100,114);
+	quad(772, ROOM_FLOOR - 34, 786, ROOM_FLOOR - 34, 800, ROOM_FLOOR, 776, ROOM_FLOOR);
+	if(!hasSword)
+	{
+		var glow = 30 + 14*sin(frameCount*0.06);
+		fill(150,220,255, glow);
+		ellipse(760, ROOM_FLOOR - 74, 150, 150);
+		push();
+		translate(760, ROOM_FLOOR - 92);
+		scale(1.2);
+		drawSword(PI);
+		pop();
+	}
+}
+
+function drawLevel2Items() // the key and the sword, under the coins.
+{
+	push();
+	if(hasSword)
+	{
+		translate(34, 104);
+		scale(0.62);
+		drawSword(0.7);
+	}
+	else if(houseKey)
+	{
+		translate(36, 78);
+		drawKey();
+	}
+	pop();
+}
+
+function drawDoorHint()
+{
+	if(abs(gameChar_world_x - DOOR_X) < 130 && gameChar_depth < 60 && !isFlying && !hasSword)
+	{
+		var words = houseKey ? "Press Up to go in" : "Locked. The key is on the left end of Level 1!";
+		drawHint(max(DOOR_X, 130 - scrollPos), floorPos_y - 200, words);
 	}
 }
 
@@ -748,7 +1362,7 @@ function drawHoles()
 	for(var i=0; i<snow.holes.length; i++)
 	{
 		var h = snow.holes[i];
-		fill(12,24,56);
+		fill(i == 0 ? color(24,34,72) : color(12,24,56)); // the cave wall goes on down.
 		rect(h.x, floorPos_y, h.width, height - floorPos_y);
 		fill(150,196,228); // icy sides
 		quad(h.x, floorPos_y, h.x + 5, floorPos_y, h.x + 14, height, h.x, height);
@@ -801,13 +1415,59 @@ function drawCave()
 	}
 	// ceiling
 	fill(120,164,208);
-	rect(CAVE_LEFT - 20, -5, CAVE_RIGHT - CAVE_LEFT + 40, 62, 12);
-	for(var i=0; i<33; i++) // small icicles, these stay up.
+	rect(CAVE_LEFT, 0, CAVE_RIGHT - CAVE_LEFT, 57);
+	for(var i=0; i<34; i++) // small icicles, these stay up.
 	{
 		triangle(CAVE_LEFT + i*46, 55, CAVE_LEFT + 26 + i*46, 55, CAVE_LEFT + 13 + i*46, 70 + (i*29)%26);
 	}
+	// the way in and the way out look the same, mirrored.
+	drawCaveMouth(CAVE_LEFT, 1);
+	drawCaveMouth(CAVE_RIGHT, -1);
 	fill(236,244,255);
-	rect(CAVE_LEFT - 20, -5, CAVE_RIGHT - CAVE_LEFT + 40, 16);
+	rect(CAVE_LEFT - 92, 0, CAVE_RIGHT - CAVE_LEFT + 184, 14);
+}
+
+function drawCaveMouth(x, side) // a wall of icy rock that ends exactly at the edge of the water.
+{
+	push();
+	translate(x, 0);
+	scale(side, 1);
+	fill(120,164,208);
+	beginShape();
+	vertex(-92, 0);
+	vertex(60, 0);
+	vertex(44, 80);
+	vertex(16, 130);
+	vertex(22, 210);
+	vertex(4, 290);
+	vertex(8, 360);
+	vertex(0, floorPos_y);
+	vertex(-64, floorPos_y);
+	vertex(-52, 330);
+	vertex(-70, 230);
+	vertex(-58, 120);
+	endShape(CLOSE);
+	fill(92,136,184);//shaded inside
+	beginShape();
+	vertex(24, 0);
+	vertex(60, 0);
+	vertex(44, 80);
+	vertex(16, 130);
+	vertex(22, 210);
+	vertex(4, 290);
+	vertex(8, 360);
+	vertex(0, floorPos_y);
+	vertex(-20, floorPos_y);
+	vertex(-10, 340);
+	vertex(-20, 240);
+	vertex(-6, 140);
+	endShape(CLOSE);
+	fill(236,244,255);//snow
+	triangle(-78, 60, -56, 126, -20, 96);
+	quad(-70, floorPos_y, -62, floorPos_y - 24, -26, floorPos_y - 16, 0, floorPos_y);
+	fill(170,206,236);
+	quad(-46, 190, -26, 176, -30, 250, -44, 262);
+	pop();
 }
 
 function drawIcicles() // the big ones that fall.
@@ -869,11 +1529,11 @@ function drawSnowWorld()
 	{
 		if(!collectables[i].isFound)
 		{
-			if(!collectables[i].inBush)
+			if(!collectables[i].inRoom) // those are in the cabin.
 			{
 				drawCollectable(collectables[i]);
+				checkCollectable(collectables[i]);
 			}
-			checkCollectable(collectables[i]);
 		}
 	}
 	drawDecorations(false);
@@ -895,6 +1555,7 @@ function drawSnowFront() // everything in front of the player, inside the scroll
 		drawSled(gameChar_x - scrollPos, gameChar_y + 4);
 	}
 	
+	drawDoorHint();
 	var x = gameChar_world_x;
 	if(snow.yeti.lives > 0 && x > 8700 && x < 9760)
 	{
@@ -914,6 +1575,17 @@ function drawSnowCreatures(inFront)
 		{
 			drawPenguin(snow.penguins[i]);
 		}
+	}
+	for(var i=0; i<snow.snowmen.length; i++)
+	{
+		if((snow.snowmen[i].depth > gameChar_depth) == inFront)
+		{
+			drawSnowman(snow.snowmen[i]);
+		}
+	}
+	for(var i=0; i<snow.robots.length && !inFront; i++)
+	{
+		drawIceRobot(snow.robots[i]);
 	}
 	if((snow.yeti.depth > gameChar_depth) == inFront)
 	{
@@ -951,7 +1623,7 @@ function drawSnowfall()
 		var y = (f.y + frameCount*(0.6 + f.size*0.25)) % height;
 		var x = f.x + scrollPos*(0.2 + f.size*0.1) + 14*sin(frameCount*0.02 + f.wave);
 		x = ((x % width) + width) % width;
-		if(x - scrollPos > CAVE_LEFT - 20 && x - scrollPos < CAVE_RIGHT + 20 && y < floorPos_y + 60)
+		if(x - scrollPos > CAVE_LEFT && x - scrollPos < CAVE_RIGHT)
 		{
 			continue; // no snow inside the cave.
 		}
@@ -1031,7 +1703,7 @@ function drawLightTree() // a big tree with coloured lights.
 	pop();
 }
 
-function drawCabin()
+function drawCabin(d)
 {
 	fill(92,58,38);
 	rect(-85, -92, 170, 92);
@@ -1058,6 +1730,11 @@ function drawCabin()
 	quad(112, -88, 0, -166, 0, -146, 84, -88);
 	fill(56,34,24);
 	rect(-18, -58, 36, 58, 3); // door
+	if(d.isHouse && houseKey) // the one the key opens
+	{
+		fill(255,206,96, 40 + 25*sin(frameCount*0.07));
+		rect(-24, -64, 48, 64, 5);
+	}
 	fill(255,206,96);
 	ellipse(11, -28, 5, 5);
 	for(var i=-1; i<=1; i+=2) // warm windows
@@ -1070,54 +1747,6 @@ function drawCabin()
 		rect(i*52 - 1, -64, 3, 30);
 		rect(i*52 - 15, -50, 30, 3);
 	}
-}
-
-function drawSnowman(d) // holds a coin, falls apart when the player takes it.
-{
-	var hasCoin = false;
-	for(var i=0; i<collectables.length; i++)
-	{
-		if(collectables[i].inBush && collectables[i].x_pos == d.x_pos && !collectables[i].isFound)
-		{
-			hasCoin = true;
-		}
-	}
-	fill(150,170,206,150);
-	ellipse(4, 0, 76, 14);
-	if(!hasCoin)
-	{
-		fill(244,248,255);
-		ellipse(-8, -8, 58, 26);
-		ellipse(20, -6, 36, 20);
-		fill(34,38,54);
-		rect(-16, -30, 26, 14, 2);
-		rect(-24, -18, 42, 4, 2);
-		return;
-	}
-	stroke(150,168,204);
-	fill(246,250,255);
-	ellipse(0, -20, 50, 46);
-	ellipse(0, -50, 36, 34);
-	ellipse(0, -74, 28, 27);
-	stroke(84,56,38);
-	strokeWeight(3);
-	line(-16, -54, -36, -66);
-	line(16, -54, 32, -42);
-	strokeWeight(1);
-	noStroke();
-	fill(34,38,54);
-	ellipse(-5, -77, 4, 4);
-	ellipse(5, -77, 4, 4);
-	rect(-10, -104, 20, 17, 2);
-	rect(-17, -89, 34, 4, 2);
-	fill(255,140,40);
-	triangle(-1, -74, -1, -69, 14, -71);
-	fill(214,60,70);
-	rect(-14, -64, 28, 6, 3);
-	fill(235,195,0);
-	ellipse(32, -42, 27);
-	fill(255,215,0);
-	ellipse(32, -42, 17);
 }
 
 function drawLampPost()

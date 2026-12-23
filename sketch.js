@@ -120,6 +120,11 @@ function setup()
 
 function draw()
 {
+	if(level == 2 && snow.isInside && gameState == 'playing')
+	{
+		playInCabin();
+		return;
+	}
 	var enemiesDrawn = false;
 	if(level == 2) // the snowy night is drawn in level2.js
 	{
@@ -219,6 +224,10 @@ function draw()
 	if(level == 1)
 	{
 		drawTreasureText();
+	}
+	else
+	{
+		drawLevel2Items();
 	}
 
 //// The Canyon is after the game character so when,
@@ -427,6 +436,11 @@ function keyPressed() //"key"=keyboard.
     if(keyCode == 13 && level == 1 && gameState == 'complete') // Enter key goes on to level 2.
     {
        goToLevel(2);
+       return;
+    }
+    if(keyCode == 83) // S key swings the sword.
+    {
+       swingSword();
        return;
     }
     if(keyCode == 49 || keyCode == 50) // testing: the 1 and 2 keys jump to a level.
@@ -1674,6 +1688,10 @@ function drawPlayer() // the game character, with its shadow or half in the pond
 		}
 		stroke(50);
 		drawGameChar();
+		if(level == 2)
+		{
+			drawPlayerSword();
+		}
 	}
 	
 	if(splashTime > 0) // water drops flying up and falling back.
@@ -1744,7 +1762,7 @@ function checkTreasure()
 function drawTreasureText()
 {
 	push();
-	if(treasure.hasKey) // small key next to the coins.
+	if(treasure.hasKey || treasure.isOpen) // small key next to the coins, it's kept for level 2.
 	{
 		push();
 		translate(36, 78);
@@ -1756,7 +1774,7 @@ function drawTreasureText()
 	if(treasure.showText > 0)
 	{
 		treasure.showText -= 1;
-		message = "+5 coins and an extra life!";
+		message = "+5 coins and an extra life! Keep the key for Level 2";
 	}
 	else if(!treasure.isOpen && abs(gameChar_world_x - treasure.chest_x) < 130 && gameChar_y > floorPos_y - 40)
 	{
@@ -1904,7 +1922,7 @@ function updateJump()// jumping, gravity and landing.
 	walkOnGrass();
 	
 	// space jumps anywhere, the up arrow jumps from the path and the platforms.
-	var wantsJump = keyIsDown(32) || (keyIsDown(UP_ARROW) && gameChar_depth == 0 && !upWalked);
+	var wantsJump = keyIsDown(32) || (keyIsDown(UP_ARROW) && gameChar_depth == 0 && !upWalked && !isAtDoor());
 	if(isGrounded && wantsJump)
 	{
 		velocityY = -JUMP_SPEED;
@@ -2069,6 +2087,7 @@ function retryGame() // resets lives and restarts the level from gameover or com
 	lives = 3;
 	gameState = 'playing';
 	treasure = createTreasure();
+	hasSword = false;
 	checkpoint.isReached = false; // a new game starts from the beginning.
 	startGame();
 }
