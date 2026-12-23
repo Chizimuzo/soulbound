@@ -63,6 +63,7 @@ var jumpSound;
 
 var platforms;
 var pit;        // the big gap that can only be crossed by jumping.
+var checkpoint; // small flag before the pit, you come back here after losing a life.
 var velocityY;  // vertical speed of the character, negative is up.
 var isGrounded; // true when standing on the ground or on a platform.
 var JUMP_SPEED = 12;
@@ -83,7 +84,7 @@ function preload()
 	coinSound = loadSound('assets/coin.wav');
 	coinSound.setVolume(0.1);
 	
-	levelcompleteSound = loadSound('assets/complete.ogg');
+	levelcompleteSound = loadSound('assets/complete.wav');
 	levelcompleteSound.setVolume(0.1);
 	
 	jumpSound = loadSound('assets/jump.wav');
@@ -96,6 +97,7 @@ function setup()
 	floorPos_y = height * 3/4;
 	lives = 3;
 	gameState = 'playing';
+	checkpoint = {x_pos:3860, isReached:false};
 	startGame();
 }
 
@@ -148,6 +150,7 @@ function draw()
         }
     }
 	renderFlagpole();
+	renderCheckpoint();
 /*1*/pop();
         
 ///// Draw game character.//////////////////////////
@@ -261,6 +264,11 @@ function draw()
 	if(flagpole.isReached == false) // for thr flag.
 	{
 		checkFlagpole();
+	}
+	
+	if(isGrounded && gameChar_world_x >= checkpoint.x_pos)
+	{
+		checkpoint.isReached = true;
 	}
 	
 	if(outOfReach.isReached == false) // for the left boundary.
@@ -831,6 +839,24 @@ function checkFlagpole()// function to check is flagpole has been reached.
 	}
 }
 
+function renderCheckpoint()// small flag, turns green once reached.
+{
+	noStroke();
+	fill(240,230,140);
+	rect(checkpoint.x_pos-2, floorPos_y-80, 4, 80);
+	if(checkpoint.isReached)
+	{
+		fill(60,190,90);
+	}
+	else
+	{
+		fill(200);
+	}
+	triangle(checkpoint.x_pos+2, floorPos_y-80,
+			 checkpoint.x_pos+42, floorPos_y-65,
+			 checkpoint.x_pos+2, floorPos_y-50);
+}
+
 function cantReach()
 {
 /*8*/push();
@@ -1107,6 +1133,7 @@ function retryGame() // resets lives and restarts the level from gameover or com
 {
 	lives = 3;
 	gameState = 'playing';
+	checkpoint.isReached = false; // a new game starts from the beginning.
 	startGame();
 }
 
@@ -1120,11 +1147,18 @@ function mousePressed() // click to retry when gameover or complete.
 
 function startGame()
 {
+	var oldCollectables = collectables;
+	var oldScore = game_score;
+	
 	gameChar_x = width/2;
 	gameChar_y = floorPos_y;
 	
 // Variable to control the background scrolling.
 	scrollPos = 0;
+	if(checkpoint.isReached)
+	{
+		scrollPos = gameChar_x - checkpoint.x_pos;
+	}
 
 // Variable to store the real position of the gameChar in the game
 // world. Needed for collision detection.
@@ -1206,6 +1240,11 @@ function startGame()
                  {x_pos:width/2+2343, y_pos:height/2+2}];
 	
 	game_score = 0;
+	if(checkpoint.isReached) // keep the coins already collected.
+	{
+		collectables = oldCollectables;
+		game_score = oldScore;
+	}
 	flagpole = {isReached:false, x_pos:6780};
 	pit = {x_pos:4000, width:2460};
 	outOfReach = {isReached:false, x_pos:-1920};
