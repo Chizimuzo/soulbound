@@ -4,7 +4,8 @@
 // sketch.js runs the game, this file has everything that is only in level 2.
 // ------------------------------------------------------------
 var level = 1;
-var level1Score = 0; // coins brought along from level 1.
+var startScore = 0;  // coins brought along from the level before.
+var START_LIVES = 5;
 var snow;            // everything that moves or changes in level 2.
 var nightSky;        // the sky picture, drawn once.
 var snowflakes = [];
@@ -15,28 +16,31 @@ var hasSword = false;
 var CAVE_LEFT = 3100;
 var CAVE_RIGHT = 4660;
 var DOOR_X = 120;
+var IGLOO_X = 10050; // its doorway, behind the yeti
 var ROOM_FLOOR = 480;
 var LAKE_LEFT = 1250;
 var LAKE_RIGHT = 2860;
 
 function goToLevel(number)
 {
-	if(number == 2 && level == 1)
-	{
-		level1Score = game_score;
-		// jumping here with the 2 key while testing gives the key too.
-		houseKey = treasure.hasKey || treasure.isOpen || gameState != 'complete';
-		lives = max(lives, 3); // the extra life from the treasure is kept.
-	}
-	else
-	{
-		lives = 3;
-	}
+	var isNext = gameState == 'complete' && number == level + 1; // reached by playing, not with a number key.
 	if(number == 1)
 	{
 		treasure = createTreasure();
+		startScore = 0;
 	}
+	else
+	{
+		startScore = isNext ? game_score : 0;
+	}
+	if(number == 2)
+	{
+		// jumping here while testing gives the key too.
+		houseKey = treasure.hasKey || treasure.isOpen || !isNext;
+	}
+	lives = isNext ? max(lives, START_LIVES) : START_LIVES; // an extra life is kept.
 	hasSword = false;
+	resetFireProgress();
 	level = number;
 	gameState = 'playing';
 	checkpoint = {x_pos: number == 1 ? 3860 : 0, isReached:false};
@@ -53,7 +57,7 @@ function startLevel2(oldCollectables, oldScore)
 	bushes_x = [];
 	pit = {x_pos:-99999, width:0};
 	boat = {x:-99999, y:0, length:0, hasPlayer:false, isSafe:false, update:function(){ return 0; }};
-	flagpole = {isReached:false, x_pos:9950};
+	flagpole = {isReached:false, x_pos:10260};
 	outOfReach = {isReached:false, x_pos:-260};
 	
 	var oldSnowmen = snow && checkpoint.isReached ? snow.snowmen : null; // beaten ones stay beaten.
@@ -75,7 +79,9 @@ function startLevel2(oldCollectables, oldScore)
 		campfires:[2960, 4740, 8560],
 		sled:{x:4930, isRiding:false, isDone:false},
 		yeti:{x:9450, depth:0, lives:3, dizzy:0, throwTime:0, inc:-1},
-		gate:{x:9780, melt:0}
+		gate:{x:9780, melt:0},
+		hasIglooKey:false, // opens the chest in level 3
+		keyTime:0
 	};
 	
 	var ice = [[1560,0], [1690,72], [1930,34], [2040,112], [2270,0], [2360,82], [2590,46], [2630,122]];
@@ -132,9 +138,9 @@ function startLevel2(oldCollectables, oldScore)
 		{draw:drawSnowRock, x_pos:6820, y_pos:4, size:1, solid:[30,12,32], isCrash:true},
 		{draw:drawSnowRock, x_pos:8200, y_pos:4, size:1, solid:[30,12,32], isCrash:true},
 		// the yeti
-		{draw:drawIgloo, x_pos:10150, y_pos:20, size:1.4},
-		{draw:drawLampPost, x_pos:9890, y_pos:8, size:1},
-		{draw:drawLampPost, x_pos:10010, y_pos:8, size:1}];
+		{draw:drawIgloo, x_pos:9980, y_pos:0, size:1.4},
+		{draw:drawLampPost, x_pos:9860, y_pos:8, size:1},
+		{draw:drawLampPost, x_pos:10170, y_pos:8, size:1}];
 	
 	// pine trees along the path, {position, size}
 	snow.pines = [[-190,1.1], [270,0.8], [930,1], [1130,0.75], [2900,0.9], [4820,0.8], [5080,1.1], [5230,0.75],
@@ -149,7 +155,7 @@ function startLevel2(oldCollectables, oldScore)
 	else
 	{
 		collectables = createLevel2Coins();
-		game_score = level1Score;
+		game_score = startScore;
 	}
 	
 	if(!nightSky)
@@ -255,6 +261,7 @@ function moveLevel2()
 	
 	if(world_x + snow.speed < outOfReach.x_pos + 20
 	   || (snow.gate.melt < 1 && world_x + snow.speed > snow.gate.x - 25 && world_x < snow.gate.x + 40)
+	   || (!snow.hasIglooKey && world_x + snow.speed > flagpole.x_pos - 45)
 	   || !canWalk(snow.speed, 0))
 	{
 		snow.speed = 0;
@@ -329,6 +336,13 @@ function updateLevel2()
 	updateRobots(x, feet);
 	updateSword(x, feet);
 	updateDoor(x);
+	if(!snow.hasIglooKey && !isFlying && abs(x - IGLOO_X) < 34 && feet < 60) // the key in the igloo
+	{
+		snow.hasIglooKey = true;
+		snow.keyTime = 200;
+		levelcompleteSound.play();
+	}
+	snow.keyTime = max(0, snow.keyTime - 1);
 	
 	if(snow.isHurt)
 	{
@@ -1074,6 +1088,13 @@ function drawRoom()
 function drawLevel2Items() // the key and the sword, under the coins.
 {
 	push();
+	if(snow.hasIglooKey)
+	{
+		push();
+		translate(96, 78);
+		drawKey();
+		pop();
+	}
 	if(hasSword)
 	{
 		translate(34, 104);
@@ -1537,6 +1558,16 @@ function drawSnowWorld()
 		}
 	}
 	drawDecorations(false);
+	if(!snow.hasIglooKey)
+	{
+		push();
+		noStroke();
+		fill(255,226,140, 50 + 24*sin(frameCount*0.07));
+		ellipse(IGLOO_X, floorPos_y - 30, 90, 90);
+		translate(IGLOO_X - 4, floorPos_y - 28 + 4*sin(frameCount*0.08));
+		drawKey();
+		pop();
+	}
 	drawSnowCreatures(false);
 	if(!snow.sled.isRiding)
 	{
@@ -1557,6 +1588,14 @@ function drawSnowFront() // everything in front of the player, inside the scroll
 	
 	drawDoorHint();
 	var x = gameChar_world_x;
+	if(snow.keyTime > 0)
+	{
+		drawHint(IGLOO_X, floorPos_y - 150, "The igloo key! It opens a chest in Level 3");
+	}
+	else if(!snow.hasIglooKey && x > 9800 && !isFlying)
+	{
+		drawHint(IGLOO_X, floorPos_y - 150, "Take the key from the igloo");
+	}
 	if(snow.yeti.lives > 0 && x > 8700 && x < 9760)
 	{
 		drawHint(snow.yeti.x, floorPos_y + snow.yeti.depth - 150, "Jump on his head! " + snow.yeti.lives + " to go");

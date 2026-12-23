@@ -111,10 +111,11 @@ function setup()
 	createCanvas(1024, 576);
 	createBushPic();
 	floorPos_y = height * 3/4;
-	lives = 3;
+	lives = START_LIVES;
 	gameState = 'playing';
 	checkpoint = {x_pos:3860, isReached:false};
 	treasure = createTreasure();
+	resetFireProgress();
 	startGame();
 }
 
@@ -129,6 +130,10 @@ function draw()
 	if(level == 2) // the snowy night is drawn in level2.js
 	{
 		drawSnowWorld();
+	}
+	else if(level == 3) // and the volcano in level3.js
+	{
+		drawFireWorld();
 	}
 	else
 	{
@@ -205,6 +210,10 @@ function draw()
 	{
 		drawSnowFront();
 	}
+	else if(level == 3)
+	{
+		drawFireFront();
+	}
 	else
 	{
 		drawDecorations(true); // everything standing in front of the player.
@@ -216,7 +225,11 @@ function draw()
 	{
 		drawSnowfall();
 	}
-	fill(level == 2 ? 255 : 0); // white at night.
+	if(level == 3 && !isPlummeting)
+	{
+		drawAsh();
+	}
+	fill(level == 1 ? 0 : 255); // white in the dark levels.
 	noStroke();
 	textSize(36);
 	textFont("Tahoma");
@@ -225,9 +238,13 @@ function draw()
 	{
 		drawTreasureText();
 	}
-	else
+	else if(level == 2)
 	{
 		drawLevel2Items();
+	}
+	else
+	{
+		drawLevel3Items();
 	}
 
 //// The Canyon is after the game character so when,
@@ -241,6 +258,14 @@ function draw()
 		drawHoleWater();
 		pop();
 		drawSnowfall();
+	}
+	else if(isPlummeting && level == 3)
+	{
+		push();
+		translate(scrollPos,0);
+		drawLava();
+		pop();
+		drawAsh();
 	}
 	else if(isPlummeting)
 	{
@@ -291,9 +316,16 @@ function draw()
 			text('Press Enter or click the game for Level 2: Snowy Night', width/2, height/2 + 16);
 			text('Press R to play Level 1 again', width/2, height/2 + 46);
 		}
+		else if(level == 2)
+		{
+			text('LEVEL 2 COMPLETE', width/2, height/2 - 20);
+			textSize(20);
+			text('Press Enter or click the game for Level 3: Volcano World', width/2, height/2 + 16);
+			text('Press R to play Level 2 again', width/2, height/2 + 46);
+		}
 		else
 		{
-			text('YOU BEAT THE SNOWY NIGHT!', width/2, height/2 - 20);
+			text('YOU FROZE THE VOLCANO!', width/2, height/2 - 20);
 			textSize(20);
 			text('You finished the game with ' + game_score + ' coins', width/2, height/2 + 16);
 			text('Press R or click to play again from Level 1', width/2, height/2 + 46);
@@ -308,6 +340,10 @@ function draw()
 	if(level == 2)
 	{
 		moveLevel2(); // sliding on the ice and the sled.
+	}
+	else if(level == 3)
+	{
+		moveLevel3();
 	}
 	else if(isLeft && !isFlying && !isInPit && canWalk(-5, 0) && gameChar_world_x > outOfReach.x_pos + 20) //moving to the left, stopped by the boundary.
 	{
@@ -403,6 +439,10 @@ function draw()
 	{
 		updateLevel2();
 	}
+	else if(level == 3)
+	{
+		updateLevel3();
+	}
 	checkPlayerDie();
 	
 ///// Update real position of gameChar for collision detection.
@@ -423,7 +463,7 @@ function keyPressed() //"key"=keyboard.
 {
     if(keyCode == 82 && (gameState == 'gameover' || gameState == 'complete')) // R key retries.
     {
-       if(level == 2 && gameState == 'complete')
+       if(level == 3 && gameState == 'complete')
        {
           goToLevel(1); // the whole game again.
        }
@@ -433,17 +473,24 @@ function keyPressed() //"key"=keyboard.
        }
        return;
     }
-    if(keyCode == 13 && level == 1 && gameState == 'complete') // Enter key goes on to level 2.
+    if(keyCode == 13 && gameState == 'complete') // Enter key goes on to the next level.
     {
-       goToLevel(2);
+       goToLevel(level < 3 ? level + 1 : 1);
        return;
     }
-    if(keyCode == 83) // S key swings the sword.
+    if(keyCode == 83) // S key swings the sword or shoots ice.
     {
-       swingSword();
+       if(level == 3)
+       {
+          shootIce();
+       }
+       else
+       {
+          swingSword();
+       }
        return;
     }
-    if(keyCode == 49 || keyCode == 50) // testing: the 1 and 2 keys jump to a level.
+    if(keyCode >= 49 && keyCode <= 51) // testing: the 1, 2 and 3 keys jump to a level.
     {
        goToLevel(keyCode - 48);
        return;
@@ -1547,6 +1594,10 @@ function isOverPit(gc_x, depth)
 	{
 		return isOverHole(gc_x, depth);
 	}
+	if(level == 3)
+	{
+		return isOverLava(gc_x, depth);
+	}
 	return gc_x > pit.x_pos + depth*0.72 && gc_x < pit.x_pos + pit.width + depth*0.9;
 }
 
@@ -1648,11 +1699,11 @@ function drawPlayer() // the game character, with its shadow or half in the pond
 	}
 	wasInPond = inPond;
 	
-	if(level == 2 && isPlummeting && gameChar_world_x > LAKE_LEFT && gameChar_world_x < LAKE_RIGHT)
+	if(isPlummeting && (level == 3 || (level == 2 && gameChar_world_x > LAKE_LEFT && gameChar_world_x < LAKE_RIGHT)))
 	{
 		drawingContext.save(); // sinks through the hole in the ice.
 		drawingContext.beginPath();
-		drawingContext.rect(0, 0, width, snow.sinkY);
+		drawingContext.rect(0, 0, width, level == 3 ? fire.sinkY : snow.sinkY);
 		drawingContext.clip();
 		stroke(50);
 		drawGameChar();
@@ -1683,7 +1734,7 @@ function drawPlayer() // the game character, with its shadow or half in the pond
 		if(gameChar_depth > 0 && !isPlummeting && !isFlying)
 		{
 			noStroke();
-			fill(level == 2 ? color(130,150,190,150) : color(0,90,0,130));
+			fill([color(0,90,0,130), color(130,150,190,150), color(24,12,18,130)][level - 1]);
 			ellipse(gameChar_x, floorPos_y + gameChar_depth - heightAt(gameChar_world_x, gameChar_depth), 34, 9);
 		}
 		stroke(50);
@@ -1691,6 +1742,10 @@ function drawPlayer() // the game character, with its shadow or half in the pond
 		if(level == 2)
 		{
 			drawPlayerSword();
+		}
+		else if(level == 3)
+		{
+			drawPlayerStaff();
 		}
 	}
 	
@@ -2085,10 +2140,11 @@ function createFlyingEnemy(x, y, range)// robot with wings, flies down and up by
 
 function retryGame() // resets lives and restarts the level from gameover or complete.
 {
-	lives = 3;
+	lives = START_LIVES;
 	gameState = 'playing';
 	treasure = createTreasure();
 	hasSword = false;
+	resetFireProgress();
 	checkpoint.isReached = false; // a new game starts from the beginning.
 	startGame();
 }
@@ -2097,7 +2153,7 @@ function mousePressed() // click to retry when gameover or complete.
 {
 	if(gameState == 'complete')
 	{
-		goToLevel(level == 1 ? 2 : 1);
+		goToLevel(level < 3 ? level + 1 : 1);
 	}
 	else if(gameState == 'gameover')
 	{
@@ -2138,6 +2194,11 @@ function startGame()
 	if(level == 2)
 	{
 		startLevel2(oldCollectables, oldScore);
+		return;
+	}
+	if(level == 3)
+	{
+		startLevel3(oldCollectables, oldScore);
 		return;
 	}
 	
