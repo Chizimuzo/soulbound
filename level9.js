@@ -469,6 +469,15 @@ function updateHoverboard()
 {
 	var c = arcade;
 	var b = c.board;
+	if(!b.isRiding && !b.isDone && !isFlying && c.x > b.x + 20 && c.x < b.x + 60) // nobody gets past the hoverboard, on the ceiling either
+	{
+		c.x = b.x + 20;
+		c.vx = 0;
+		if(c.g < 0 && c.isGrounded)
+		{
+			flipGravity(); // down to the board
+		}
+	}
 	if(!b.isRiding && !b.isDone && !isFlying && c.isGrounded && c.g > 0 && abs(c.x - b.x) < 30)
 	{
 		b.isRiding = true;

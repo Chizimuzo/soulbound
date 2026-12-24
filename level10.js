@@ -727,6 +727,11 @@ function updateDesertWorld()
 		showDesertMessage("A boomerang! It always comes back to you");
 		levelcompleteSound.play();
 	}
+	if(!c.camel.isDone && !c.camel.isRiding && !isFlying && c.x > CAMEL_FROM + 20 && c.x < CAMEL_FROM + 60) // nobody jumps over the camel
+	{
+		c.x = CAMEL_FROM + 20;
+		c.vx = 0;
+	}
 	if(!c.camel.isDone && !c.camel.isRiding && !isFlying && abs(c.x - CAMEL_FROM) < 34 && c.isGrounded)
 	{
 		c.camel.isRiding = true;

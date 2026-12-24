@@ -869,6 +869,11 @@ function updateSpaceWorld()
 			levelcompleteSound.play();
 		}
 	}
+	if(!c.buggy.isDone && !c.buggy.isRiding && !isFlying && c.x > BUGGY_FROM + 20 && c.x < BUGGY_FROM + 60) // nobody jumps over the buggy
+	{
+		c.x = BUGGY_FROM + 20;
+		c.vx = 0;
+	}
 	if(!c.buggy.isDone && !c.buggy.isRiding && !isFlying && abs(c.x - BUGGY_FROM) < 30 && c.isGrounded)
 	{
 		c.buggy.isRiding = true;
