@@ -142,6 +142,10 @@ function chooseLoops() // decides which loops can be heard, once every frame.
 	else if(level == 8)
 	{
 		loopVolumes.cosmos = space.launch > 0 ? 0.15 : (isFightingShip() ? 0.4 : 0.3);
+		if(space.side && space.side.number == 1 && !spaceProgress.friends[1])
+		{
+			loopVolumes.cosmos = 0; // silent on Krystalia, so the crystal song is easy to hear
+		}
 		loopVolumes.jet = space.isJetting ? 0.22 : (space.buggy.isRiding && space.buggy.up == 0 ? 0.07 : 0);
 	}
 	else if(level == 7)
