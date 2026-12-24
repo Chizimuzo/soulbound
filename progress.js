@@ -4,7 +4,7 @@
 // In the finished game a level opens when the one before it is complete.
 // ------------------------------------------------------------
 var isTesting = true; // change this to false when the game is ready
-var LAST_LEVEL = 9;
+var LAST_LEVEL = 10;
 var unlockedLevel = 1; // the highest level the player has reached
 
 function canPlayLevel(number)

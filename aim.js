@@ -1,5 +1,5 @@
 // ------------------------------------------------------------
-// AIMING in levels 3, 4, 5, 6 and 8
+// AIMING in levels 3, 4, 5, 6, 8 and 10
 // Mouse: point and click, or point and press S.
 // Keys: the eight keys around S. W is up, D is right, E is up and right, and so on.
 // ------------------------------------------------------------
@@ -20,11 +20,11 @@ window.addEventListener('pointerdown', function(e)
 	aim.isTouch = e.pointerType == 'touch';
 });
 
-function hasAimTool() // the ice staff, the bubble blaster, the lantern, the lasso, the hook or the laser
+function hasAimTool() // the ice staff, the bubble blaster, the lantern, the lasso, the laser or the boomerang
 {
 	return (level == 3 && fireProgress.hasStaff) || (level == 4 && seaProgress.hasBlaster) || (level == 5 && castleProgress.hasLantern) ||
 		   (level == 6 && westProgress.hasLasso && !west.office) ||
-		   (level == 8 && spaceProgress.hasBlaster);
+		   (level == 8 && spaceProgress.hasBlaster) || (level == 10 && desertProgress.hasBoomerang);
 }
 
 function isMouseInGame()

@@ -405,6 +405,12 @@ function updateArcadeWorld()
 	{
 		loseInArcade("Out of energy!");
 	}
+	if(c.x > 14480 && !c.hasMap && !isFlying)
+	{
+		c.hasMap = true;
+		showArcadeMessage("A map! It shows a pyramid in the desert...");
+		playSound('chest', 0.3);
+	}
 	if(c.x > flagpole.x_pos - 15 && c.dead == 0)
 	{
 		flagpole.isReached = true;
@@ -1142,6 +1148,8 @@ function drawArcadeThings()
 	}
 	if(isInView(flagpole.x_pos, 200)) // the way out of the game
 	{
+		// a map to the next adventure
+		drawPixels(["yyyyyyyy", "y......y".replace(/\./g, 'w'), "ywwyywwy", "ywyyyywy", "yyyyyyyy", "yrwrwrwy", "yyyyyyyy"], 14540, 930, 7);
 		var x = flagpole.x_pos + 30;
 		drawGlow(x, 910, 130, 120, 220, 255, 0.7);
 		for(var i=0; i<5; i++)

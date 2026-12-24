@@ -12,7 +12,7 @@ var soundFiles = ['splash', 'burn', 'sizzle', 'freeze', 'icecrack', 'icebreak', 
 				  'powerdown', 'alarm',
 				  'zap', 'ufo', 'liftoff',
 				  'flip', 'glitch', 'powerup', 'note', 'chirp'];
-var loopFiles = ['slide', 'sled', 'wave', 'lava', 'fire', 'sea', 'castle', 'train', 'anthem', 'western', 'gallop', 'clockwork', 'rewind', 'cosmos', 'jet', 'chiptune']; // keep playing while something happens
+var loopFiles = ['slide', 'sled', 'wave', 'lava', 'fire', 'sea', 'castle', 'train', 'anthem', 'western', 'gallop', 'clockwork', 'rewind', 'cosmos', 'jet', 'chiptune', 'desert', 'storm']; // keep playing while something happens
 var loopVolumes = {}; // how loud each loop should be right now
 
 function loadGameSounds() // loads in the background, so the game does not have to wait.
@@ -127,6 +127,12 @@ function chooseLoops() // decides which loops can be heard, once every frame.
 			loopVolumes.anthem = isFightingVampire() ? 0.42 : 0.28;
 		}
 		loopVolumes.train = castle.train.isRiding && castle.train.up == 0 ? 0.3 : 0;
+	}
+	else if(level == 10)
+	{
+		loopVolumes.desert = isFightingMummy() || desert.camel.isRiding || desert.stone.isOn ? 0.36 : 0.26;
+		loopVolumes.gallop = desert.camel.isRiding && desert.camel.up == 0 ? 0.2 : 0;
+		loopVolumes.storm = abs(desert.wind) > 1 ? 0.3 : (getStorm() == 1 ? 0.12 : 0);
 	}
 	else if(level == 9)
 	{

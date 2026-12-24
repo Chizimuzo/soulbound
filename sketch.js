@@ -126,6 +126,7 @@ function setup()
 	resetTimeProgress();
 	resetSpaceProgress();
 	resetArcadeProgress();
+	resetDesertProgress();
 	startGame();
 }
 
@@ -164,6 +165,11 @@ function draw()
 	if(level == 9) // and the video game is in level9.js
 	{
 		playArcade();
+		return;
+	}
+	if(level == 10) // and the desert is in level10.js
+	{
+		playDesert();
 		return;
 	}
 	var enemiesDrawn = false;
@@ -478,7 +484,7 @@ function keyPressed() //"key"=keyboard.
     }
     if(keyCode == 82 && (gameState == 'gameover' || gameState == 'complete')) // R key retries.
     {
-       if(level == 9 && gameState == 'complete')
+       if(level == LAST_LEVEL && gameState == 'complete')
        {
           goToLevel(1); // the whole game again.
        }
@@ -516,6 +522,10 @@ function keyPressed() //"key"=keyboard.
        {
           flipGravity();
        }
+       else if(level == 10)
+       {
+          throwBoomerang(aim.isOn ? atan2(aim.y, aim.x) : undefined);
+       }
        else
        {
           swingSword();
@@ -527,15 +537,16 @@ function keyPressed() //"key"=keyboard.
        changeForm();
        return;
     }
-    if(keyCode >= 49 && keyCode <= 48 + LAST_LEVEL) // the number keys jump to a level.
+    if(keyCode >= 48 && keyCode <= 57) // the number keys jump to a level. 0 is level 10.
     {
-       if(canPlayLevel(keyCode - 48))
+       var number = keyCode == 48 ? 10 : keyCode - 48;
+       if(canPlayLevel(number))
        {
-          goToLevel(keyCode - 48);
+          goToLevel(number);
        }
        return;
     }
-    if(keyCode == 70 && isTesting && gameState == 'playing' && !isPlummeting && !(level == 3 && fire.burn > 0) && !(level == 2 && snow.cold > 0) && !(level == 4 && sea.dead > 0) && !(level == 5 && castle.dead > 0) && !(level == 6 && west.dead > 0) && !(level == 7 && (chrono.dead > 0 || chrono.travel > 0 || chrono.isRewinding)) && !(level == 8 && (space.dead > 0 || space.launch > 0)) && !(level == 9 && arcade.dead > 0)) // F key turns flying on and off.
+    if(keyCode == 70 && isTesting && gameState == 'playing' && !isPlummeting && !(level == 3 && fire.burn > 0) && !(level == 2 && snow.cold > 0) && !(level == 4 && sea.dead > 0) && !(level == 5 && castle.dead > 0) && !(level == 6 && west.dead > 0) && !(level == 7 && (chrono.dead > 0 || chrono.travel > 0 || chrono.isRewinding)) && !(level == 8 && (space.dead > 0 || space.launch > 0)) && !(level == 9 && arcade.dead > 0) && !(level == 10 && desert.dead > 0)) // F key turns flying on and off.
     {
        isFlying = !isFlying;
        isGrounded = false;
@@ -1341,9 +1352,16 @@ function drawMessages()// the words on the screen after a game over or a finishe
 			text('Press Enter or click the game for Level 9: Inside a video game', width/2, height/2 + 16);
 			text('Press R to play Level 8 again', width/2, height/2 + 46);
 		}
-		else
+		else if(level == 9)
 		{
 			text('YOU SAVED THE GAME!', width/2, height/2 - 20);
+			textSize(20);
+			text('Press Enter or click the game for Level 10: Desert Pyramid', width/2, height/2 + 16);
+			text('Press R to play Level 9 again', width/2, height/2 + 46);
+		}
+		else
+		{
+			text('THE END! YOU ARE A LEGEND!', width/2, height/2 - 20);
 			textSize(20);
 			text('You finished the game with ' + game_score + ' coins', width/2, height/2 + 16);
 			text('Press R or click to play again from Level 1', width/2, height/2 + 46);
@@ -2092,6 +2110,7 @@ function retryGame() // resets lives and restarts the level from gameover or com
 	resetTimeProgress();
 	resetSpaceProgress();
 	resetArcadeProgress();
+	resetDesertProgress();
 	checkpoint.isReached = false; // a new game starts from the beginning.
 	startGame();
 }
@@ -2187,6 +2206,11 @@ function startGame()
 	if(level == 9)
 	{
 		startLevel9(oldCollectables, oldScore);
+		return;
+	}
+	if(level == 10)
+	{
+		startLevel10(oldCollectables, oldScore);
 		return;
 	}
 	

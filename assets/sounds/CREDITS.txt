@@ -29,7 +29,7 @@ Recordings used:
 The castle music (anthem) is a new trap beat made for this game. Its organ tune is from
 Bach's Toccata and Fugue in D minor, which is in the public domain. No recording was used.
 
-The Wild West music (western), the time machine music (clockwork), the space music (cosmos) and the video game music (chiptune) are original tunes made for this game.
+The Wild West music (western), the time machine music (clockwork), the space music (cosmos), the video game music (chiptune) and the desert music (desert) are original tunes made for this game.
 
 Because some parts are CC BY-SA 3.0, the mixed sounds in this folder are shared
 under the same licence: https://creativecommons.org/licenses/by-sa/3.0/
