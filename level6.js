@@ -22,7 +22,8 @@ var ROPE_LENGTH = 340;
 
 function resetWestProgress()
 {
-	westProgress = {hasLasso:false, bags:[false, false, false], kingBeaten:false, braked:false};
+	westProgress = {hasLasso:false, bags:[false, false, false], kingBeaten:false, braked:false,
+		caught:[false, false, false, false], jailed:[false, false, false, false]}; // the first four bandits can be arrested
 }
 
 function countBags()
@@ -68,7 +69,8 @@ function startLevel6(oldCollectables, oldScore)
 				{x:11140, y:860, w:80, h:60, isCrate:true}, {x:11290, y:ROOF, w:170, h:120, isCrate:true}, {x:11530, y:860, w:80, h:60, isCrate:true},
 				{x:15440, y:760, w:170, h:200}, {x:15610, y:810, w:430, h:150}],
 		gate:{x:14366, y:480, w:30, h:320, open:0},
-		bandits:[], vultures:[],
+		bandits:[], vultures:[], trail:[],
+		office:null, // the room of the sheriff, when the player is inside
 		king:{x:15180, lives:5, state:'walk', time:0, turn:0, hurt:0, gone:0}
 	};
 	for(var i=0; i<west.cars.length; i++)
@@ -84,7 +86,15 @@ function startLevel6(oldCollectables, oldScore)
 	{
 		var p = people[i];
 		var isCaught = p[4] == 'bag' && westProgress.bags[p[5]];
-		west.bandits.push({x:p[0], y:p[1], from:p[2], to:p[3], kind:p[4], bag:p[5], inc:1.1, facing:-1, aim:0, wait:60, time:i*50, tied:isCaught ? 99 : 0});
+		west.bandits.push({x:p[0], y:p[1], from:p[2], to:p[3], kind:p[4], bag:p[5], inc:1.1, facing:-1, aim:0, wait:60, time:i*50, tied:isCaught ? 99 : 0, follows:false, jailed:false});
+		if(i < 4 && westProgress.caught[i]) // stays on the rope after losing a life
+		{
+			var b = west.bandits[i];
+			b.tied = 99;
+			b.jailed = westProgress.jailed[i];
+			b.follows = !b.jailed;
+			b.x = checkpoint.isReached ? checkpoint.x_pos : west.x;
+		}
 	}
 	var birds = [[3040,740], [12930,610], [13200,580]];
 	for(var i=0; i<birds.length; i++)
@@ -146,6 +156,21 @@ function createWestCoins()
 // ------------------------------
 function playWest()
 {
+	if(west.office)
+	{
+		if(gameState == 'playing')
+		{
+			updateOffice();
+		}
+		if(west.office)
+		{
+			drawOffice();
+			drawWestItems();
+			checkPlayerDie();
+			drawMessages();
+			return;
+		}
+	}
 	if(gameState == 'playing')
 	{
 		if(west.dead > 0)
@@ -273,6 +298,10 @@ function moveCowboy()
 		west.vx += (go*(west.isDucking ? 1.6 : 4.7) + wind - west.vx)*0.3;
 	}
 	
+	if(newUp && enterOffice())
+	{
+		return;
+	}
 	if(newUp && pullBrake())
 	{
 		west.wasUp = true;
@@ -518,7 +547,7 @@ function findLassoGoal(angle) // the best thing to catch. Without an angle it lo
 function throwLasso(angle) // the S key, the mouse or the Lasso stick
 {
 	var r = west.rope;
-	if(!westProgress.hasLasso || west.dead > 0 || isFlying || r.wait > 0 || gameState != 'playing')
+	if(!westProgress.hasLasso || west.office || west.dead > 0 || isFlying || r.wait > 0 || gameState != 'playing')
 	{
 		return;
 	}
@@ -687,6 +716,12 @@ function catchWithLasso(goal)
 function tieBandit(b)
 {
 	b.tied = 1;
+	var number = west.bandits.indexOf(b);
+	if(number >= 0 && number < 4)
+	{
+		westProgress.caught[number] = true;
+		showWestMessage(b.x < 1760 ? "Got him! Take him to the sheriff" : "Got him! There is a sheriff next to the horse");
+	}
 	addDust(b.x, b.y - 30, [214,170,110]);
 	playSound('thud', 0.35);
 	if(b.kind == 'bag' && !westProgress.bags[b.bag])
@@ -1036,6 +1071,7 @@ function isHatchOpen(b)
 
 function updateBandits()
 {
+	updateTrail();
 	for(var i=0; i<west.bandits.length; i++)
 	{
 		var b = west.bandits[i];
@@ -1043,6 +1079,10 @@ function updateBandits()
 		if(b.tied > 0)
 		{
 			b.tied += 1;
+			if(i < 4 && !b.jailed)
+			{
+				followOnRope(b);
+			}
 			continue;
 		}
 		var dx = west.x - b.x;
@@ -1095,6 +1135,424 @@ function updateBandits()
 			hurtCowboy(15);
 		}
 	}
+}
+
+// ------------------------------
+// Taking bandits to the sheriff: they walk behind the player on a rope
+// ------------------------------
+function getPrisoners()
+{
+	return west.bandits.filter(function(b, i){ return i < 4 && b.follows; });
+}
+
+function countJailed()
+{
+	return westProgress.jailed.filter(Boolean).length;
+}
+
+function updateTrail() // remembers where the player walked
+{
+	var last = west.trail[0];
+	if(!last || dist(last.x, last.y, west.x, west.y) > 3)
+	{
+		west.trail.unshift({x:west.x, y:west.y});
+		if(west.trail.length > 90)
+		{
+			west.trail.pop();
+		}
+	}
+}
+
+function followOnRope(b)
+{
+	if(west.horse.isRiding) // too fast for them, so they sit down and wait
+	{
+		b.follows = false;
+		b.y = WEST_FLOOR;
+		b.x = max(b.x, 3760);
+		return;
+	}
+	if(!b.follows)
+	{
+		b.follows = b.tied > 30 && abs(west.x - b.x) < 420 && west.x < HORSE_START;
+		return;
+	}
+	var place = getPrisoners().indexOf(b);
+	var goal = west.trail[min(west.trail.length - 1, (place + 1)*10)];
+	var step = constrain(goal.x - b.x, -9, 9);
+	if(west.trail.length < 12 && abs(goal.x - b.x) < 44*(place + 1)) // no trail yet
+	{
+		step = 0;
+	}
+	b.stands = abs(step) < 0.5;
+	b.x += step;
+	b.y += constrain(goal.y - b.y, -14, 14);
+	if(!b.stands)
+	{
+		b.facing = step < 0 ? -1 : 1;
+	}
+}
+
+function drawPrisonerRope()
+{
+	var list = getPrisoners();
+	var from_x = west.x;
+	var from_y = west.y - 36;
+	push();
+	noFill();
+	stroke(224,180,104);
+	strokeWeight(4);
+	for(var i=0; i<list.length; i++)
+	{
+		var to_y = list[i].y - 36;
+		bezier(from_x, from_y, from_x, from_y + 18, list[i].x, to_y + 18, list[i].x, to_y);
+		from_x = list[i].x;
+		from_y = to_y;
+	}
+	pop();
+}
+
+function getOfficeDoor() // the door the player stands in front of, or 0
+{
+	var doors = [365, 3896];
+	for(var i=0; i<doors.length; i++)
+	{
+		if(abs(west.x - doors[i]) < 42 && west.y > WEST_FLOOR - 10)
+		{
+			return doors[i];
+		}
+	}
+	return 0;
+}
+
+function enterOffice()
+{
+	var door = getOfficeDoor();
+	if(door == 0 || !west.isGrounded)
+	{
+		return false;
+	}
+	dropRope();
+	west.rope.state = 'idle';
+	west.vx = 0;
+	west.bullets = [];
+	west.office = {door:door, x:170, vx:0, y:0, vy:0, time:0, gate:0, isPutting:false, happy:0, people:getPrisoners(), old_x:gameChar_x, old_y:gameChar_y};
+	for(var i=0; i<west.office.people.length; i++)
+	{
+		west.office.people[i].room_x = 130 - i*40;
+	}
+	playSound('door', 0.4);
+	return true;
+}
+
+function leaveOffice()
+{
+	var o = west.office;
+	gameChar_x = o.old_x;
+	gameChar_y = o.old_y;
+	west.office = null;
+	west.x = o.door;
+	west.trail = [];
+	west.safe = 90;
+	west.wasUp = true;
+	west.wasSpace = true;
+	playSound('door', 0.4);
+}
+
+function updateOffice()
+{
+	var o = west.office;
+	var up = keyIsDown(UP_ARROW);
+	var space = keyIsDown(32);
+	o.time += 1;
+	west.message = max(0, west.message - 1);
+	o.happy = max(0, o.happy - 1);
+	var go = (isRight ? 1 : 0) - (isLeft ? 1 : 0);
+	if(go != 0)
+	{
+		west.facing = go;
+	}
+	o.vx += (go*4.7 - o.vx)*0.3;
+	o.x = constrain(o.x + o.vx, 60, 575);
+	var isAtDoor = o.x < 200;
+	if(isFlying || (up && !west.wasUp && isAtDoor && !o.isPutting))
+	{
+		leaveOffice();
+		return;
+	}
+	if(((space && !west.wasSpace) || (up && !west.wasUp && !isAtDoor)) && o.y == 0)
+	{
+		o.vy = 10;
+		jumpSound.play();
+	}
+	west.wasUp = up;
+	west.wasSpace = space;
+	o.vy -= 0.5;
+	o.y = max(0, o.y + o.vy);
+	if(o.y == 0)
+	{
+		o.vy = 0;
+	}
+	isFalling = o.y > 0;
+	
+	if(o.people.length > 0 && o.x > 400 && !o.isPutting)
+	{
+		o.isPutting = true;
+		playSound('stone', 0.3);
+	}
+	o.gate = constrain(o.gate + (o.isPutting ? 0.05 : -0.08), 0, 1);
+	var areIn = true;
+	for(var i=0; i<o.people.length; i++)
+	{
+		var b = o.people[i];
+		b.time += 1;
+		var goal = o.isPutting ? getCellPlace(b) : o.x - 58*(i + 1);
+		var step = constrain(goal - b.room_x, -7, 7);
+		if(o.isPutting && o.gate < 1)
+		{
+			step = 0;
+		}
+		b.room_x += step;
+		b.stands = abs(step) < 0.5;
+		if(!b.stands)
+		{
+			b.facing = step < 0 ? -1 : 1;
+		}
+		areIn = areIn && o.isPutting && abs(goal - b.room_x) < 3;
+	}
+	if(o.people.length > 0 && areIn)
+	{
+		lockThemUp();
+	}
+}
+
+function getCellPlace(b)
+{
+	return 712 + west.bandits.indexOf(b)*66;
+}
+
+function lockThemUp()
+{
+	var o = west.office;
+	for(var i=0; i<o.people.length; i++)
+	{
+		var b = o.people[i];
+		b.jailed = true;
+		b.follows = false;
+		westProgress.jailed[west.bandits.indexOf(b)] = true;
+	}
+	var coins = o.people.length*3;
+	game_score += coins;
+	o.people = [];
+	o.isPutting = false;
+	o.happy = 200;
+	west.energy = 100;
+	if(!checkpoint.isReached || checkpoint.x_pos < o.door)
+	{
+		checkpoint.isReached = true;
+		checkpoint.x_pos = o.door;
+	}
+	playSound('thud', 0.5);
+	coinSound.play();
+	if(countJailed() == 4)
+	{
+		lives += 1;
+		levelcompleteSound.play();
+		showWestMessage("All four arrested! +" + coins + " coins and an extra life");
+	}
+	else
+	{
+		showWestMessage("Locked up! The sheriff gives you " + coins + " coins");
+	}
+}
+
+function drawOffice()
+{
+	var o = west.office;
+	var ground = 470;
+	push();
+	noStroke();
+	background(150,98,66);
+	fill(132,84,58);
+	for(var y=30; y<ground; y+=40) // wooden walls
+	{
+		rect(0, y, width, 4);
+	}
+	fill(98,60,46);
+	rect(0, 0, width, 16);
+	rect(0, ground - 14, width, 16);
+	fill(116,74,54); // the floor
+	rect(0, ground, width, height - ground);
+	fill(96,60,46);
+	for(var i=0; i<4; i++)
+	{
+		rect(0, ground + 24 + i*26, width, 3);
+	}
+	// the door to the street
+	fill(82,48,42);
+	rect(72, ground - 176, 116, 176, 4);
+	fill(250,190,120);
+	rect(82, ground - 166, 96, 166);
+	fill(236,176,104);
+	rect(82, ground - 34, 96, 34);
+	fill(206,122,84);
+	ellipse(150, ground - 34, 60, 50);
+	fill(236,176,104);
+	rect(82, ground - 30, 96, 30);
+	// the wanted posters
+	var coats = [[86,104,72], [86,104,72], [86,104,72], [54,48,66]];
+	for(var i=0; i<4; i++)
+	{
+		var x = 226 + i*84;
+		fill(240,216,164);
+		rect(x, 215, 70, 92, 2);
+		fill(90,54,44);
+		textAlign(CENTER);
+		textFont("Georgia");
+		textSize(13);
+		text("WANTED", x + 35, 231);
+		fill(coats[i][0], coats[i][1], coats[i][2]);
+		rect(x + 19, 279, 32, 16, 4);
+		fill(232,184,144);
+		ellipse(x + 35, 268, 23, 23);
+		fill(196,40,48);
+		rect(x + 24, 268, 22, 10, 3);
+		drawHat(x + 35, 260, 0.8, i == 3 ? [34,30,42] : [92,62,50]);
+		if(westProgress.jailed[i])
+		{
+			push();
+			translate(x + 35, 268);
+			rotate(-0.3);
+			noFill();
+			stroke(200,30,40);
+			strokeWeight(3);
+			rect(-36, -13, 72, 25, 4);
+			noStroke();
+			fill(200,30,40);
+			textStyle(BOLD);
+			textSize(15);
+			text("CAUGHT", 0, 6);
+			pop();
+		}
+	}
+	// a lamp and the desk of the sheriff
+	drawGlow(440, 350, 150, 255, 214, 120, 0.35);
+	push();
+	translate(470, ground);
+	scale(1.35);
+	drawTownPerson(0, 0, [70,90,150], o.happy > 0);
+	pop();
+	fill(104,62,44);
+	rect(396, ground - 52, 140, 52, 4);
+	fill(140,88,58);
+	rect(386, ground - 62, 160, 13, 4);
+	fill(255,214,80);
+	ellipse(466, ground - 26, 26, 26);
+	fill(240,232,210); // papers and a cup
+	rect(410, ground - 67, 32, 5);
+	fill(200,60,60);
+	rect(510, ground - 78, 16, 16, 3);
+	// the cell
+	fill(108,102,112);
+	rect(640, 120, 384, ground - 120);
+	fill(94,88,98);
+	for(var j=0; j<9; j++)
+	{
+		for(var i=0; i<7; i++)
+		{
+			rect(644 + i*62 - (j % 2)*30 + (j % 2 && i == 0 ? 30 : 0), 126 + j*38, j % 2 && i == 0 ? 26 : 56, 32, 4);
+		}
+	}
+	fill(250,190,120); // a small window with bars
+	rect(800, 160, 90, 62);
+	fill(60,56,66);
+	for(var i=0; i<4; i++)
+	{
+		rect(814 + i*20, 160, 5, 62);
+	}
+	fill(90,60,48); // a bench
+	rect(672, ground - 30, 330, 9, 3);
+	rect(690, ground - 24, 9, 24);
+	rect(970, ground - 24, 9, 24);
+	
+	for(var i=0; i<4; i++)
+	{
+		var b = west.bandits[i];
+		if(b.jailed)
+		{
+			drawRoomBandit(b, getCellPlace(b), ground, true);
+		}
+		else if(o.people.indexOf(b) >= 0 && b.room_x > 610)
+		{
+			drawRoomBandit(b, b.room_x, ground, false);
+		}
+	}
+	fill(58,56,68); // the bars. The first part slides open
+	rect(632, 112, 392, 14);
+	rect(632, ground - 8, 392, 10);
+	for(var i=0; i<14; i++)
+	{
+		var x = 640 + i*29;
+		rect(i < 4 ? x + (756 - x)*o.gate : x, 120, 8, ground - 120);
+	}
+	
+	// everybody who is still outside the cell
+	push();
+	noFill();
+	stroke(224,180,104);
+	strokeWeight(5);
+	var from = o.x;
+	for(var i=0; i<o.people.length && !o.isPutting; i++)
+	{
+		var b = o.people[i];
+		bezier(from, ground - 54 - o.y*(i == 0 ? 1 : 0), from, ground - 30, b.room_x, ground - 30, b.room_x, ground - 54);
+		from = b.room_x;
+	}
+	pop();
+	for(var i=0; i<o.people.length; i++)
+	{
+		if(o.people[i].room_x <= 610)
+		{
+			drawRoomBandit(o.people[i], o.people[i].room_x, ground, false);
+		}
+	}
+	push();
+	translate(o.x, ground - o.y);
+	scale(1.4);
+	gameChar_x = 0;
+	gameChar_y = 0;
+	drawGameChar();
+	drawHat(2, -73, 0.9, [168,104,60]);
+	pop();
+	gameChar_x = o.old_x;
+	gameChar_y = o.old_y;
+	
+	if(o.happy > 0)
+	{
+		drawWestHint(470, ground - 152, "Great work, partner!");
+	}
+	else if(o.people.length > 0 && !o.isPutting)
+	{
+		drawWestHint(470, ground - 152, "Bring " + (o.people.length > 1 ? "them" : "him") + " to me!");
+	}
+	else if(!o.isPutting && countJailed() < 4)
+	{
+		drawWestHint(470, ground - 152, "Tie up the bandits and bring them here");
+	}
+	if(o.x < 200 && o.people.length == 0)
+	{
+		drawWestHint(150, ground - 200, "Press Up to go out");
+	}
+	pop();
+}
+
+function drawRoomBandit(b, x, y, isJailed)
+{
+	push();
+	translate(x, y);
+	scale(1.4);
+	drawBandit({x:0, y:0, kind:b.kind, facing:isJailed ? -1 : b.facing, tied:isJailed ? 0 : 9, follows:true, stands:isJailed || b.stands, aim:0, time:b.time, isPrisoner:true});
+	pop();
 }
 
 function updateVultures()
@@ -1503,7 +1961,7 @@ function drawWest()
 	}
 	for(var i=0; i<west.bandits.length; i++)
 	{
-		if(isInView(west.bandits[i].x, 90))
+		if(isInView(west.bandits[i].x, 90) && !west.bandits[i].jailed)
 		{
 			drawBandit(west.bandits[i]);
 		}
@@ -1512,6 +1970,7 @@ function drawWest()
 	drawRiders();
 	drawVultures();
 	drawCowboy();
+	drawPrisonerRope();
 	drawRope();
 	drawWestFlyers();
 	drawBridges(true);
@@ -1700,6 +2159,7 @@ function drawCactus(x, y, size)
 
 function drawTown()
 {
+	drawWestHouse(3768, 256, 250, [172,104,74], "SHERIFF", 0); // the second sheriff, next to the horse
 	if(west.x > 3400)
 	{
 		return;
@@ -1730,7 +2190,6 @@ function drawTown()
 	drawCactus(2200, WEST_FLOOR + 3, 1.2);
 	drawCactus(2560, WEST_FLOOR + 3, 0.9);
 	drawCactus(3000, WEST_FLOOR + 3, 0.7);
-	drawCactus(3780, WEST_FLOOR + 3, 1.1);
 }
 
 function drawWestHouse(x, w, h, c, words, kind)
@@ -2488,15 +2947,16 @@ function drawBandit(b)
 	translate(b.x, b.y);
 	noStroke();
 	var hide = b.kind == 'hatch' && b.tied == 0 ? 24 : 0;
-	if(b.tied > 0) // sits on the roof, wrapped in rope
+	var sits = b.tied > 0 && !b.follows;
+	if(sits) // sits on the roof, wrapped in rope
 	{
 		translate(0, 14);
 	}
 	scale(b.facing, 1);
 	var coat = b.kind == 'bag' ? [54,48,66] : (b.kind == 'hatch' ? [150,60,50] : [86,104,72]);
-	var step = b.aim > 0 || b.tied > 0 || hide ? 0 : 5*sin(b.time*0.2);
+	var step = b.aim > 0 || sits || hide || b.stands ? 0 : 5*sin(b.time*0.2);
 	fill(60,46,56);
-	if(b.tied > 0)
+	if(sits)
 	{
 		rect(-2, -22, 26, 8, 3);
 		rect(18, -22, 8, 12, 3);
@@ -2517,7 +2977,7 @@ function drawBandit(b)
 	quad(-12, -63, 13, -63, 9, -50, -8, -50);
 	triangle(-12, -62, -22, -58, -20, -50);
 	fill(30,20,26);
-	if(b.tied > 0)
+	if(sits)
 	{
 		textSize(13);
 		text("x x", -4, -65);
@@ -2542,6 +3002,12 @@ function drawBandit(b)
 			rect(-17, -49 + i*7, 34, 4, 2);
 		}
 	}
+	else if(b.isPrisoner) // holds the bars
+	{
+		fill(232,184,144);
+		rect(4, -50, 20, 7, 3);
+		rect(4, -40, 20, 7, 3);
+	}
 	else if(b.kind != 'hatch')
 	{
 		var isUp = b.aim > 0;
@@ -2557,7 +3023,7 @@ function drawBandit(b)
 		rect(-21, -78, 7, 28, 4);
 		rect(14, -78, 7, 28, 4);
 	}
-	if(b.kind == 'bag' && b.tied == 0)
+	if(b.kind == 'bag' && b.tied == 0 && !b.isPrisoner)
 	{
 		drawGoldBag(-22, -34, 0.8);
 	}
@@ -3081,6 +3547,14 @@ function drawWestHints()
 	{
 		drawWestHint(x, top, bridge < 330 ? "DUCK! Hold Down" : "Low bridge ahead!");
 	}
+	else if(getOfficeDoor() > 0 && getPrisoners().length > 0)
+	{
+		drawWestHint(x, top, "Press Up to take " + (getPrisoners().length > 1 ? "them" : "him") + " to the sheriff");
+	}
+	else if(x < 1590 && x > 420 && getPrisoners().length > 0)
+	{
+		drawWestHint(x, top, "< The sheriff is this way");
+	}
 	else if(x > 560 && x < 1100 && west.bandits[0].tied == 0)
 	{
 		drawWestHint(x, top, "Catch him with your lasso! Duck under his shots");
@@ -3141,6 +3615,14 @@ function drawWestItems() // coins, energy and the objective.
 			fill(130,96,92);
 			ellipse(404 + i*28, 55, 19, 19);
 		}
+	}
+	if(west.x < HORSE_START + 200 && westProgress.hasLasso && !west.horse.isRiding)
+	{
+		fill(60,26,34,210);
+		rect(186, 78, 150, 28, 10);
+		fill(255);
+		textSize(15);
+		text("Arrested: " + countJailed() + " of 4", 200, 97);
 	}
 	if(isFightingKing())
 	{
