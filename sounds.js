@@ -10,8 +10,9 @@ var soundFiles = ['splash', 'burn', 'sizzle', 'freeze', 'icecrack', 'icebreak', 
 				  'shot', 'neigh', 'screech', 'twang', 'brake',
 				  'timeback', 'timeslow', 'timefast', 'portal', 'roar', 'laser', 'clang', 'bell',
 				  'hookshot', 'kick', 'powerdown', 'alarm',
-				  'zap', 'ufo', 'liftoff'];
-var loopFiles = ['slide', 'sled', 'wave', 'lava', 'fire', 'sea', 'castle', 'train', 'anthem', 'western', 'gallop', 'clockwork', 'rewind', 'neon', 'cosmos', 'jet']; // keep playing while something happens
+				  'zap', 'ufo', 'liftoff',
+				  'flip', 'glitch', 'powerup'];
+var loopFiles = ['slide', 'sled', 'wave', 'lava', 'fire', 'sea', 'castle', 'train', 'anthem', 'western', 'gallop', 'clockwork', 'rewind', 'neon', 'cosmos', 'jet', 'chiptune']; // keep playing while something happens
 var loopVolumes = {}; // how loud each loop should be right now
 
 function loadGameSounds() // loads in the background, so the game does not have to wait.
@@ -51,7 +52,7 @@ function playNear(name, x, volume) // quieter when it happens far from the playe
 
 function chooseLoops() // decides which loops can be heard, once every frame.
 {
-	loopVolumes = {slide:0, sled:0, wave:0, lava:0, fire:0, sea:0, castle:0, train:0, anthem:0, western:0, gallop:0, clockwork:0, rewind:0, neon:0, cosmos:0, jet:0};
+	loopVolumes = {slide:0, sled:0, wave:0, lava:0, fire:0, sea:0, castle:0, train:0, anthem:0, western:0, gallop:0, clockwork:0, rewind:0, neon:0, cosmos:0, jet:0, chiptune:0};
 	if(gameState != 'playing')
 	{
 		return;
@@ -83,6 +84,10 @@ function chooseLoops() // decides which loops can be heard, once every frame.
 			loopVolumes.anthem = isFightingVampire() ? 0.42 : 0.28;
 		}
 		loopVolumes.train = castle.train.isRiding && castle.train.up == 0 ? 0.3 : 0;
+	}
+	else if(level == 10)
+	{
+		loopVolumes.chiptune = arcadeProgress.glitchBeaten ? 0.14 : (isFightingGlitch() || arcade.board.isRiding ? 0.32 : 0.24);
 	}
 	else if(level == 9)
 	{

@@ -866,6 +866,12 @@ function updateSpaceWorld()
 	{
 		loseInSpace("Out of energy!");
 	}
+	if(!c.hasConsole && spaceProgress.shipBeaten && c.x > 14985) // an old game console, level 10 is next
+	{
+		c.hasConsole = true;
+		showSpaceMessage("A game console? It says: LET ME OUT!");
+		playSound('portal', 0.35);
+	}
 	if(c.x > flagpole.x_pos - 40 && c.dead == 0 && (isFlying || spaceProgress.shipBeaten))
 	{
 		c.launch = 1;
@@ -1365,6 +1371,16 @@ function drawSpaceWorld()
 	drawMoonGround();
 	drawSpaceThings();
 	drawSpaceLamps();
+	if(!space.hasConsole && spaceProgress.shipBeaten && isInView(15000, 60))
+	{
+		drawGlow(15000, MOON_Y - 40, 60, 255, 90, 200, 0.8);
+		fill(200,204,226);
+		rect(14984, MOON_Y - 66 + 3*sin(frameCount*0.07), 32, 50, 4);
+		fill(frameCount % 30 < 15 ? color(110,255,160) : color(40,110,80));
+		rect(14989, MOON_Y - 61 + 3*sin(frameCount*0.07), 22, 18);
+		fill(232,60,74);
+		ellipse(15009, MOON_Y - 30 + 3*sin(frameCount*0.07), 7, 7);
+	}
 	for(var i=0; i<collectables.length; i++)
 	{
 		if(!collectables[i].isFound && isInView(collectables[i].x_pos, 40))
