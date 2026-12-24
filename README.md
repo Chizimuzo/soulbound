@@ -27,9 +27,7 @@ A side-scrolling platformer built from scratch in JavaScript with p5.js. Ten wor
 
 10. **Sands of Eternity:** Journey through ancient desert sands, master the art of the boomerang, race camels across the dunes and awaken a colossal mummy guarding the pyramid.
 
-Each world unlocks when the previous one is completed. Your progress is saved in the browser, allowing you to pick up where you left off
-
-Each level opens when the one before it is complete. The browser remembers how far you got.
+Each world unlocks when the previous one is completed. Your progress is saved in the browser, allowing you to pick up where you left off.
 
 ## Controls
 | Computer | What it does |
