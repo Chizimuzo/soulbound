@@ -122,6 +122,7 @@ function setup()
 	resetWestProgress();
 	resetTimeProgress();
 	resetCityProgress();
+	resetSpaceProgress();
 	startGame();
 }
 
@@ -155,6 +156,11 @@ function draw()
 	if(level == 8) // and robot city is in level8.js
 	{
 		playCity();
+		return;
+	}
+	if(level == 9) // and space is in level9.js
+	{
+		playSpace();
 		return;
 	}
 	var enemiesDrawn = false;
@@ -464,7 +470,7 @@ function keyPressed() //"key"=keyboard.
 {
     if(keyCode == 82 && (gameState == 'gameover' || gameState == 'complete')) // R key retries.
     {
-       if(level == 8 && gameState == 'complete')
+       if(level == 9 && gameState == 'complete')
        {
           goToLevel(1); // the whole game again.
        }
@@ -476,7 +482,7 @@ function keyPressed() //"key"=keyboard.
     }
     if(keyCode == 13 && gameState == 'complete') // Enter key goes on to the next level.
     {
-       goToLevel(level < 8 ? level + 1 : 1);
+       goToLevel(level < 9 ? level + 1 : 1);
        return;
     }
     if(keyCode == 83) // S key swings the sword or shoots.
@@ -498,18 +504,22 @@ function keyPressed() //"key"=keyboard.
        {
           throwHook(aim.isOn ? atan2(aim.y, aim.x) : undefined);
        }
+       else if(level == 9)
+       {
+          fireBlaster(aim.isOn ? atan2(aim.y, aim.x) : undefined);
+       }
        else
        {
           swingSword();
        }
        return;
     }
-    if(keyCode >= 49 && keyCode <= 56) // testing: the keys 1 to 8 jump to a level.
+    if(keyCode >= 49 && keyCode <= 57) // testing: the keys 1 to 9 jump to a level.
     {
        goToLevel(keyCode - 48);
        return;
     }
-    if(keyCode == 70 && gameState == 'playing' && !isPlummeting && !(level == 3 && fire.burn > 0) && !(level == 2 && snow.cold > 0) && !(level == 4 && sea.dead > 0) && !(level == 5 && castle.dead > 0) && !(level == 6 && west.dead > 0) && !(level == 7 && (chrono.dead > 0 || chrono.travel > 0 || chrono.isRewinding)) && !(level == 8 && city.dead > 0)) // F key turns flying on and off.
+    if(keyCode == 70 && gameState == 'playing' && !isPlummeting && !(level == 3 && fire.burn > 0) && !(level == 2 && snow.cold > 0) && !(level == 4 && sea.dead > 0) && !(level == 5 && castle.dead > 0) && !(level == 6 && west.dead > 0) && !(level == 7 && (chrono.dead > 0 || chrono.travel > 0 || chrono.isRewinding)) && !(level == 8 && city.dead > 0) && !(level == 9 && (space.dead > 0 || space.launch > 0))) // F key turns flying on and off.
     {
        isFlying = !isFlying;
        isGrounded = false;
@@ -1529,9 +1539,16 @@ function drawMessages()// the words on the screen after a game over or a finishe
 			text('Press Enter or click the game for Level 8: Robot City', width/2, height/2 + 16);
 			text('Press R to play Level 7 again', width/2, height/2 + 46);
 		}
-		else
+		else if(level == 8)
 		{
 			text('THE ROBOTS ARE FREE!', width/2, height/2 - 20);
+			textSize(20);
+			text('Press Enter or click the game for Level 9: Space', width/2, height/2 + 16);
+			text('Press R to play Level 8 again', width/2, height/2 + 46);
+		}
+		else
+		{
+			text('YOU ARE FLYING HOME!', width/2, height/2 - 20);
 			textSize(20);
 			text('You finished the game with ' + game_score + ' coins', width/2, height/2 + 16);
 			text('Press R or click to play again from Level 1', width/2, height/2 + 46);
@@ -2287,6 +2304,7 @@ function retryGame() // resets lives and restarts the level from gameover or com
 	resetWestProgress();
 	resetTimeProgress();
 	resetCityProgress();
+	resetSpaceProgress();
 	checkpoint.isReached = false; // a new game starts from the beginning.
 	startGame();
 }
@@ -2299,7 +2317,7 @@ function mousePressed() // click to retry when gameover or complete.
 	}
 	else if(gameState == 'complete')
 	{
-		goToLevel(level < 8 ? level + 1 : 1);
+		goToLevel(level < 9 ? level + 1 : 1);
 	}
 	else if(gameState == 'gameover')
 	{
@@ -2370,6 +2388,11 @@ function startGame()
 	if(level == 8)
 	{
 		startLevel8(oldCollectables, oldScore);
+		return;
+	}
+	if(level == 9)
+	{
+		startLevel9(oldCollectables, oldScore);
 		return;
 	}
 	

@@ -2,7 +2,7 @@ SOUND CREDITS
 
 The sounds in this folder were mixed for this game. Some parts were made from
 scratch (splash, wind, whooshes, chimes, rumbles, bubbles, sea creatures
-everything in the haunted castle in the Wild West, in the time machine and in Robot City). The recorded parts come from
+everything in the haunted castle in the Wild West, in the time machine, in Robot City and in space). The recorded parts come from
 Minetest Game (https://github.com/luanti-org/minetest_game) and were cut,
 layered and changed in volume.
 
@@ -29,7 +29,7 @@ Recordings used:
 The castle music (anthem) is a new trap beat made for this game. Its organ tune is from
 Bach's Toccata and Fugue in D minor, which is in the public domain. No recording was used.
 
-The Wild West music (western), the time machine music (clockwork) and the Robot City music (neon) are original tunes made for this game.
+The Wild West music (western), the time machine music (clockwork) the Robot City music (neon) and the space music (cosmos) are original tunes made for this game.
 
 Because some parts are CC BY-SA 3.0, the mixed sounds in this folder are shared
 under the same licence: https://creativecommons.org/licenses/by-sa/3.0/

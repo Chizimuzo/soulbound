@@ -20,10 +20,11 @@ window.addEventListener('pointerdown', function(e)
 	aim.isTouch = e.pointerType == 'touch';
 });
 
-function hasAimTool() // the ice staff, the bubble blaster, the lantern, the lasso or the hook
+function hasAimTool() // the ice staff, the bubble blaster, the lantern, the lasso, the hook or the laser
 {
 	return (level == 3 && fireProgress.hasStaff) || (level == 4 && seaProgress.hasBlaster) || (level == 5 && castleProgress.hasLantern) ||
-		   (level == 6 && westProgress.hasLasso) || (level == 8 && cityProgress.hasBoots);
+		   (level == 6 && westProgress.hasLasso) || (level == 8 && cityProgress.hasBoots) ||
+		   (level == 9 && spaceProgress.hasBlaster);
 }
 
 function isMouseInGame()

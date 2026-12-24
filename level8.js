@@ -800,6 +800,12 @@ function updateCityWorld()
 	{
 		loseInCity("Out of energy!");
 	}
+	if(!c.hasSignal && cityProgress.kingBeaten && c.x > 18255) // a small radio, level 9 is next
+	{
+		c.hasSignal = true;
+		showCityMessage("A radio call from the Moon: HELP, ALIENS!");
+		playSound('portal', 0.35);
+	}
 	if(c.x > flagpole.x_pos - 15 && c.dead == 0)
 	{
 		flagpole.isReached = true;
@@ -1253,6 +1259,19 @@ function drawCityWorld()
 	drawCityThings();
 	drawSkyCars();
 	drawCityLamps();
+	if(!city.hasSignal && cityProgress.kingBeaten && isInView(18270, 60)) // the radio
+	{
+		var y = TRACK_Y - 40 + 3*sin(frameCount*0.07);
+		drawGlow(18270, y, 60, 130, 170, 255, 0.8);
+		fill(220,226,244);
+		rect(18248, y - 14, 44, 30, 6);
+		fill(255,140,40);
+		ellipse(18260, y + 1, 16, 16);
+		fill(60,66,108);
+		rect(18273, y - 6, 14, 5, 2);
+		rect(18273, y + 4, 14, 5, 2);
+		rect(18286, y - 34, 3, 22);
+	}
 	for(var i=0; i<collectables.length; i++)
 	{
 		if(!collectables[i].isFound && isInView(collectables[i].x_pos, 40))
