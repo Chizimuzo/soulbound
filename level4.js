@@ -1114,6 +1114,7 @@ function drawSea()
 	drawSeaSurface();
 	drawFishSchools();
 	drawShipBack();
+	drawSeaAnimals();
 	drawPalaceBack();
 	drawSeaGround();
 	for(var i=0; i<sea.solids.length; i++)
@@ -2425,6 +2426,7 @@ function drawSwimmer()
 	var back = sea.dead > 0 ? -2.4 : -0.5 + kick*0.5;
 	var front = sea.dead > 0 ? 2.4 : (seaProgress.hasBlaster || sea.dolphin.isRiding ? 1.3 : 0.6 - kick*0.6);
 	drawSoul(0, 37, {arms:[back, front], legs:legs, noFlame:true, world:sea.x*sea.facing});
+	drawChange(0, 37);
 	pop();
 	
 	// the helmet and the blaster stay the right way up

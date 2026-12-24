@@ -384,7 +384,7 @@ function checkWestFall()
 	}
 }
 
-function leapsOff(go, isNew, angle, turn, isHeldOk) // the left and right buttons jump off a swing, in levels 6 and 8.
+function leapsOff(go, isNew, angle, turn, isHeldOk) // the left and right buttons jump off a swing, in level 6.
 {
 	if(go == 0 || turn*go <= 0) // only while swinging that way
 	{

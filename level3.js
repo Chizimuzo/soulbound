@@ -404,7 +404,7 @@ function drawBurningPlayer()
 	}
 	var wave = 0.5*sin(t*0.7); // the arms wave in the air
 	var ash = burnt(255,250,235);
-	drawSoul(0, 0, {arms:[-2.5 - wave, 2.5 + wave], legs:[-0.2, 0.2], world:t*3,
+	drawSoul(0, 0, {arms:[-2.5 - wave, 2.5 + wave], legs:[-0.2, 0.2], isScared:true, world:t*3,
 		core:[floor(red(ash)), floor(green(ash)), floor(blue(ash))], light:[255, floor(150 - 40*black), 50]});
 	if(black > 0.5) // glowing cracks in the charcoal
 	{

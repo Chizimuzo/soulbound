@@ -1,8 +1,9 @@
 // ------------------------------------------------------------
-// THE PLAYER: a white glowing soul with small stars inside and a flame for a head.
+// THE PLAYER has two forms: a human, or a white glowing soul with stars inside.
 // Every level draws the player with drawSoul(), only the pose is different.
 // ------------------------------------------------------------
-var soulFeet = [];  // where the feet are now, for the rocket boots
+var isSoul = true;     // the H key changes between the soul and the human
+var changeTime = 0;    // the flash after changing
 var soulStars = []; // {x, y, size, speed} the stars inside the body
 for(var i=0; i<38; i++)
 {
@@ -13,6 +14,11 @@ for(var i=0; i<38; i++)
 // pose: {arms, legs, wind, core, light, world, noFlame}. core is the colour inside, light is the glow
 function drawSoul(x, y, pose)
 {
+	if(!isSoul)
+	{
+		drawHuman(x, y, pose);
+		return;
+	}
 	var c = drawingContext;
 	var strength = c.globalAlpha;
 	var light = pose.light || [110,160,255];
@@ -149,15 +155,36 @@ function getSoulPose(go, isInAir, world) // how the arms and legs move
 
 function drawGameChar() // Function to draw the game character.
 {
+	if(!isSoul)
+	{
+		push();
+		stroke(50);
+		strokeWeight(1);
+		drawHumanChar();
+		pop();
+		drawChange(gameChar_x, gameChar_y);
+		return;
+	}
 	var go = (isRight ? 1 : 0) - (isLeft ? 1 : 0);
 	var pose = getSoulPose(go, isFalling || isPlummeting, gameChar_world_x);
-	pose.noFlame = level == 9 || (level == 3 && fire.hasHelmet) || (level == 6 && westProgress.hasLasso);
-	soulFeet = [{x:gameChar_x - 6 + 26*sin(pose.legs[0]), y:gameChar_y - 28 + 26*cos(pose.legs[0])}, {x:gameChar_x + 6 + 26*sin(pose.legs[1]), y:gameChar_y - 28 + 26*cos(pose.legs[1])}];
+	pose.noFlame = level == 8 || (level == 3 && fire.hasHelmet) || (level == 6 && westProgress.hasLasso);
 	drawSoul(gameChar_x, gameChar_y, pose);
+	drawChange(gameChar_x, gameChar_y);
 }
 
-function drawLifeToken(x, y) // a small soul for every life
+function drawLifeToken(x, y) // a small soul or person for every life
 {
+	if(!isSoul)
+	{
+		push();
+		stroke(50);
+		fill(255,222,173);
+		ellipse(x, y - 4, 25);
+		fill(255,127,80);
+		rect(x - 7, y + 8, 15, 20, 2);
+		pop();
+		return;
+	}
 	var c = drawingContext;
 	push();
 	c.save();
@@ -177,4 +204,329 @@ function drawLifeToken(x, y) // a small soul for every life
 	drawSoulStar(0, 13, 6);
 	c.restore();
 	pop();
+}
+
+// ------------------------------
+// The human form, the first look of the game character
+// ------------------------------
+function drawHumanChar() // Function to draw the game character as a human.
+{   
+	if(isLeft && isFalling) // jumping-left code
+	{   
+		fill(255,222,173);//left hand 
+		rect(gameChar_x - 3,
+			 gameChar_y - 85, 7, 25, 100);
+		
+		fill(255,222,173);//head
+		ellipse(gameChar_x + 2.5,
+				gameChar_y - 64, 25);
+		
+		fill(255,127,80);//body
+		rect(gameChar_x - 5 ,
+			 gameChar_y - 52, 15, 27, 2);
+		
+		fill(255,222,173);//right hand
+		rect(gameChar_x + 1,
+			 gameChar_y - 75, 7, 25, 100);
+		
+		fill(64,64,64);//left leg
+		quad(gameChar_x - 7,gameChar_y - 9, //left bottom
+			 gameChar_x - 4, gameChar_y - 24.5, //left top
+			 gameChar_x + 2, gameChar_y - 24.5, //right top
+			 gameChar_x - 2, gameChar_y - 9 ); //right bottom
+		
+		fill(264,264,264);//left shoe
+		quad(gameChar_x - 9,gameChar_y - 6, //left bottom
+			 gameChar_x - 7, gameChar_y - 9, //left top
+			 gameChar_x - 2, gameChar_y - 9, //right top
+			 gameChar_x - 2.5, gameChar_y - 6 ); //right bottom
+		
+		fill(64,64,64);//right leg
+		quad(gameChar_x + 10.5,gameChar_y - 3, //left bottom
+			 gameChar_x + 4.5, gameChar_y - 24.5, //left top
+			 gameChar_x + 10, gameChar_y - 24.5, //right top
+			 gameChar_x + 15.5, gameChar_y - 5 ); //right bottom
+		
+		fill(264,624,264);//right shoe
+		quad(gameChar_x + 9,gameChar_y - 2, //left bottom
+			 gameChar_x + 10, gameChar_y - 6, //left top
+			 gameChar_x + 15, gameChar_y - 8, //right top
+			 gameChar_x + 16, gameChar_y - 5 ); //right bottom
+	}
+	else if(isRight && isFalling) // jumping-right code
+	{	
+		fill(255,222,173);//left hand
+		rect(gameChar_x + 2,
+			 gameChar_y - 85, 7, 25, 100);
+		
+		fill(255,222,173);//head
+		ellipse(gameChar_x + 2.5,
+				gameChar_y - 64, 25);
+		
+		fill(255,127,80);//body
+		rect(gameChar_x - 5 ,
+			 gameChar_y - 52, 15, 27, 2);
+		
+		fill(255,222,173);//right hand
+		rect(gameChar_x - 3,
+			 gameChar_y - 75, 7, 25, 100);
+		
+		fill(64,64,64);//left leg
+		quad(gameChar_x - 12,gameChar_y - 4, //left bottom
+			 gameChar_x - 4, gameChar_y - 24.5, //left top
+			 gameChar_x + 2, gameChar_y - 24.5, //right top
+			 gameChar_x - 7, gameChar_y - 2 );//right bottom
+		
+		fill(264,264,264);//left shoe
+		quad(gameChar_x - 12,gameChar_y - 4, //left bottom
+			 gameChar_x - 10, gameChar_y - 7, //left top
+			 gameChar_x - 6, gameChar_y - 5, //right top
+			 gameChar_x - 6, gameChar_y - 1 );//right bottom
+		
+		fill(64,64,64);//right leg
+		quad(gameChar_x + 7,gameChar_y - 9, //left bottom
+			 gameChar_x + 5, gameChar_y - 24.5, //left top
+			 gameChar_x + 10, gameChar_y - 24.5, //right top
+			 gameChar_x + 13, gameChar_y - 9 );//right bottom
+		
+		fill(264,624,264);//right shoe
+		quad(gameChar_x + 7,gameChar_y - 6, //left bottom
+			 gameChar_x + 7, gameChar_y - 9, //left top
+			 gameChar_x + 12.7, gameChar_y - 9, //right top
+			 gameChar_x + 14, gameChar_y - 6 );//right bottom
+	}
+	else if(isLeft) //walking left code
+	{	
+		fill(64,64,64)//left leg
+		quad(gameChar_x - 9,gameChar_y , //left bottom
+			 gameChar_x - 4.5, gameChar_y - 20, //left top
+			 gameChar_x + 1 , gameChar_y - 20, //right top
+			 gameChar_x - 3, gameChar_y );//right bottom
+		
+		fill(64,64,64);//right leg
+		quad
+			(gameChar_x + 11, gameChar_y - 2, //left bottom
+			 gameChar_x + 4.5, gameChar_y - 20, //left top
+			 gameChar_x + 10, gameChar_y - 20, //right top
+			 gameChar_x + 16, gameChar_y - 4 );//right bottom
+		
+		fill(264,264,264);//left shoe
+		quad(gameChar_x - 10,gameChar_y, //left bottom
+			 gameChar_x - 8, gameChar_y - 3, //left top
+			 gameChar_x - 2.5, gameChar_y - 3, //right top
+			 gameChar_x - 3.5, gameChar_y );//right bottom
+		 
+		fill(264,624,264);//right shoe
+		quad(gameChar_x + 9,gameChar_y - 1, //left bottom
+			 gameChar_x + 10, gameChar_y - 5, //left top
+			 gameChar_x + 15, gameChar_y - 7, //right top
+			 gameChar_x + 16, gameChar_y - 4 );//right bottom
+		
+		fill(255,127,80);//body
+		rect(gameChar_x - 5,
+			 gameChar_y - 52, 15, 32, 2);  
+		
+		fill(255,222,173);//right hand
+		rect(gameChar_x - 1,
+			 gameChar_y - 51, 7, 25, 100);
+		
+		fill(255,222,173);//head
+		ellipse(gameChar_x + 2.5,
+				gameChar_y - 8 - 54, 25);
+	}
+	else if(isRight)// walking right code
+	{	
+		//left leg
+		fill(64,64,64);
+		quad(gameChar_x - 12,gameChar_y - 4, //left bottom
+			 gameChar_x - 4, gameChar_y - 20, //left top
+			 gameChar_x + 2, gameChar_y - 20, //right top
+			 gameChar_x - 7, gameChar_y - 2 );//right bottom
+		//left shoe
+		fill(264,264,264);
+		quad(gameChar_x - 12,gameChar_y - 4, //left bottom
+			 gameChar_x - 10, gameChar_y - 7, //left top
+			 gameChar_x - 6, gameChar_y - 5, //right top
+			 gameChar_x - 6, gameChar_y - 1 ); //right bottom
+		//right leg
+		fill(64,64,64);
+		quad(gameChar_x + 7,gameChar_y, //left bottom
+			 gameChar_x + 5, gameChar_y - 20, //left top
+			 gameChar_x + 10, gameChar_y - 20, //right top
+			 gameChar_x + 13, gameChar_y ); //right bottom
+		//right shoe
+		fill(264,624,264);
+		quad(gameChar_x + 7,gameChar_y, //left bottom
+			 gameChar_x + 7, gameChar_y - 3, //left top
+			 gameChar_x + 12.7, gameChar_y - 3, //right top
+			 gameChar_x + 14, gameChar_y ); //right bottom
+		//body
+		fill(255,127,80);
+		rect(gameChar_x - 5,
+			 gameChar_y - 52, 15, 32, 2);
+		//right hand
+		fill(255,222,173);
+		rect(gameChar_x - 1,
+			 gameChar_y - 51, 7, 25, 100);
+		//head
+		fill(255,222,173);
+		ellipse(gameChar_x + 2.5,
+				gameChar_y - 8 - 54, 25);
+	}
+	else if(isFalling || isPlummeting)// jumping facing forwards code
+	{	
+		//left feet
+		fill(64,64,64);
+		rect(gameChar_x - 8.5,
+			 gameChar_y - 30, 7, 21);
+		//left shoe
+		fill(264,264,264);
+		rect(gameChar_x - 8.5,
+			 gameChar_y - 13, 7, 4);
+		//right feet
+		fill(64,64,64);
+		rect(gameChar_x + 6.5,
+			 gameChar_y - 30, 7, 21);
+		//right shoe
+		fill(264,264,264);
+		rect(gameChar_x + 6.5,
+			 gameChar_y - 13, 7, 4);
+		//body
+		fill(255,127,80);
+		rect(gameChar_x - 9.2,
+			 gameChar_y - 65, 23, 35, 2);
+		//left hand
+		fill(255,222,173);
+		rect(gameChar_x - 14.5,
+			 gameChar_y - 80, 7, 25, 100);
+		//right hand
+		fill(255,222,173);
+		rect(gameChar_x + 11.5,
+			 gameChar_y - 80, 7, 25, 100);
+		//head
+		fill(255,222,173);
+		ellipse(gameChar_x + 2.5,
+				gameChar_y - 64, 25);
+	}
+	else // standing front facing code
+	{	
+		//left leg
+		fill(64,64,64);
+		rect(gameChar_x - 9.5,
+			 gameChar_y - 22.5, 6, 21);
+		//right leg
+		fill(64,64,64);
+		rect(gameChar_x + 3,
+			 gameChar_y - 22.5, 6, 21);
+		//body
+		fill(255,127,80);
+		rect(gameChar_x - 10.1,
+			 gameChar_y - 49, 20, 28, 2);
+		//left hand
+		fill(255,222,173);
+		rect(gameChar_x - 14.9,
+			 gameChar_y - 48, 7, 25, 100);
+		//right hand
+		fill(255,222,173);
+		rect(gameChar_x + 7.5,
+			 gameChar_y - 48, 7, 25, 100);
+		//head
+		fill(255,222,173);
+		ellipse(gameChar_x + 0.3,
+				gameChar_y + 3 - 60, 25); 
+	}
+}
+
+function drawHuman(x, y, pose) // the human in any pose: swimming, freezing, burning or as an echo
+{
+	var core = pose.core || [255,255,255];
+	function tint2(red, green, blue)
+	{
+		return color(red*core[0]/255, green*core[1]/255, blue*core[2]/255);
+	}
+	function limb(from_x, from_y, angle, long, wide, c)
+	{
+		push();
+		translate(from_x, from_y);
+		rotate(-angle);
+		fill(c);
+		rect(-wide/2, 0, wide, long, 3);
+		pop();
+	}
+	push();
+	translate(x, y);
+	stroke(50);
+	strokeWeight(1);
+	if(pose.light)
+	{
+		stroke(pose.light[0], pose.light[1], pose.light[2]);
+	}
+	limb(-5, -24, pose.legs[0], 24, 7, tint2(64,64,64));
+	limb(5, -24, pose.legs[1], 24, 7, tint2(64,64,64));
+	fill(tint2(255,127,80));
+	rect(-10, -49, 20, 28, 2);
+	limb(-10, -46, pose.arms[0], 24, 7, tint2(255,222,173));
+	limb(10, -46, pose.arms[1], 24, 7, tint2(255,222,173));
+	fill(tint2(255,222,173));
+	ellipse(0, -61, 25, 25);
+	if(pose.isScared)
+	{
+		noStroke();
+		fill(255);
+		ellipse(-5, -63, 8, 9);
+		ellipse(5, -63, 8, 9);
+		fill(0);
+		ellipse(-5, -63, 3, 3);
+		ellipse(5, -63, 3, 3);
+		fill(90,10,10);
+		ellipse(0, -54, 7, 5 + sin(frameCount*0.9));
+	}
+	pop();
+}
+
+// ------------------------------
+// Changing the form
+// ------------------------------
+function changeForm()
+{
+	isSoul = !isSoul;
+	changeTime = 26;
+	playSound('powerup', 0.25);
+	try
+	{
+		localStorage.setItem('platformer-form', isSoul ? 'soul' : 'human'); // remembered for the next time
+	}
+	catch(e) {}
+}
+
+function loadForm()
+{
+	try
+	{
+		isSoul = localStorage.getItem('platformer-form') != 'human';
+	}
+	catch(e) {}
+}
+
+function drawChange(x, y) // a ring of stars
+{
+	if(changeTime <= 0)
+	{
+		return;
+	}
+	changeTime -= 1;
+	var t = 1 - changeTime/26;
+	var c = drawingContext;
+	c.save();
+	c.globalAlpha = 1 - t;
+	c.fillStyle = 'rgb(255,255,255)';
+	c.beginPath();
+	c.arc(x, y - 38, 46*(1 - t), 0, TWO_PI);
+	c.fill();
+	for(var i=0; i<10; i++)
+	{
+		c.fillStyle = i % 2 ? 'rgb(255,230,120)' : 'rgb(150,200,255)';
+		drawSoulStar(x + (18 + t*58)*cos(i*0.628 + t), y - 38 + (18 + t*58)*sin(i*0.628 + t), 8*(1 - t) + 2);
+	}
+	c.restore();
 }

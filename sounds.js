@@ -9,10 +9,10 @@ var soundFiles = ['splash', 'burn', 'sizzle', 'freeze', 'icecrack', 'icebreak', 
 				  'ghost', 'bat', 'lever', 'organ', 'thunder', 'laugh', 'whistle',
 				  'shot', 'neigh', 'screech', 'twang', 'brake',
 				  'timeback', 'timeslow', 'timefast', 'portal', 'roar', 'laser', 'clang', 'bell',
-				  'hookshot', 'kick', 'powerdown', 'alarm',
+				  'powerdown', 'alarm',
 				  'zap', 'ufo', 'liftoff',
-				  'flip', 'glitch', 'powerup'];
-var loopFiles = ['slide', 'sled', 'wave', 'lava', 'fire', 'sea', 'castle', 'train', 'anthem', 'western', 'gallop', 'clockwork', 'rewind', 'neon', 'cosmos', 'jet', 'chiptune']; // keep playing while something happens
+				  'flip', 'glitch', 'powerup', 'note', 'chirp'];
+var loopFiles = ['slide', 'sled', 'wave', 'lava', 'fire', 'sea', 'castle', 'train', 'anthem', 'western', 'gallop', 'clockwork', 'rewind', 'cosmos', 'jet', 'chiptune']; // keep playing while something happens
 var loopVolumes = {}; // how loud each loop should be right now
 
 function loadGameSounds() // loads in the background, so the game does not have to wait.
@@ -95,7 +95,7 @@ function playNear(name, x, volume) // quieter when it happens far from the playe
 
 function chooseLoops() // decides which loops can be heard, once every frame.
 {
-	loopVolumes = {slide:0, sled:0, wave:0, lava:0, fire:0, sea:0, castle:0, train:0, anthem:0, western:0, gallop:0, clockwork:0, rewind:0, neon:0, cosmos:0, jet:0, chiptune:0};
+	loopVolumes = {slide:0, sled:0, wave:0, lava:0, fire:0, sea:0, castle:0, train:0, anthem:0, western:0, gallop:0, clockwork:0, rewind:0, cosmos:0, jet:0, chiptune:0};
 	if(gameState != 'playing')
 	{
 		return;
@@ -128,19 +128,14 @@ function chooseLoops() // decides which loops can be heard, once every frame.
 		}
 		loopVolumes.train = castle.train.isRiding && castle.train.up == 0 ? 0.3 : 0;
 	}
-	else if(level == 10)
+	else if(level == 9)
 	{
 		loopVolumes.chiptune = arcadeProgress.glitchBeaten ? 0.14 : (isFightingGlitch() || arcade.board.isRiding ? 0.32 : 0.24);
 	}
-	else if(level == 9)
+	else if(level == 8)
 	{
 		loopVolumes.cosmos = space.launch > 0 ? 0.15 : (isFightingShip() ? 0.4 : 0.3);
 		loopVolumes.jet = space.isJetting ? 0.22 : (space.buggy.isRiding && space.buggy.up == 0 ? 0.07 : 0);
-	}
-	else if(level == 8)
-	{
-		loopVolumes.neon = cityProgress.kingBeaten ? 0.16 : (isFightingRobotKing() || city.hunter.isOn ? 0.38 : 0.28);
-		loopVolumes.train = isOnSkyTrain() && city.speed > 4 ? 0.12 : 0;
 	}
 	else if(level == 7)
 	{

@@ -644,10 +644,10 @@ function updateTimeWorld()
 	{
 		loseToTime("Out of energy!");
 	}
-	if(!c.hasCard && timeProgress.evilBeaten && c.x > 21455) // a card from the robots, level 8 is next
+	if(!c.hasSignal && timeProgress.evilBeaten && c.x > 21455) // a small radio, level 8 is next
 	{
-		c.hasCard = true;
-		showTimeMessage("A card from Robot City: PLEASE HELP US!");
+		c.hasSignal = true;
+		showTimeMessage("A radio call from the Moon: HELP, ALIENS!");
 		playSound('portal', 0.35);
 	}
 	if(c.x > flagpole.x_pos - 15 && c.dead == 0)
@@ -1114,12 +1114,18 @@ function drawTimeWorld()
 			drawCollectable(collectables[i]);
 		}
 	}
-	if(!chrono.hasCard && timeProgress.evilBeaten && isInView(21470, 60)) // the card
+	if(!chrono.hasSignal && timeProgress.evilBeaten && isInView(21470, 60)) // the radio
 	{
-		drawGlow(21470, TIME_FLOOR - 42, 60, 90, 240, 255, 0.8);
-		fill(30,24,70);
-		rect(21450, TIME_FLOOR - 56 + 3*sin(frameCount*0.07), 40, 28, 5);
-		drawRobotHead(21470, TIME_FLOOR - 42 + 3*sin(frameCount*0.07), 0.45, true, [255,140,0]);
+		var y = TIME_FLOOR - 40 + 3*sin(frameCount*0.07);
+		drawGlow(21470, y, 60, 130, 170, 255, 0.8);
+		fill(220,226,244);
+		rect(21448, y - 14, 44, 30, 6);
+		fill(255,140,40);
+		ellipse(21460, y + 1, 16, 16);
+		fill(60,66,108);
+		rect(21473, y - 6, 14, 5, 2);
+		rect(21473, y + 4, 14, 5, 2);
+		rect(21486, y - 34, 3, 22);
 	}
 	drawShooters();
 	drawTimePeople();

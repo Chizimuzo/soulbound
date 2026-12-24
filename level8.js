@@ -1,31 +1,35 @@
 // ------------------------------------------------------------
-// LEVEL 8: Robot city
-// Street -> rooftops -> flying traffic -> the sky train -> the robot king
-// The boots run up walls and kick off them. The hook swings from the pink lights.
+// LEVEL 8: Space
+// The moon -> the moon buggy -> the tiny planets -> the space station -> the mothership
+// Low gravity, a jetpack (hold Jump), a blaster, and planets to walk around, even upside down.
 // ------------------------------------------------------------
-var city;         // everything that moves or changes in level 8.
-var cityProgress; // the boots, the towers and the king, kept after losing a life.
+var space;         // everything that moves or changes in level 8.
+var spaceProgress; // the jetpack, the blaster, the rocket parts and the mothership, kept after losing a life.
 
-var CITY_STREET = 1000;
-var HOOK_LENGTH = 420;
-var WALL_TIME = 70;       // how many frames the boots can run up a wall
-var TRACK_Y = 420;        // the roof of the train, and the floor after it
-var TRAIN_FROM = 9320;
-var TRAIN_TO = 14910;
-var KING_LEFT = 16700;
-var KING_RIGHT = 17700;
-var KING_HIGH = 250;
-var TOWERS = [{x:6230, y:60}, {x:9020, y:-10}, {x:15555, y:100}];
-var TOWER_COLOURS = [[255,80,190], [80,230,255], [255,210,80]];
+var MOON_Y = 1000;
+var MOON_GRAVITY = 0.17;
+var BUGGY_FROM = 3360;
+var BUGGY_TO = 6860;
+var PLANETS_FROM = 7000;
+var STATION_FROM = 10440;
+var STATION_TOP = 640;
+var STATION_TO = 13140;
+var SHIP_LEFT = 13340;
+var SHIP_RIGHT = 14540;
+var SHIP_LIVES = 140;
+var PLANETS = [{x:7350, y:900, r:170, c:[232,140,90]}, {x:7850, y:760, r:120, c:[110,200,150]}, {x:8330, y:930, r:150, c:[150,130,230]}, {x:8800, y:700, r:110, c:[240,110,120]},
+			   {x:9250, y:880, r:190, c:[240,200,110], hasRing:true}, {x:9760, y:720, r:130, c:[110,180,240]}, {x:10180, y:900, r:140, c:[210,140,210]}];
+var BLACK_HOLE = {x:8630, y:1090};
+var PARTS = [{x:2880, y:560}, {x:9250, y:1112}, {x:12860, y:930}]; // the nose, the engine and the fuel
 
-function resetCityProgress()
+function resetSpaceProgress()
 {
-	cityProgress = {hasBoots:false, towers:[false, false, false], kingBeaten:false};
+	spaceProgress = {friends:[false, false, false], hasPack:false, hasBlaster:false, parts:[false, false, false], shipBeaten:false};
 }
 
-function countTowers()
+function countParts()
 {
-	return cityProgress.towers.filter(Boolean).length;
+	return spaceProgress.parts.filter(Boolean).length;
 }
 
 function startLevel8(oldCollectables, oldScore)
@@ -40,114 +44,117 @@ function startLevel8(oldCollectables, oldScore)
 	decorations = [];
 	pit = {x_pos:-99999, width:0};
 	boat = {x:-99999, y:0, length:0, hasPlayer:false, isSafe:false, update:function(){ return 0; }};
-	flagpole = {isReached:false, x_pos:18330};
+	flagpole = {isReached:false, x_pos:15100}; // the rocket
 	outOfReach = {isReached:false, x_pos:-300};
 	
-	city = {
-		x:90, y:CITY_STREET, vx:0, vy:0, facing:1,
-		isGrounded:true, isDucking:false, slide:0, flung:0, lock:0, ledge:-1,
-		wall:0, wallWait:0, wallDir:0, boots:WALL_TIME, isClimbing:false,
-		camera_y:568, energy:100, safe:60,
-		dead:0, why:"",
-		wasUp:true, wasSpace:true, wasDown:true,
-		message:0, words:"",
-		clock:0, pops:[], hits:[], bolts:[], waves:[],
-		hook:{state:'idle', x:0, y:0, vx:0, vy:0, wait:0, goal:null, thing:null, angle:0, turn:0, len:0},
-		checkpoints:[{x:700, y:CITY_STREET}, {x:2100, y:330}, {x:3760, y:360}, {x:4520, y:300}, {x:5820, y:330}, {x:7370, y:400}, {x:8480, y:380}, {x:9130, y:380}, {x:15060, y:TRACK_Y}, {x:16500, y:TRACK_Y}],
-		// neon says which side of the wall has the lights for the boots: -1 is left, 1 is right
-		solids:[{x:-500, y:CITY_STREET, w:2700, h:900, isStreet:true},
-				{x:1080, y:760, w:360, h:240, neon:[-1]},
-				{x:1760, y:420, w:60, h:430, neon:[1], isPole:true},
-				{x:1960, y:330, w:600, h:1600, neon:[-1]},
-				{x:2760, y:380, w:460, h:1600},
-				{x:3700, y:360, w:420, h:1600},
-				{x:4120, y:60, w:240, h:1900, neon:[-1], sign:"ROBO"},
-				{x:4460, y:300, w:520, h:1600},
-				{x:5760, y:330, w:700, h:1600},
-				{x:6180, y:60, w:100, h:270, neon:[-1], isPole:true},
-				{x:7320, y:400, w:240, h:1600},
-				{x:8340, y:380, w:900, h:1600},
-				{x:8760, y:20, w:50, h:270, neon:[1], isPole:true},
-				{x:8960, y:-10, w:120, h:390, neon:[-1], isPole:true},
-				{x:14980, y:TRACK_Y, w:4400, h:1600},
-				{x:15500, y:100, w:110, h:320, neon:[-1], isPole:true}],
-		cars:[], // the cars of the sky train
-		boxes:[{x:11600, y:220, w:120, h:200, neon:[-1], isPole:true},
-			   {x:10960, y:60, w:46, h:305, isSign:true}, {x:12660, y:60, w:46, h:305, isSign:true}],
-		lanes:[{x:6480, w:800, y:420, speed:2, n:3}, {x:7540, w:810, y:410, speed:-1.6, n:4}],
-		hooks:[{x:3460, y:90, len:170}, {x:5210, y:20, len:170}, {x:5530, y:20, len:170}, 
-			   // the rings along the sky train, to swing away from the hunter
-			   {x:10080, y:140, len:170}, {x:10370, y:140, len:170}, {x:11220, y:140, len:170},
-			   {x:11850, y:140, len:170}, {x:12130, y:140, len:170}, {x:12880, y:140, len:170}, {x:13170, y:140, len:170},
-			   {x:13460, y:140, len:170}, {x:13750, y:140, len:170}, {x:14040, y:140, len:170}, {x:14330, y:140, len:170}, {x:14620, y:140, len:170},
-			   {x:17000, y:-20, len:110}, {x:17400, y:-20, len:110}],
-		walkers:[{x:2960, y:380, from:2850, to:3170}, {x:2400, y:330, from:2280, to:2500}, {x:4800, y:300, from:4640, to:4930}, {x:6000, y:330, from:5930, to:6130},
-				 {x:10300, y:TRACK_Y, from:10180, to:10560}, {x:13720, y:TRACK_Y, from:13600, to:13880}, {x:16000, y:TRACK_Y, from:15760, to:16120}],
-		drones:[{x:4000, y:120, off:0}, {x:4700, y:60, off:2}, {x:7440, y:150, off:1}, {x:8560, y:130, off:3}, {x:15280, y:170, off:2}, {x:15840, y:160, off:0}],
-		sparks:[{x:8960, y:110, h:80, off:0}],
-		hunter:{x:0, isOn:false, isDone:false, time:0},
-		speed:0, track:0, gate:0,
-		king:{x:17250, lives:4, time:-90, hurt:0, gone:0, isAwake:false, minis:[]}
+	space = {
+		x:120, y:MOON_Y, vx:0, vy:0, facing:1, isGrounded:true, on:-1, tilt:0,
+		fuel:100, isJetting:false, jetLock:false, flung:0, lock:0,
+		camera_y:600, energy:100, safe:60, dead:0, why:"",
+		wasJump:true, message:0, words:"", clock:0, reload:0,
+		pops:[], hits:[], shots:[], bolts:[], meteors:[], capsules:[], launch:0,
+		checkpoints:[{x:1220, y:MOON_Y}, {x:2440, y:MOON_Y}, {x:3230, y:MOON_Y}, {x:7350, y:730, on:0}, {x:8800, y:590, on:3}, {x:9760, y:590, on:5},
+					 {x:10640, y:MOON_Y}, {x:11560, y:MOON_Y}, {x:12600, y:MOON_Y}, {x:13260, y:MOON_Y}, {x:14700, y:MOON_Y}],
+		ground:[{x:-500, w:1400}, {x:1150, w:750}, {x:2300, w:1700}, {x:4160, w:840}, {x:5160, w:790}, {x:6110, w:840},
+				{x:STATION_FROM, w:1420, isStation:true}, {x:12110, w:STATION_TO - 12110, isStation:true}, {x:STATION_TO, w:2900}],
+		rocks:[{x:2560, y:830, w:120, h:170}, {x:2800, y:610, w:160, h:390}],
+		boulders:[{x:3640, h:46}, {x:4580, h:54}, {x:5570, h:54}, {x:6500, h:58}],
+		aliens:[{x:700, y:MOON_Y, from:650, to:750}, {x:1500, y:MOON_Y, from:1320, to:1800}, {x:2420, y:MOON_Y, from:2380, to:2520}, {x:3010, y:MOON_Y, from:2990, to:3040},
+				{on:1, angle:0.6}, {on:2, angle:-0.4}, {on:4, angle:3.6}, {on:5, angle:2.6},
+				{x:10820, y:MOON_Y, from:10760, to:10880}, {x:11700, y:MOON_Y, from:11640, to:11820}, {x:12300, y:MOON_Y, from:12180, to:12420}],
+		saucers:[{x:4400, y:800}, {x:5400, y:790}, {x:6300, y:800}, {x:8060, y:560}, {x:9520, y:540}],
+		asteroids:[{x:7600, y:600, vx:0.5, vy:1.1}, {x:8560, y:560, vx:-0.3, vy:1.2}, {x:9010, y:1120, vx:0.2, vy:-1.1}, {x:9980, y:1060, vx:-0.2, vy:-1.2}],
+		lasers:[{x:11020, off:0}, {x:11200, off:100}, {x:12020, off:40, isHigh:true}, {x:12700, off:0}],
+		doors:[{x:11440, open:0}, {x:12500, open:0}],
+		targets:[{x:11360, y:720, door:0}, {x:12330, y:700, door:1}, {x:12440, y:930, door:1}],
+		turrets:[{x:11760, y:STATION_TOP}, {x:12200, y:STATION_TOP}],
+		buggy:{x:BUGGY_FROM, isRiding:false, isDone:false, up:0, vup:0},
+		ship:{x:13940, y:500, lives:SHIP_LIVES, time:0, hurt:0, gone:0, isAwake:false, dir:1, beam:0}
 	};
-	for(var i=0; i<8; i++) // car number 5 is missing, there the hook is needed
+	var c = space;
+	c.side = null; // the side planet behind a portal
+	c.warp = 0;
+	c.wasUp = true;
+	addSideGround(c.ground);
+	for(var i=0; i<c.aliens.length; i++)
 	{
-		if(i != 5)
-		{
-			city.cars.push({x:TRAIN_FROM + i*710, y:TRACK_Y, w:620, h:170, isCar:true, fall:0});
-		}
+		c.aliens[i].dir = i % 2 == 0 ? 1 : -1;
+		c.aliens[i].out = 0;
+		c.aliens[i].hop = i*17;
 	}
-	for(var i=0; i<city.walkers.length; i++)
+	for(var i=0; i<c.saucers.length; i++)
 	{
-		city.walkers[i].dir = 1;
-		city.walkers[i].out = 0;
+		c.saucers[i].home = c.saucers[i].x;
+		c.saucers[i].out = 0;
+		c.saucers[i].wait = 110;
 	}
-	for(var i=0; i<city.drones.length; i++)
+	for(var i=0; i<c.asteroids.length; i++)
 	{
-		city.drones[i].seen = 0;
-		city.drones[i].wait = 0;
-		city.drones[i].out = 0;
-		city.drones[i].turn = 0;
+		var a = c.asteroids[i];
+		a.from_x = a.x;
+		a.from_y = a.y;
+		a.time = 0;
+		a.out = 0;
+	}
+	for(var i=0; i<c.targets.length; i++)
+	{
+		c.targets[i].isHit = false;
+	}
+	for(var i=0; i<c.turrets.length; i++)
+	{
+		c.turrets[i].out = 0;
+		c.turrets[i].lives = 2;
+		c.turrets[i].wait = 90;
 	}
 	if(checkpoint.isReached)
 	{
-		city.x = checkpoint.x_pos;
-		for(var i=0; i<city.checkpoints.length; i++)
+		c.x = checkpoint.x_pos;
+		for(var i=0; i<c.checkpoints.length; i++)
 		{
-			if(city.checkpoints[i].x == checkpoint.x_pos)
+			if(c.checkpoints[i].x == checkpoint.x_pos)
 			{
-				city.y = city.checkpoints[i].y;
+				c.y = c.checkpoints[i].y;
+				c.on = c.checkpoints[i].on === undefined ? -1 : c.checkpoints[i].on;
 			}
 		}
-		city.hunter.isDone = checkpoint.x_pos > TRAIN_TO;
+		c.buggy.isDone = checkpoint.x_pos > PLANETS_FROM;
+		for(var i=0; i<c.doors.length; i++) // doors behind the player stay open
+		{
+			c.doors[i].open = checkpoint.x_pos > c.doors[i].x ? 1 : 0;
+		}
 		collectables = oldCollectables;
 		game_score = oldScore;
 	}
 	else
 	{
-		collectables = createCityCoins();
+		collectables = createSpaceCoins();
 		game_score = startScore;
 	}
-	city.gate = countTowers() == 3 ? 1 : 0;
-	city.king.gone = cityProgress.kingBeaten ? 999 : 0;
-	city.camera_y = city.y - 400;
-	followRunner(1);
+	c.ship.gone = spaceProgress.shipBeaten ? 999 : 0;
+	c.camera_y = c.y - 400;
+	followSpaceman(1);
 }
 
-function createCityCoins()
+function createSpaceCoins()
 {
-	var spots = [[240,970], [330,970], [800,970], [900,970], [1050,900], [1050,820], [1180,730], [1330,730], [1600,970], [1890,820], [1890,700], [1890,580], [1890,460],
-				 [2200,300], [2660,230], [2860,350], [3120,350], [3330,250], [3460,300], [3600,240], [3880,330], [4090,270], [4090,180], [4240,30], [4600,270], [4900,270],
-				 [5100,200], [5210,230], [5370,130], [5530,230], [5670,200], [6150,260], [6150,160], [6350,300], [6700,330], [6900,330], [7100,330], [7440,370],
-				 [7750,320], [7950,320], [8150,320], [8640,350], [8885,250], [8885,150], [8885,50], [9190,350],
-				 [9600,390], [9900,390], [10240,390], [10420,320], [10600,390], [10830,390], [11180,390], [11570,300], [11660,190], [12000,390], [12200,390], [12530,390], [13000,300], [13170,350], [13340,290],
-				 [13800,390], [14150,390], [14500,390], [14700,390], [15200,390], [15470,300], [15470,200], [15700,390], [16100,390],
-				 [17900,390], [17980,350], [18060,320], [18140,350], [18220,390]];
-	var coins = [];
-	var gaps = [10225, 12000, 13025, 13315, 13605, 13895, 14185, 14475]; // in the air between the rings
-	for(var i=0; i<gaps.length; i++)
+	var spots = [[300,965], [390,965], [700,860], [960,800], [1025,770], [1090,800], [1300,965], [1450,850], [1600,965], [1980,740], [2100,690], [2220,740],
+				 [2620,780], [2740,640], [2880,470], [3060,760], [3480,960], [3640,870], [3850,960], [4080,865], [4380,960], [4580,865], [4800,960], [5080,865], [5380,960], [5570,865],
+				 [5780,960], [6030,865], [6300,960], [6500,865], [6700,940],
+				 [10520,960], [10700,960], [11110,960], [11300,960], [11640,960], [11910,840], [11985,810], [12060,840], [12400,960], [12620,960], [12780,960],
+				 [13420,960], [14440,960], [14720,960], [14790,930], [14860,910], [14930,930]];
+	for(var i=0; i<PLANETS.length; i++) // coins around every planet
 	{
-		spots.push([gaps[i], 250]);
+		var p = PLANETS[i];
+		for(var j=0; j<5; j++)
+		{
+			var a = j*TWO_PI/5 + 0.3 + i;
+			if(i != 4 || abs(a % TWO_PI - HALF_PI) > 0.4) // not on the rocket part
+			{
+				spots.push([p.x + (p.r + 38)*cos(a), p.y + (p.r + 38)*sin(a)]);
+			}
+		}
 	}
+	var coins = [];
 	for(var i=0; i<spots.length; i++)
 	{
 		coins.push({x_pos:spots[i][0], y_pos:spots[i][1], size:27, size2:38, isFound:false});
@@ -158,600 +165,671 @@ function createCityCoins()
 // ------------------------------
 // One frame of the whole level, called from draw()
 // ------------------------------
-function playCity()
+function playSpace()
 {
 	if(gameState == 'playing')
 	{
-		city.clock += 1;
-		if(city.dead > 0)
+		space.clock += 1;
+		if(space.dead > 0)
 		{
-			updateCityDeath();
+			updateSpaceDeath();
+		}
+		else if(space.launch > 0)
+		{
+			updateLaunch();
 		}
 		else
 		{
-			updateHook();
-			moveRunner();
-			updateCityWorld();
+			updateBlaster();
+			moveSpaceman();
+			updateSpaceWorld();
 		}
-		followRunner(0);
+		followSpaceman(0);
 	}
-	drawCityWorld();
-	drawCityItems();
+	drawSpaceWorld();
+	drawSpaceItems();
 	checkPlayerDie(); // draws the lives.
 	drawMessages();
 }
 
-function isFightingRobotKing()
+function isFightingShip()
 {
-	return level == 8 && city.king.isAwake && !cityProgress.kingBeaten;
+	return level == 8 && space.ship.isAwake && !spaceProgress.shipBeaten;
 }
 
-function isOnSkyTrain()
+function isAmongPlanets() // here the gravity comes from the nearest planet
 {
-	return city.x > TRAIN_FROM - 20 && city.x < TRAIN_TO + 60;
+	return space.x > PLANETS_FROM && space.x < STATION_FROM && !space.buggy.isRiding;
 }
 
-function followRunner(speed)
+function followSpaceman(speed)
 {
-	var c = city;
-	var wanted = 512 - c.facing*(isOnSkyTrain() ? -40 : 70);
-	var wanted_y = min(c.y - 400, 568);
-	if(isOnSkyTrain())
+	var c = space;
+	var wanted = 512 - c.facing*60;
+	var wanted_y = min(c.y - 400, 600);
+	if(isAmongPlanets())
 	{
-		wanted_y = max(TRACK_Y - 410 + min(0, c.y - 250)*0.6, c.y - 540);
+		wanted = 512;
+		wanted_y = c.y - 300;
 	}
-	if(isFightingRobotKing())
+	else if(c.buggy.isRiding)
 	{
-		wanted = 512 + c.x - 17200;
-		wanted_y = -110;
+		wanted = 300; // more to see ahead
+		wanted_y = 590;
+	}
+	else if(isFightingShip())
+	{
+		wanted = 512 + (c.x - (SHIP_LEFT + SHIP_RIGHT)/2)*0.35;
+		wanted_y = 545;
+	}
+	else if(c.launch > 0)
+	{
+		wanted = 512;
+		wanted_y = 600;
 	}
 	gameChar_x += (wanted - gameChar_x)*(speed == 1 ? 1 : 0.07);
 	scrollPos = gameChar_x - c.x;
-	c.camera_y += (wanted_y - c.camera_y)*(speed == 1 ? 1 : 0.1);
+	c.camera_y += (wanted_y - c.camera_y)*(speed == 1 ? 1 : 0.09);
 	gameChar_y = min(c.y - c.camera_y, height - 1);
 	gameChar_world_x = c.x;
 }
 
 // ------------------------------
-// The things to stand on and to run up
+// Moving
 // ------------------------------
-function getCityWalls() // everything solid right now
+function getSpaceUp() // which way is up for the player
 {
-	var walls = city.solids.concat(city.boxes);
-	for(var i=0; i<city.cars.length; i++)
+	if(space.on >= 0 && isAmongPlanets())
 	{
-		if(city.cars[i].fall == 0)
+		var p = PLANETS[space.on];
+		var away = max(1, dist(space.x, space.y, p.x, p.y));
+		return {x:(space.x - p.x)/away, y:(space.y - p.y)/away};
+	}
+	return {x:0, y:-1};
+}
+
+function getSpaceBody() // the middle of the player
+{
+	var up = getSpaceUp();
+	return {x:space.x + up.x*36, y:space.y + up.y*36};
+}
+
+function getSpaceWalls() // everything solid right now
+{
+	var c = space;
+	if(c.side)
+	{
+		return getSideWalls();
+	}
+	var walls = [];
+	for(var i=0; i<c.ground.length; i++)
+	{
+		walls.push({x:c.ground[i].x, y:MOON_Y, w:c.ground[i].w, h:600});
+	}
+	walls = walls.concat(c.rocks);
+	walls.push({x:STATION_FROM + 120, y:-900, w:STATION_TO - STATION_FROM - 120, h:STATION_TOP + 900}); // the ceiling, nobody gets over it
+	for(var i=0; i<c.doors.length; i++)
+	{
+		if(c.doors[i].open < 1)
 		{
-			walls.push(city.cars[i]);
+			walls.push({x:c.doors[i].x, y:STATION_TOP, w:34, h:360*(1 - c.doors[i].open)});
 		}
 	}
-	if(city.gate < 1) // the light wall in front of the king
+	if(!spaceProgress.parts[0]) // the light walls, until the rocket part is found
 	{
-		walls.push({x:16360, y:-600, w:30, h:1020 - city.gate*1000, isSign:true});
+		walls.push({x:3190, y:-600, w:24, h:1600});
 	}
-	for(var i=0; i<2; i++) // the first two towers have a light wall too, because the train never comes back
+	if(!spaceProgress.parts[2])
 	{
-		if(!cityProgress.towers[i])
-		{
-			walls.push({x:[6430, 9205][i], y:-600, w:30, h:[930, 980][i], isSign:true});
-		}
+		walls.push({x:13090, y:STATION_TOP, w:24, h:360});
 	}
-	if(isFightingRobotKing())
+	if(isFightingShip())
 	{
-		walls.push({x:KING_LEFT - 60, y:-700, w:60, h:1120, neon:[1], isArena:true});
-		walls.push({x:KING_RIGHT, y:-700, w:60, h:1120, neon:[-1], isArena:true});
+		walls.push({x:SHIP_LEFT - 60, y:-600, w:60, h:1600});
+		walls.push({x:SHIP_RIGHT, y:-600, w:60, h:1600});
 	}
 	return walls;
 }
 
-function getSkyCars(clock) // the flying cars, always in the same order
+function moveSpaceman()
 {
-	var cars = [];
-	for(var i=0; i<city.lanes.length; i++)
-	{
-		var l = city.lanes[i];
-		for(var j=0; j<l.n; j++)
-		{
-			var part = ((clock*l.speed/l.w + j/l.n) % 1 + 1) % 1;
-			var end = max(0, 0.13 - min(part, 1 - part))/0.13; // comes up at the start and dives at the end
-			cars.push({x:l.x + part*l.w - 65, y:l.y + end*end*260, w:130, lane:i, number:j});
-		}
-	}
-	return cars;
-}
-
-function moveRunner()
-{
-	var c = city;
-	var up = keyIsDown(UP_ARROW);
-	var space = keyIsDown(32);
-	var down = keyIsDown(DOWN_ARROW);
-	var newJump = (up && !c.wasUp) || (space && !c.wasSpace);
-	var newUp = up && !c.wasUp;
-	var newDown = down && !c.wasDown;
-	c.wasUp = up;
-	c.wasSpace = space;
-	c.wasDown = down;
+	var c = space;
+	var isJump = keyIsDown(UP_ARROW) || keyIsDown(32);
+	var newJump = isJump && !c.wasJump;
+	c.wasJump = isJump;
 	var go = (isRight ? 1 : 0) - (isLeft ? 1 : 0);
-	var isNewGo = go != 0 && go != c.wasGo;
-	c.wasGo = go;
 	c.lock = max(0, c.lock - 1);
-	c.wallWait = max(0, c.wallWait - 1);
-	
+	c.isJetting = false;
+	if(useSideThings()) // portals and crystals use the Up arrow
+	{
+		c.wasJump = true;
+		c.vx = 0;
+		return;
+	}
+	var from = c.side ? SIDES[c.side.number].x : -280;
+	var to = c.side ? from + SIDES[c.side.number].w : 15300;
 	if(isFlying)
 	{
-		dropHook();
-		c.x = constrain(c.x + go*10, -280, 18900);
-		c.y = constrain(c.y + ((down ? 1 : 0) - (up ? 1 : 0))*7, -300, c.x > 1960 ? 330 : CITY_STREET);
+		c.buggy.isRiding = false;
+		c.x = constrain(c.x + go*10, from, to);
+		c.y = constrain(c.y + ((keyIsDown(DOWN_ARROW) ? 1 : 0) - (isJump ? 1 : 0))*7, 300, isAmongPlanets() ? 1250 : MOON_Y);
 		c.facing = go != 0 ? go : c.facing;
 		c.vx = 0;
 		c.vy = 0;
-		c.ledge = -1;
+		c.on = -1;
+		c.tilt = 0;
 		c.isGrounded = false;
-		c.isDucking = false;
-		c.isClimbing = false;
 		isFalling = true;
 		return;
 	}
-	if(c.hook.state == 'swing')
+	if(!isJump)
 	{
-		swingRunner(newJump, go, isNewGo);
+		c.jetLock = false;
+	}
+	if(c.buggy.isRiding)
+	{
+		driveBuggy(newJump, isJump);
 		return;
 	}
-	if(newUp && c.isGrounded && useCitySwitch())
-	{
-		return;
-	}
-	var before = getSkyCars(c.clock - 1);
-	var cars = getSkyCars(c.clock);
-	if(c.ledge >= 0) // moves along with the flying car
-	{
-		var step = cars[c.ledge].x - before[c.ledge].x;
-		if(abs(step) < 30)
-		{
-			c.x += step;
-			c.y = cars[c.ledge].y;
-		}
-	}
-	var walls = getCityWalls();
-	var isLow = !hasSpaceAbove(walls);
-	if(newDown && c.isGrounded && abs(c.vx) > 3) // running and Down: a slide
-	{
-		c.slide = 36;
-		playSound('swoosh', 0.2);
-	}
-	c.slide = c.isGrounded ? max(0, c.slide - 1) : 0;
-	c.isDucking = c.isGrounded && (down || c.slide > 0 || isLow);
-	if(c.lock > 0) // just kicked off a wall
-	{
-		go = 0;
-	}
-	if(go != 0)
+	if(go != 0 && c.lock == 0)
 	{
 		c.facing = go;
 	}
-	if(c.slide > 0)
+	if(isAmongPlanets())
 	{
-		c.vx = c.facing*(4 + c.slide*0.06);
-	}
-	else if(c.flung > 0 && !c.isGrounded)
-	{
-		c.vx = constrain(c.vx*0.99 + go*(go*c.vx < 0 ? 0.45 : 0.12), -8, 8);
+		walkOnPlanets(go, newJump, isJump);
 	}
 	else
 	{
-		c.vx += (go*(c.isDucking ? 2.4 : 4.7) - c.vx)*0.3;
+		walkOnMoon(go, newJump, isJump);
 	}
-	if(newJump && c.isGrounded && !isLow)
+	c.fuel = c.isGrounded ? min(100, c.fuel + 4) : min(100, c.fuel + 0.12);
+	isFalling = !c.isGrounded;
+}
+
+function useJetpack(isJump, speedUp) // hold Jump in the air. speedUp is how fast the player rises already
+{
+	var c = space;
+	if(!spaceProgress.hasPack || !isJump || c.jetLock || c.fuel <= 1 || speedUp > 3.4 || c.isGrounded)
 	{
-		c.vy = -JUMP_SPEED;
+		return 0;
+	}
+	c.isJetting = true;
+	c.fuel = max(0, c.fuel - 1.15);
+	return 0.42;
+}
+
+function walkOnMoon(go, newJump, isJump)
+{
+	var c = space;
+	c.on = -1;
+	c.tilt *= 0.85;
+	if(c.lock == 0)
+	{
+		c.vx += (go*4.6 - c.vx)*(c.isGrounded ? 0.3 : 0.09);
+	}
+	if(newJump && c.isGrounded)
+	{
+		c.vy = -7;
 		c.isGrounded = false;
-		c.ledge = -1;
-		c.slide = 0;
+		c.flung = 0;
 		jumpSound.play();
 	}
-	else if(newJump && !c.isGrounded && c.wallWait > 0 && cityProgress.hasBoots) // kicks off the wall
+	else if(!isJump && c.vy < -3 && c.flung == 0) // a short tap is a small hop
 	{
-		c.vx = -c.wall*7;
-		c.vy = -10.5;
-		c.facing = -c.wall;
-		c.lock = 14;
-		c.flung = 1;
-		c.wallWait = 0;
-		addCityDust(c.x + c.wall*12, c.y - 20, [120,240,255]);
-		playSound('kick', 0.35);
+		c.vy = -3;
 	}
-	if(!up && !space && c.vy < -4 && c.flung == 0 && !c.isClimbing)
-	{
-		c.vy = -4;
-	}
-	c.vy = min(c.vy + GRAVITY, 13);
-	c.isClimbing = false;
+	c.vy = min(8, c.vy + MOON_GRAVITY - useJetpack(isJump, -c.vy));
 	
-	var tall = c.isDucking ? 42 : 72;
-	c.x = constrain(c.x + c.vx, -280, 18900);
-	if(c.hunter.isDone && checkpoint.x_pos > TRAIN_TO && c.x > TRAIN_FROM)
-	{
-		c.x = max(c.x, 15000); // no way back, the train is gone
-	}
+	var walls = getSpaceWalls();
+	c.x += c.vx;
 	for(var i=0; i<walls.length; i++)
 	{
 		var w = walls[i];
-		if(c.x + 14 > w.x && c.x - 14 < w.x + w.w && c.y > w.y + 1 && c.y - tall < w.y + w.h)
+		if(c.x + 15 > w.x && c.x - 15 < w.x + w.w && c.y - 4 > w.y && c.y - 70 < w.y + w.h)
 		{
-			if(c.y - w.y < 18 && c.vy >= 0) // helps the player up when the jump was almost far enough
-			{
-				c.y = w.y;
-				continue;
-			}
-			var side = c.x < w.x + w.w/2 ? 1 : -1; // 1 is a wall on the right
-			c.x = side > 0 ? w.x - 14 : w.x + w.w + 14;
+			c.x = c.x < w.x + w.w/2 ? w.x - 15 : w.x + w.w + 15;
 			c.vx = 0;
-			if(!w.isSign && cityProgress.hasBoots && c.lock == 0)
-			{
-				touchWall(side, go);
-			}
 		}
 	}
+	c.x = c.side ? constrain(c.x, SIDES[c.side.number].x, SIDES[c.side.number].x + SIDES[c.side.number].w) : max(-280, c.x);
 	var old_y = c.y;
 	c.y += c.vy;
 	c.isGrounded = false;
-	c.ledge = -1;
 	for(var i=0; i<walls.length; i++)
 	{
 		var w = walls[i];
-		if(c.x + 13 > w.x && c.x - 13 < w.x + w.w && c.y > w.y && c.y - tall < w.y + w.h)
+		if(c.x + 13 > w.x && c.x - 13 < w.x + w.w)
 		{
-			if(c.vy >= 0 && old_y <= w.y + 14)
+			if(c.vy >= 0 && old_y <= w.y + 5 && c.y >= w.y)
 			{
-				landRunner(w.y);
+				if(c.vy > 5)
+				{
+					addSpaceDust(c.x, w.y, [200,200,215]);
+				}
+				c.y = w.y;
+				c.vy = 0;
+				c.flung = 0;
+				c.isGrounded = true;
 			}
-			else if(c.vy < 0)
+			else if(c.vy < 0 && old_y - 72 >= w.y + w.h - 4 && c.y - 72 < w.y + w.h)
 			{
-				c.y = max(c.y, w.y + w.h + tall);
+				c.y = w.y + w.h + 72;
 				c.vy = 0;
 			}
 		}
 	}
-	for(var i=0; i<cars.length && !c.isGrounded; i++)
+	if(c.y > MOON_Y + 330)
 	{
-		var g = cars[i];
-		if(c.x + 13 > g.x && c.x - 13 < g.x + g.w && c.vy >= 0 && c.y >= g.y && old_y <= g.y + 16)
+		loseInSpace("Lost in space!");
+	}
+}
+
+function findNearestPlanet()
+{
+	var best = 0;
+	var bestAway = 99999;
+	for(var i=0; i<PLANETS.length; i++)
+	{
+		var away = dist(space.x, space.y, PLANETS[i].x, PLANETS[i].y) - PLANETS[i].r;
+		if(away < bestAway)
 		{
-			landRunner(g.y);
-			c.ledge = i;
+			best = i;
+			bestAway = away;
 		}
 	}
-	isFalling = !c.isGrounded && !c.isClimbing;
-	if(c.y > (c.x > 1950 ? CITY_STREET - 60 : CITY_STREET + 200))
-	{
-		loseInCity("Fell down!");
-	}
+	return best;
 }
 
-function hasSpaceAbove(walls) // under a low sign the player can not stand up
+function walkOnPlanets(go, newJump, isJump)
 {
-	for(var i=0; i<walls.length; i++)
+	var c = space;
+	var near = c.isGrounded && c.on >= 0 ? c.on : findNearestPlanet();
+	if(near != c.on)
 	{
-		var w = walls[i];
-		if(city.x + 13 > w.x && city.x - 13 < w.x + w.w && city.y - 2 > w.y && city.y - 72 < w.y + w.h && city.y - 42 >= w.y + w.h)
+		c.jetLock = c.on >= 0; // let go of Jump first, or the jetpack would push away from the new planet
+		c.on = near;
+	}
+	var p = PLANETS[near];
+	var up = getSpaceUp();
+	var side = {x:-up.y, y:up.x}; // right always walks clockwise
+	if(c.isGrounded)
+	{
+		var angle = atan2(up.y, up.x) + go*4.3/p.r;
+		up = {x:cos(angle), y:sin(angle)};
+		side = {x:-up.y, y:up.x};
+		c.x = p.x + up.x*p.r;
+		c.y = p.y + up.y*p.r;
+		c.vx = 0;
+		c.vy = 0;
+		if(newJump)
 		{
-			return false;
+			c.isGrounded = false;
+			c.flung = 0;
+			c.vx = up.x*7 + side.x*go*3;
+			c.vy = up.y*7 + side.y*go*3;
+			jumpSound.play();
 		}
 	}
-	return true;
-}
-
-function touchWall(side, go)
-{
-	var c = city;
-	if(c.wallDir != side) // the other wall: the boots are full again
+	if(!c.isGrounded)
 	{
-		c.boots = WALL_TIME;
-		c.wallDir = side;
-	}
-	c.wall = side;
-	c.wallWait = 9;
-	if(go != side)
-	{
-		return;
-	}
-	c.flung = 0;
-	if(c.boots > 0) // runs up
-	{
-		c.boots -= 1;
-		c.vy = min(c.vy, -5.2 - GRAVITY);
-		c.isClimbing = true;
-		if(c.clock % 7 == 0)
+		var speedUp = c.vx*up.x + c.vy*up.y;
+		var speedSide = c.vx*side.x + c.vy*side.y;
+		if(!isJump && speedUp > 3.6 && c.flung == 0 && dist(c.x, c.y, p.x, p.y) - p.r < 60)
 		{
-			city.pops.push({x:c.x + side*12, y:c.y, vx:-side*0.8, vy:1.2, time:12, colour:[120,240,255]});
+			speedUp = 3.6;
+		}
+		speedUp = max(-7, speedUp - MOON_GRAVITY + useJetpack(isJump, speedUp));
+		speedSide = constrain(speedSide + (c.lock == 0 ? go*0.14 : 0), -5, 5)*0.995;
+		c.vx = up.x*speedUp + side.x*speedSide;
+		c.vy = up.y*speedUp + side.y*speedSide;
+		var hole = dist(c.x, c.y, BLACK_HOLE.x, BLACK_HOLE.y);
+		if(hole < 200) // the black hole pulls
+		{
+			c.vx += (BLACK_HOLE.x - c.x)/hole*0.16;
+			c.vy += (BLACK_HOLE.y - c.y)/hole*0.16;
+			if(hole < 42)
+			{
+				loseInSpace("Into the black hole!");
+				return;
+			}
+		}
+		c.x += c.vx;
+		c.y += c.vy;
+		for(var i=0; i<PLANETS.length; i++)
+		{
+			var q = PLANETS[i];
+			var away = dist(c.x, c.y, q.x, q.y);
+			if(away <= q.r)
+			{
+				c.on = i;
+				c.x = q.x + (c.x - q.x)/away*q.r;
+				c.y = q.y + (c.y - q.y)/away*q.r;
+				c.isGrounded = true;
+				c.flung = 0;
+			}
 		}
 	}
-	else // slides down slowly
+	if(c.x < PLANETS_FROM + 20)
 	{
-		c.vy = min(c.vy, 1.5);
+		c.x = PLANETS_FROM + 20;
+		c.vx = abs(c.vx);
+	}
+	if(c.x > STATION_FROM - 12 && (!spaceProgress.parts[1] || c.y > MOON_Y)) // the light wall, or below the station
+	{
+		c.x = STATION_FROM - 12;
+		c.vx = -abs(c.vx) - 1;
+	}
+	if(c.x >= STATION_FROM) // down is down again
+	{
+		c.on = -1;
+		c.isGrounded = false;
+	}
+	up = getSpaceUp();
+	var wanted = atan2(up.x, -up.y);
+	c.tilt += atan2(sin(wanted - c.tilt), cos(wanted - c.tilt))*0.2;
+	if(c.y > 1700 || c.y < 0)
+	{
+		loseInSpace("Lost in space!");
 	}
 }
 
-function landRunner(y)
+function hasMoonAt(x)
 {
-	var c = city;
-	c.y = y;
-	c.vy = 0;
-	c.isGrounded = true;
-	c.flung = 0;
-	c.lock = 0;
-	c.boots = WALL_TIME;
-	c.wallDir = 0;
-	c.wallWait = 0;
-}
-
-function useCitySwitch() // the Up key next to a power switch
-{
-	for(var i=0; i<3; i++)
+	for(var i=0; i<space.ground.length; i++)
 	{
-		if(!cityProgress.towers[i] && abs(city.x - TOWERS[i].x) < 46 && abs(city.y - TOWERS[i].y) < 8)
+		if(x > space.ground[i].x && x < space.ground[i].x + space.ground[i].w)
 		{
-			cityProgress.towers[i] = true;
-			playSound('powerdown', 0.5);
-			addCityDust(TOWERS[i].x, TOWERS[i].y - 40, TOWER_COLOURS[i]);
-			showCityMessage(countTowers() == 3 ? "All the towers are off! The way to the king is open" : "Tower off! " + (3 - countTowers()) + " more to go");
 			return true;
 		}
 	}
 	return false;
 }
 
-// ------------------------------
-// The hook
-// ------------------------------
-function getRunnerHand()
+function driveBuggy(newJump, isJump)
 {
-	return {x:city.x + city.facing*8, y:city.y - (city.isDucking ? 30 : 48)};
+	var c = space;
+	var b = c.buggy;
+	c.facing = 1;
+	b.x += 6.6;
+	if(newJump && b.up == 0)
+	{
+		b.vup = 7;
+		b.up = 0.1;
+		jumpSound.play();
+	}
+	if(b.up > 0)
+	{
+		if(!isJump && b.vup > 3.4)
+		{
+			b.vup = 3.4;
+		}
+		b.vup -= 0.26;
+		b.up += b.vup;
+		if(b.up <= 0 && hasMoonAt(b.x))
+		{
+			b.up = 0;
+			addSpaceDust(b.x - 30, MOON_Y, [200,200,215]);
+			playSound('thud', 0.2);
+		}
+	}
+	else if(b.up < 0 || !hasMoonAt(b.x)) // over a crater
+	{
+		b.vup -= 0.3;
+		b.up += b.vup;
+	}
+	if(b.up == 0)
+	{
+		b.vup = 0;
+		if(c.clock % 5 == 0)
+		{
+			c.pops.push({x:b.x - 50, y:MOON_Y - 6, vx:-1.5, vy:-0.7, time:12, colour:[190,190,205]});
+		}
+	}
+	for(var i=0; i<c.boulders.length; i++)
+	{
+		var k = c.boulders[i];
+		if(!k.isBroken && abs(k.x - b.x) < 58 && b.up < k.h - 14 && b.up > -20)
+		{
+			breakBoulder(k);
+			hurtSpaceman(15);
+		}
+	}
+	c.x = b.x;
+	c.y = MOON_Y - 30 - b.up;
+	c.vx = 6.6;
+	c.vy = 0;
+	c.tilt = 0;
+	c.isGrounded = true;
+	c.on = -1;
+	isFalling = false;
+	if(b.up < -170)
+	{
+		loseInSpace("Into the crater!");
+	}
+	else if(b.x > BUGGY_TO) // the ramp throws the player to the first planet
+	{
+		b.isRiding = false;
+		b.isDone = true;
+		c.x = PLANETS_FROM + 30;
+		c.y = 820;
+		c.vx = 5;
+		c.vy = -3.5;
+		c.isGrounded = false;
+		c.flung = 1;
+		c.jetLock = true;
+		showSpaceMessage("Tiny planets! Walk all the way around them");
+		playSound('boing', 0.4);
+	}
 }
 
-function getHookGoals() // everything the hook can catch
+function breakBoulder(k)
 {
+	k.isBroken = true;
+	addSpaceDust(k.x, MOON_Y - k.h/2, [170,170,190]);
+	playSound('stone', 0.35);
+}
+
+// ------------------------------
+// The blaster
+// ------------------------------
+function getSpaceGoals() // everything that can be shot
+{
+	var c = space;
 	var goals = [];
-	for(var i=0; i<city.hooks.length; i++)
+	for(var i=0; i<c.aliens.length; i++)
 	{
-		if(city.hooks[i].x < KING_LEFT || isFightingRobotKing())
+		if(c.aliens[i].out == 0 && !spaceProgress.shipBeaten)
 		{
-			goals.push({kind:'hook', thing:city.hooks[i], x:city.hooks[i].x, y:city.hooks[i].y});
+			var a = getAlienBody(c.aliens[i]);
+			goals.push({kind:'alien', thing:c.aliens[i], x:a.x, y:a.y, r:30});
 		}
 	}
-	for(var i=0; i<city.drones.length; i++)
+	for(var i=0; i<c.saucers.length; i++)
 	{
-		if(city.drones[i].out == 0)
+		if(c.saucers[i].out == 0)
 		{
-			goals.push({kind:'drone', thing:city.drones[i], x:city.drones[i].x, y:getDroneY(city.drones[i])});
+			goals.push({kind:'saucer', thing:c.saucers[i], x:c.saucers[i].x, y:c.saucers[i].y, r:36});
 		}
 	}
-	for(var i=0; i<city.king.minis.length; i++)
+	for(var i=0; i<c.asteroids.length; i++)
 	{
-		if(city.king.minis[i].out == 0)
+		if(c.asteroids[i].out == 0)
 		{
-			goals.push({kind:'drone', thing:city.king.minis[i], x:city.king.minis[i].x, y:city.king.minis[i].y - 20});
+			goals.push({kind:'asteroid', thing:c.asteroids[i], x:c.asteroids[i].x, y:c.asteroids[i].y, r:32});
 		}
+	}
+	for(var i=0; i<c.turrets.length; i++)
+	{
+		if(c.turrets[i].out == 0)
+		{
+			goals.push({kind:'turret', thing:c.turrets[i], x:c.turrets[i].x, y:c.turrets[i].y + 24, r:32});
+		}
+	}
+	for(var i=0; i<c.targets.length; i++)
+	{
+		if(!c.targets[i].isHit && c.doors[c.targets[i].door].open == 0)
+		{
+			goals.push({kind:'target', thing:c.targets[i], x:c.targets[i].x, y:c.targets[i].y, r:30});
+		}
+	}
+	if(c.buggy.isRiding)
+	{
+		for(var i=0; i<c.boulders.length; i++)
+		{
+			if(!c.boulders[i].isBroken)
+			{
+				goals.push({kind:'boulder', thing:c.boulders[i], x:c.boulders[i].x, y:MOON_Y - c.boulders[i].h/2, r:c.boulders[i].h/2 + 8});
+			}
+		}
+	}
+	if(isFightingShip())
+	{
+		goals.push({kind:'ship', thing:c.ship, x:c.ship.x, y:c.ship.y + 12, r:84});
 	}
 	return goals;
 }
 
-function findHookGoal(angle) // the best thing to catch. Without an angle it looks to the front first.
+function findSpaceAngle() // without aiming, the blaster looks for something in front
 {
-	var hand = getRunnerHand();
-	var goals = getHookGoals();
+	var c = space;
+	var body = getSpaceBody();
+	var goals = getSpaceGoals();
 	var best = null;
-	var bestScore = 99999;
+	var bestAway = 560;
 	for(var i=0; i<goals.length; i++)
 	{
-		var g = goals[i];
-		var away = dist(g.x, g.y, hand.x, hand.y);
-		if(away > HOOK_LENGTH)
+		var away = dist(goals[i].x, goals[i].y, body.x, body.y);
+		if(goals[i].kind != 'ship' && !isAmongPlanets() && (goals[i].x - c.x)*c.facing < -10)
 		{
-			continue;
+			away += 400;
 		}
-		var score = away;
-		if(angle === undefined)
+		if(away < bestAway)
 		{
-			score += (g.x - city.x)*city.facing < -20 ? 300 : 0;
-			score -= g.kind == 'hook' && !city.isGrounded ? 200 : 0;
-		}
-		else
-		{
-			var off = atan2(g.y - hand.y, g.x - hand.x) - angle;
-			off = abs(atan2(sin(off), cos(off)));
-			if(off > 0.42)
-			{
-				continue;
-			}
-			score = off*400 + away*0.3;
-		}
-		if(score < bestScore)
-		{
-			best = g;
-			bestScore = score;
+			best = goals[i];
+			bestAway = away;
 		}
 	}
-	return best;
+	if(best)
+	{
+		return atan2(best.y - body.y, best.x - body.x);
+	}
+	return c.tilt + (c.facing > 0 ? 0 : PI);
 }
 
-function throwHook(angle) // the S key, the mouse or the Hook stick
+function fireBlaster(angle) // the S key, the mouse or the Laser stick
 {
-	var h = city.hook;
-	if(!cityProgress.hasBoots || city.dead > 0 || isFlying || h.wait > 0 || h.state != 'idle' || gameState != 'playing')
+	var c = space;
+	if(!spaceProgress.hasBlaster || c.reload > 0 || c.dead > 0 || c.launch > 0 || isFlying || gameState != 'playing')
 	{
 		return;
 	}
-	var hand = getRunnerHand();
-	var goal = findHookGoal(angle);
-	h.goal = goal ? goal.thing : null;
-	if(goal)
+	if(angle === undefined)
 	{
-		angle = atan2(goal.y - hand.y, goal.x - hand.x);
+		angle = findSpaceAngle();
 	}
-	else if(angle === undefined)
+	else if(!isAmongPlanets() && abs(cos(angle)) > 0.2 && !c.buggy.isRiding)
 	{
-		angle = city.facing > 0 ? -0.7 : PI + 0.7;
+		c.facing = cos(angle) < 0 ? -1 : 1;
 	}
-	h.state = 'out';
-	h.x = hand.x;
-	h.y = hand.y;
-	h.vx = 38*cos(angle);
-	h.vy = 38*sin(angle);
-	playSound('hookshot', 0.3);
+	var body = getSpaceBody();
+	c.reload = 12;
+	c.angle = angle;
+	c.shots.push({x:body.x + 26*cos(angle), y:body.y + 26*sin(angle), vx:14*cos(angle) + (c.buggy.isRiding ? 6.6 : 0), vy:14*sin(angle), time:0});
+	playSound('zap', 0.22);
 }
 
-function updateHook()
+function updateBlaster()
 {
-	var c = city;
-	var h = c.hook;
-	pointAtMouse(gameChar_x, gameChar_y - 45);
-	h.wait = max(0, h.wait - 1);
-	if(aim.isOn && h.state == 'idle')
+	var c = space;
+	pointAtMouse(gameChar_x, gameChar_y - 36);
+	c.reload = max(0, c.reload - 1);
+	if(aim.isOn)
 	{
-		throwHook(atan2(aim.y, aim.x));
+		fireBlaster(atan2(aim.y, aim.x)); // keeps shooting while aiming
 	}
-	var hand = getRunnerHand();
-	if(h.state == 'out')
+	else if(keyIsDown(83))
 	{
-		var goals = getHookGoals();
-		for(var i=0; i<goals.length; i++)
+		fireBlaster();
+	}
+	for(var i=c.shots.length-1; i>=0; i--)
+	{
+		var s = c.shots[i];
+		s.x += s.vx;
+		s.y += s.vy;
+		s.time += 1;
+		var goals = getSpaceGoals();
+		var isGone = s.time > 48;
+		for(var j=0; j<goals.length && !isGone; j++)
 		{
-			var g = goals[i];
-			if(g.thing == h.goal) // flies after the thing it was thrown at
+			if(dist(s.x, s.y, goals[j].x, goals[j].y) < goals[j].r)
 			{
-				var angle = atan2(g.y - h.y, g.x - h.x);
-				h.vx = 38*cos(angle);
-				h.vy = 38*sin(angle);
+				isGone = true;
+				hitSpaceThing(goals[j]);
 			}
 		}
-		h.x += h.vx;
-		h.y += h.vy;
-		for(var i=0; i<goals.length && h.state == 'out'; i++)
+		if(isGone)
 		{
-			if(dist(h.x, h.y, goals[i].x, goals[i].y) < 36)
-			{
-				catchWithHook(goals[i]);
-			}
-		}
-		if(h.state == 'out' && dist(h.x, h.y, hand.x, hand.y) > HOOK_LENGTH + 40)
-		{
-			h.state = 'back';
-		}
-	}
-	else if(h.state == 'back')
-	{
-		var away = dist(h.x, h.y, hand.x, hand.y);
-		if(away < 50)
-		{
-			h.state = 'idle';
-			h.wait = 5;
-		}
-		else
-		{
-			h.x += (hand.x - h.x)/away*44;
-			h.y += (hand.y - h.y)/away*44;
+			c.shots.splice(i, 1);
 		}
 	}
 }
 
-function catchWithHook(goal)
+function hitSpaceThing(g)
 {
-	var c = city;
-	var h = c.hook;
-	if(goal.kind == 'drone') // pulls it out of the air
+	var c = space;
+	if(g.kind == 'target')
 	{
-		goal.thing.out = 1;
-		h.state = 'back';
-		addCityDust(goal.x, goal.y, [255,190,90]);
-		playSound('clang', 0.3);
-		return;
+		g.thing.isHit = true;
+		addSpaceDust(g.x, g.y, [120,255,160]);
+		playSound('lever', 0.4);
 	}
-	h.state = 'swing';
-	h.thing = goal.thing;
-	h.x = goal.x;
-	h.y = goal.y;
-	h.len = dist(c.x, c.y - 70, goal.x, goal.y);
-	h.angle = atan2(c.x - goal.x, c.y - 70 - goal.y);
-	h.turn = constrain((c.vx*cos(h.angle) - c.vy*sin(h.angle))/max(h.len, 60), -0.05, 0.05);
-	c.isClimbing = false;
-	c.ledge = -1;
-	c.lock = 0;
-	playSound('twang', 0.25);
-}
-
-function swingRunner(newJump, go, isNewGo)
-{
-	var c = city;
-	var h = c.hook;
-	c.facing = go != 0 ? go : c.facing;
-	if(h.len > h.thing.len) // pulls the player in
+	else if(g.kind == 'boulder')
 	{
-		var shorter = max(h.thing.len, h.len - 9);
-		h.turn *= h.len/shorter;
-		h.len = shorter;
+		breakBoulder(g.thing);
 	}
-	h.turn += -GRAVITY/h.len*sin(h.angle) + go*0.0009;
-	h.turn = constrain(h.turn*0.999, -0.066, 0.066);
-	h.angle += h.turn;
-	if(abs(h.angle) > 1.4)
+	else if(g.kind == 'turret')
 	{
-		h.angle = constrain(h.angle, -1.4, 1.4);
-		h.turn *= -0.3;
-	}
-	c.x = h.x + h.len*sin(h.angle);
-	c.y = h.y + h.len*cos(h.angle) + 70; // the hand is 70 above the feet
-	c.vx = h.turn*h.len*cos(h.angle);
-	c.vy = -h.turn*h.len*sin(h.angle);
-	c.isGrounded = false;
-	c.isDucking = false;
-	isFalling = true;
-	var wantsLeap = !newJump && leapsOff(go, isNewGo, h.angle, h.turn, !isFightingRobotKing());
-	if(newJump || wantsLeap || keyIsDown(DOWN_ARROW))
-	{
-		if(newJump || wantsLeap)
+		g.thing.lives -= 1;
+		playSound('clang', 0.2);
+		if(g.thing.lives <= 0)
 		{
-			c.vx = constrain(c.vx*1.15, -8, 8);
-			if(wantsLeap)
-			{
-				c.vx = go*max(abs(c.vx), 5.5);
-			}
-			if(c.hunter.isOn && c.vx > 3) // a boost to get away from the hunter
-			{
-				c.vx = 9.5;
-				addCityDust(c.x, c.y - 20, [80,240,255]);
-			}
-			c.vy = min(c.vy, 0) - 6.5;
-			jumpSound.play();
+			g.thing.out = 1;
+			addSpaceDust(g.x, g.y, [255,170,80]);
+			playSound('boom', 0.25);
 		}
-		c.flung = 1;
-		c.boots = WALL_TIME;
-		c.wallDir = 0;
-		dropHook();
 	}
-}
-
-function dropHook()
-{
-	city.hook.state = 'idle';
-	city.hook.wait = 6;
-	city.hook.goal = null;
-	city.hook.thing = null;
+	else if(g.kind == 'ship')
+	{
+		hitMothership();
+	}
+	else
+	{
+		g.thing.out = 1;
+		addSpaceDust(g.x, g.y, g.kind == 'alien' ? [130,255,130] : [255,170,80]);
+		playSound('pop', 0.4);
+	}
 }
 
 // ------------------------------
-// The world around the player
+// The things that move
 // ------------------------------
-function updateCityWorld()
+function updateSpaceWorld()
 {
-	var c = city;
+	var c = space;
+	var body = getSpaceBody();
 	c.safe = max(0, c.safe - 1);
 	c.message = max(0, c.message - 1);
+	if(c.side)
+	{
+		updateSide();
+		return;
+	}
 	for(var i=0; i<c.checkpoints.length; i++)
 	{
 		var k = c.checkpoints[i];
-		if(c.x >= k.x && c.x < k.x + 500 && (!checkpoint.isReached || checkpoint.x_pos < k.x) && c.isGrounded && c.ledge < 0 && abs(c.y - k.y) < 5)
+		var isHere = k.on === undefined ? c.x >= k.x && c.x < k.x + 500 && abs(c.y - k.y) < 5 && c.on < 0 : c.on == k.on;
+		if(isHere && c.isGrounded && !c.buggy.isRiding && !isFlying && (!checkpoint.isReached || checkpoint.x_pos < k.x))
 		{
 			checkpoint.isReached = true;
 			checkpoint.x_pos = k.x;
@@ -762,463 +840,518 @@ function updateCityWorld()
 	for(var i=0; i<collectables.length; i++)
 	{
 		var k = collectables[i];
-		if(!k.isFound && abs(c.x - k.x_pos) < 34 && k.y_pos > c.y - 96 && k.y_pos < c.y + 30)
+		if(!k.isFound && dist(body.x, body.y, k.x_pos, k.y_pos) < (c.buggy.isRiding ? 74 : 54))
 		{
 			k.isFound = true;
 			game_score += 1;
 			coinSound.play();
 		}
 	}
-	if(!cityProgress.hasBoots && abs(c.x - 500) < 36 && c.y > 900)
+	if(!spaceProgress.hasPack && c.x > 484 && !isFlying) // nobody can jump over it and miss it
 	{
-		cityProgress.hasBoots = true;
-		showCityMessage("Rocket boots and a hook! Run straight at a wall to run up it");
+		spaceProgress.hasPack = true;
+		showSpaceMessage("A jetpack! Hold Jump in the air to fly");
 		levelcompleteSound.play();
 	}
-	if(countTowers() == 3 && c.gate < 1)
+	if(!spaceProgress.hasBlaster && c.x > 1294 && !isFlying)
 	{
-		c.gate = min(1, c.gate + 0.012);
+		spaceProgress.hasBlaster = true;
+		showSpaceMessage("A laser blaster! Aim with the mouse, the keys or the stick");
+		levelcompleteSound.play();
 	}
-	updateWalkers();
-	updateDrones();
-	updateBolts();
-	updateHunter();
-	updateKingRobot();
-	for(var i=0; i<c.sparks.length; i++)
+	for(var i=0; i<3; i++)
 	{
-		var s = c.sparks[i];
-		if(isSparkOn(s) == 2 && c.x > s.x - 24 && c.x < s.x && c.y > s.y && c.y - 72 < s.y + s.h && hurtRunner(15))
+		if(!spaceProgress.parts[i] && dist(body.x, body.y, PARTS[i].x, PARTS[i].y) < 62)
 		{
-			c.vx = -6;
-			c.vy = -3;
-			c.lock = 14;
-			c.flung = 1;
-			playSound('laser', 0.3);
+			spaceProgress.parts[i] = true;
+			showSpaceMessage(["The rocket's nose! 2 parts to go", "The rocket's engine!", "The rocket's fuel!"][i]);
+			addSpaceDust(PARTS[i].x, PARTS[i].y, [255,230,120]);
+			levelcompleteSound.play();
 		}
 	}
+	if(!c.buggy.isDone && !c.buggy.isRiding && !isFlying && abs(c.x - BUGGY_FROM) < 30 && c.isGrounded)
+	{
+		c.buggy.isRiding = true;
+		c.buggy.x = c.x;
+		showSpaceMessage("Moon buggy! Jump the craters, jump or shoot the rocks");
+		playSound('ignite', 0.4);
+	}
+	updateAliens(body);
+	updateSaucers(body);
+	updateAsteroids(body);
+	updateSpaceMeteors(body);
+	updateStation(body);
+	updateMothership(body);
+	updateSpaceBolts(body);
 	if(c.energy <= 0)
 	{
-		loseInCity("Out of energy!");
+		loseInSpace("Out of energy!");
 	}
-	if(!c.hasSignal && cityProgress.kingBeaten && c.x > 18255) // a small radio, level 9 is next
+	if(!c.hasConsole && spaceProgress.shipBeaten && c.x > 14985) // an old game console, level 9 is next
 	{
-		c.hasSignal = true;
-		showCityMessage("A radio call from the Moon: HELP, ALIENS!");
+		c.hasConsole = true;
+		showSpaceMessage("A game console? It says: LET ME OUT!");
 		playSound('portal', 0.35);
 	}
-	if(c.x > flagpole.x_pos - 15 && c.dead == 0)
+	if(c.x > flagpole.x_pos - 40 && c.dead == 0 && (isFlying || spaceProgress.shipBeaten))
+	{
+		c.launch = 1;
+		c.message = 0;
+		c.shots = [];
+		playSound('liftoff', 0.5);
+	}
+}
+
+function updateLaunch() // the parts fly into the rocket, then it goes home
+{
+	space.launch += 1;
+	space.message = max(0, space.message - 1);
+	if(space.launch > 330)
 	{
 		flagpole.isReached = true;
-		c.message = 0;
-		dropHook();
 		gameState = 'complete';
 		levelcompleteSound.play();
 	}
 }
 
-function isSparkOn(s) // 0 is off, 1 is the warning, 2 is on
+function getAlienBody(a) // the middle of an alien, on the ground or on a planet
 {
-	var u = (city.clock + s.off) % 170;
-	return u < 85 ? 0 : (u < 110 ? 1 : 2);
-}
-
-function canStomp(x, y, wide) // lands on the head of an enemy
-{
-	return city.vy > 0 && city.hook.state != 'swing' && abs(city.x - x) < wide && city.y > y - 14 && city.y < y + 20;
-}
-
-function updateWalkers()
-{
-	var c = city;
-	for(var i=0; i<c.walkers.length; i++)
+	var hop = max(0, sin(a.hop*0.07))*16;
+	if(a.on === undefined)
 	{
-		var w = c.walkers[i];
-		if(cityProgress.kingBeaten)
+		return {x:a.x, y:a.y - 22 - hop, turn:0};
+	}
+	var p = PLANETS[a.on];
+	return {x:p.x + (p.r + 22 + hop)*cos(a.angle), y:p.y + (p.r + 22 + hop)*sin(a.angle), turn:a.angle + HALF_PI};
+}
+
+function updateAliens(body)
+{
+	var c = space;
+	var up = getSpaceUp();
+	for(var i=c.aliens.length-1; i>=0; i--)
+	{
+		var a = c.aliens[i];
+		if(spaceProgress.shipBeaten)
+		{
+			a.hop += 1.6; // they dance
+			continue;
+		}
+		if(a.out > 0)
+		{
+			a.out += 1;
+			continue;
+		}
+		a.hop += 1;
+		if(a.on === undefined)
+		{
+			a.x += a.dir*1;
+			a.dir = a.x > a.to ? -1 : (a.x < a.from ? 1 : a.dir);
+		}
+		else
+		{
+			a.angle += a.dir*0.9/PLANETS[a.on].r;
+		}
+		var b = getAlienBody(a);
+		var above = (c.x - b.x)*up.x + (c.y - b.y)*up.y; // the feet over the alien
+		var falling = c.vx*up.x + c.vy*up.y < 0;
+		if(isFlying || dist(body.x, body.y, b.x, b.y) > 56)
 		{
 			continue;
 		}
-		if(w.out > 0)
+		if(!c.isGrounded && falling && above > 2) // jump on them
 		{
-			w.out += 1;
-			continue;
-		}
-		w.x += w.dir*1.3;
-		w.dir = w.x > w.to ? -1 : (w.x < w.from ? 1 : w.dir);
-		if(canStomp(w.x, w.y - 46, 36) && !isFlying)
-		{
-			w.out = 1;
-			c.vy = -8;
+			a.out = 1;
+			c.vx += up.x*(5 - (c.vx*up.x + c.vy*up.y));
+			c.vy = up.y == -1 ? -5 : c.vy + up.y*6;
 			c.flung = 1;
-			addCityDust(w.x, w.y - 20, [255,170,60]);
-			playSound('clang', 0.3);
+			addSpaceDust(b.x, b.y, [130,255,130]);
+			playSound('pop', 0.4);
 		}
-		else if(abs(c.x - w.x) < 32 && c.y > w.y - 38 && c.y - 70 < w.y && hurtRunner(15))
+		else if(dist(body.x, body.y, b.x, b.y) < 44 && hurtSpaceman(10))
 		{
-			pushRunner(w.x);
+			pushSpaceman(b.x, b.y);
 		}
 	}
 }
 
-function pushRunner(from_x)
+function pushSpaceman(from_x, from_y)
 {
-	city.vx = city.x < from_x ? -6 : 6;
-	city.vy = -5;
-	city.flung = 1;
-	city.lock = 10;
-	city.isGrounded = false;
-}
-
-function getDroneY(d)
-{
-	return d.y + 8*sin(city.clock*0.05 + d.off);
-}
-
-function updateDrones() // look around with a light, and shoot when they see the player
-{
-	var c = city;
-	for(var i=0; i<c.drones.length; i++)
+	var c = space;
+	if(c.buggy.isRiding)
 	{
-		var d = c.drones[i];
-		var y = getDroneY(d);
-		if(d.out > 0)
+		return;
+	}
+	var up = getSpaceUp();
+	var side = {x:-up.y, y:up.x};
+	var way = (c.x - from_x)*side.x + (c.y - from_y)*side.y < 0 ? -1 : 1;
+	c.vx = side.x*way*4.5 + up.x*3;
+	c.vy = side.y*way*4.5 + up.y*3;
+	c.x += up.x*2;
+	c.y += up.y*2;
+	c.flung = 1;
+	c.lock = 14;
+	c.isGrounded = false;
+}
+
+function updateSaucers(body) // small ones, they fly near the player and shoot slowly
+{
+	var c = space;
+	for(var i=0; i<c.saucers.length; i++)
+	{
+		var s = c.saucers[i];
+		if(s.out > 0 || spaceProgress.shipBeaten)
 		{
-			d.out += 1;
+			s.out += 1;
 			continue;
 		}
-		if(cityProgress.kingBeaten || !isInView(d.x, 100))
+		if(c.buggy.isRiding && c.x > s.home - 330 && c.x < s.home + 700)
 		{
-			d.seen = 0;
-			continue;
+			s.x += (c.x + 360 - s.x)*0.05; // races ahead of the buggy
 		}
-		d.wait = max(0, d.wait - 1);
-		d.turn = PI/2 + 0.62*sin(c.clock*0.02 + d.off);
-		var angle = atan2(c.y - 36 - y, c.x - d.x);
-		var isSeen = !isFlying && c.safe == 0 && abs(angle - d.turn) < 0.24 && dist(c.x, c.y - 36, d.x, y) < 370;
-		if(isSeen && d.seen == 0)
+		else
 		{
-			playNear('alarm', d.x, 0.25);
+			s.x += (s.home + 110*sin(c.clock*0.014 + i) - s.x)*0.04;
 		}
-		d.seen = isSeen ? d.seen + 1 : max(0, d.seen - 2);
-		if(d.seen > 32 && d.wait == 0)
+		var away = dist(body.x, body.y, s.x, s.y);
+		s.wait -= away < 520 ? 1 : 0;
+		if(s.wait <= 0 && !isFlying)
 		{
-			c.bolts.push({x:d.x, y:y + 12, vx:6.4*cos(angle), vy:6.4*sin(angle), time:0});
-			d.wait = 80;
-			d.seen = 0;
-			playNear('laser', d.x, 0.3);
+			s.wait = 170;
+			var speed = c.buggy.isRiding ? 4.4 : 3.2;
+			c.bolts.push({x:s.x, y:s.y + 14, vx:(body.x - s.x)/away*speed + (c.buggy.isRiding ? 6.6 : 0), vy:(body.y - s.y)/away*speed, time:0});
+			playSound('laser', 0.15);
 		}
-		if(canStomp(d.x, y - 18, 34) && !isFlying)
+		if(away < 48 && hurtSpaceman(10))
 		{
-			d.out = 1;
-			c.vy = -9;
-			c.flung = 1;
-			playSound('clang', 0.3);
+			pushSpaceman(s.x, s.y);
 		}
 	}
 }
 
-function updateBolts()
+function updateAsteroids(body)
 {
-	var c = city;
+	for(var i=0; i<space.asteroids.length; i++)
+	{
+		var a = space.asteroids[i];
+		a.time += 1;
+		a.x += a.vx;
+		a.y += a.vy;
+		if(a.time > 420)
+		{
+			a.time = 0;
+			a.x = a.from_x;
+			a.y = a.from_y;
+			a.out = 0;
+		}
+		if(a.out == 0 && dist(body.x, body.y, a.x, a.y) < 46 && hurtSpaceman(10))
+		{
+			a.out = 1;
+			addSpaceDust(a.x, a.y, [190,170,150]);
+			pushSpaceman(a.x, a.y);
+		}
+	}
+}
+
+function updateSpaceMeteors(body) // on the moon, a shadow shows where they land
+{
+	var c = space;
+	if(c.x > 1420 && c.x < 1880 && c.clock % 110 == 0 && !isFlying)
+	{
+		c.meteors.push({x:constrain(c.x + random(-60, 170), 1180, 1880), time:0});
+	}
+	for(var i=c.meteors.length-1; i>=0; i--)
+	{
+		var m = c.meteors[i];
+		m.time += 1;
+		if(m.time == 80)
+		{
+			addSpaceDust(m.x, MOON_Y - 10, [255,160,80]);
+			playSound('boom', 0.25);
+			if(abs(c.x - m.x) < 56 && c.y > MOON_Y - 70 && hurtSpaceman(15))
+			{
+				pushSpaceman(m.x, MOON_Y);
+			}
+		}
+		if(m.time > 82)
+		{
+			c.meteors.splice(i, 1);
+		}
+	}
+}
+
+function getLaserState(l) // 0 is off, 1 is the warning, 2 is on
+{
+	var u = (space.clock + l.off) % 220;
+	return u < 105 ? 0 : (u < 135 ? 1 : 2);
+}
+
+function updateStation(body)
+{
+	var c = space;
+	for(var i=0; i<c.lasers.length; i++)
+	{
+		var l = c.lasers[i];
+		if(getLaserState(l) == 2 && abs(c.x - l.x) < 20 && c.y > STATION_TOP && hurtSpaceman(15))
+		{
+			c.vx = c.x < l.x ? -5 : 5;
+			c.lock = 14;
+			playSound('laser', 0.3);
+		}
+	}
+	for(var i=0; i<c.doors.length; i++)
+	{
+		var isReady = true;
+		for(var j=0; j<c.targets.length; j++)
+		{
+			isReady = isReady && (c.targets[j].door != i || c.targets[j].isHit);
+		}
+		if(isReady && c.doors[i].open < 1)
+		{
+			if(c.doors[i].open == 0)
+			{
+				playSound('door', 0.4);
+			}
+			c.doors[i].open = min(1, c.doors[i].open + 0.025);
+		}
+	}
+	for(var i=0; i<c.turrets.length; i++)
+	{
+		var t = c.turrets[i];
+		var away = dist(body.x, body.y, t.x, t.y + 24);
+		if(t.out == 0 && away < 430 && !isFlying)
+		{
+			t.wait -= 1;
+			if(t.wait <= 0)
+			{
+				t.wait = 150;
+				c.bolts.push({x:t.x, y:t.y + 40, vx:(body.x - t.x)/away*3.6, vy:(body.y - t.y - 24)/away*3.6, time:0});
+				playSound('laser', 0.2);
+			}
+		}
+	}
+}
+
+function updateSpaceBolts(body)
+{
+	var c = space;
 	for(var i=c.bolts.length-1; i>=0; i--)
 	{
 		var b = c.bolts[i];
+		b.time += 1;
 		b.x += b.vx;
 		b.y += b.vy;
-		b.time += 1;
-		if(abs(b.x - c.x) < 20 && b.y > c.y - (c.isDucking ? 44 : 76) && b.y < c.y + 4 && hurtRunner(15))
+		var isGone = b.time > 230;
+		for(var j=0; j<PLANETS.length; j++) // a planet is a good place to hide
 		{
-			b.time = 999;
+			isGone = isGone || dist(b.x, b.y, PLANETS[j].x, PLANETS[j].y) < PLANETS[j].r - 6;
 		}
-		if(b.time > 110)
+		if(b.isBomb)
+		{
+			b.vy += 0.09;
+			if(b.y > MOON_Y - 8)
+			{
+				isGone = true;
+				addSpaceDust(b.x, MOON_Y - 10, [255,150,70]);
+				playSound('boom', 0.2);
+				if(dist(body.x, body.y, b.x, MOON_Y) < 78 && hurtSpaceman(15))
+				{
+					pushSpaceman(b.x, MOON_Y);
+				}
+			}
+		}
+		if(!isGone && dist(body.x, body.y, b.x, b.y) < 36 && hurtSpaceman(b.isBomb ? 15 : 10))
+		{
+			isGone = true;
+		}
+		if(isGone)
 		{
 			c.bolts.splice(i, 1);
 		}
 	}
+	for(var i=c.capsules.length-1; i>=0; i--) // energy that floats down
+	{
+		var k = c.capsules[i];
+		k.y = min(MOON_Y - 24, k.y + 1.6);
+		if(dist(body.x, body.y, k.x, k.y) < 56)
+		{
+			c.energy = min(100, c.energy + 40);
+			c.hits.push({x:c.x, y:c.y - 90, time:0, words:"+40", isGood:true});
+			playSound('heal', 0.4);
+			c.capsules.splice(i, 1);
+		}
+	}
 }
 
-function updateHunter() // the machine that eats the train
+// ------------------------------
+// The mothership
+// ------------------------------
+function getShipPhase()
 {
-	var c = city;
-	var h = c.hunter;
-	var wanted = isOnSkyTrain() && !h.isDone ? 15 : 0;
-	c.speed += (wanted - c.speed)*0.02;
-	c.track += c.speed;
-	for(var i=0; i<c.cars.length; i++)
+	var t = space.ship.time;
+	return t < 230 ? 'bombs' : (t < 290 ? 'aim' : (t < 410 ? 'beam' : (t < 450 ? 'drop' : 'hot')));
+}
+
+function updateMothership(body)
+{
+	var c = space;
+	var b = c.ship;
+	if(b.gone > 0)
 	{
-		if(c.cars[i].fall > 0)
+		b.gone += 1;
+		if(b.gone < 120)
 		{
-			c.cars[i].fall += 1;
+			b.x += 0.8;
+			b.y += b.gone*0.035;
+			if(b.gone % 12 == 0)
+			{
+				addSpaceDust(b.x + random(-110, 110), b.y + random(-50, 50), [255,170,80]);
+				playSound('boom', 0.25);
+			}
 		}
-		else if(h.isOn && c.cars[i].x + c.cars[i].w < h.x + 40)
-		{
-			c.cars[i].fall = 1;
-			playSound('boom', 0.35);
-		}
-	}
-	if(isFlying)
-	{
-		h.isOn = false;
 		return;
 	}
-	if(!h.isOn && !h.isDone && c.x > 9760 && c.x < TRAIN_TO)
+	if(!b.isAwake)
 	{
-		h.isOn = true;
-		h.x = c.x - 640;
-		h.time = 0;
-		showCityMessage("A hunter machine! Swing away on the rings!");
-		playSound('roar', 0.5);
+		if(c.x > SHIP_LEFT + 60 && c.x < SHIP_RIGHT && !isFlying)
+		{
+			b.isAwake = true;
+			b.time = -80;
+			showSpaceMessage("The mothership! Shoot it, and watch out for the beam");
+			playSound('alarm', 0.4);
+		}
+		return;
 	}
-	if(h.isOn)
+	b.time += 1;
+	b.hurt = max(0, b.hurt - 1);
+	var phase = getShipPhase();
+	var middle = (SHIP_LEFT + SHIP_RIGHT)/2;
+	var wanted_y = phase == 'hot' ? 800 : 715;
+	b.y += (wanted_y - b.y)*0.05;
+	if(phase == 'bombs')
 	{
-		h.time += 1;
-		var away = c.x - h.x;
-		h.x += away > 600 ? 6 : (away > 380 ? 4.3 : 3.3);
-		if(h.time % 150 == 0)
+		b.x += (middle + 430*sin(c.clock*0.017) - b.x)*0.06;
+		if(b.time > 0 && b.time % 58 == 0)
 		{
-			playSound('roar', 0.3);
+			c.bolts.push({x:b.x, y:b.y + 60, vx:0, vy:0.5, time:0, isBomb:true});
+			playSound('swoosh', 0.25);
 		}
-		if(away < 105 && c.dead == 0)
+	}
+	else if(phase == 'aim')
+	{
+		b.x += constrain(c.x - b.x, -5, 5);
+		if(b.time == 232)
 		{
-			loseInCity("The hunter got you!");
+			playSound('ufo', 0.4);
 		}
-		if(c.x > 15000 && c.isGrounded)
+	}
+	else if(phase == 'beam')
+	{
+		if(abs(c.x - b.x) < 84 && c.y > b.y + 40 && !isFlying) // pulls the player up
 		{
-			h.isOn = false;
-			h.isDone = true;
-			h.time = 1;
-			showCityMessage("The hunter crashed! You made it");
-			playSound('boom', 0.6);
-			for(var i=0; i<c.cars.length; i++)
+			c.vy -= 0.36;
+			c.vx += (b.x - c.x)*0.004;
+			c.isGrounded = false;
+			c.flung = 1;
+			if(c.y < b.y + 150)
 			{
-				c.cars[i].fall = max(1, c.cars[i].fall);
+				hurtSpaceman(20);
+				c.vx = c.x < b.x ? -7 : 7;
+				c.vy = 2;
+				c.lock = 30;
+				b.time = 410;
 			}
 		}
 	}
-	else if(h.isDone && h.time > 0)
+	else if(phase == 'drop')
 	{
-		h.time += 1;
-	}
-}
-
-// ------------------------------
-// The robot king: he looks just like the robots of level 1, but much bigger
-// ------------------------------
-function getKingPhase() // what the king does now
-{
-	var t = city.king.time;
-	if(t < 0)
-	{
-		return 'hurt';
-	}
-	return t < 70 ? 'walk' : (t < 120 ? 'lift' : (t < 210 ? 'slam' : (t < 300 ? 'warn' : (t < 370 ? 'shock' : 'tired'))));
-}
-
-function updateKingRobot()
-{
-	var c = city;
-	var k = c.king;
-	if(cityProgress.kingBeaten)
-	{
-		k.gone += 1;
-		return;
-	}
-	if(isFlying)
-	{
-		k.isAwake = false;
-		return;
-	}
-	if(!k.isAwake)
-	{
-		if(c.x > KING_LEFT + 60 && c.x < KING_RIGHT)
+		if(b.time == 420 && countShipAliens() < 3)
 		{
-			k.isAwake = true;
-			k.time = -60;
-			showCityMessage("The robot king! Jump on his head when it opens");
-			playSound('roar', 0.6);
+			c.aliens.push({x:constrain(b.x - 130, SHIP_LEFT + 40, SHIP_RIGHT - 40), y:MOON_Y, from:SHIP_LEFT + 40, to:SHIP_RIGHT - 40, dir:-1, out:0, hop:0, isShip:true});
+			addSpaceDust(b.x - 130, MOON_Y - 30, [130,255,130]);
+			playSound('squeak', 0.3);
 		}
-		return;
+		if(b.time == 440 && c.energy <= 60 && c.capsules.length == 0)
+		{
+			c.capsules.push({x:constrain(b.x + 160, SHIP_LEFT + 60, SHIP_RIGHT - 60), y:b.y});
+		}
 	}
-	k.time += 1;
-	k.hurt = max(0, k.hurt - 1);
-	var phase = getKingPhase();
-	if(phase == 'walk')
+	else if(b.time == 452)
 	{
-		k.x += constrain(c.x - k.x, -1.4, 1.4);
-		k.x = constrain(k.x, 17080, 17320);
-	}
-	if(k.time == 120 || (k.time == 165 && k.lives <= 2)) // the fists make two waves
-	{
-		c.waves.push({x:k.x - 70, dir:-1});
-		c.waves.push({x:k.x + 70, dir:1});
-		playSound('boom', 0.5);
-	}
-	if(k.time == 215)
-	{
-		showCityMessage("Get off the floor! Run up a wall");
-		playSound('alarm', 0.4);
-	}
-	if(k.time == 300)
-	{
-		playSound('laser', 0.5);
-	}
-	if(phase == 'shock' && c.y > TRACK_Y - 12 && hurtRunner(15))
-	{
-		c.vy = -9;
-		c.flung = 1;
-	}
-	if(k.time == 370)
-	{
-		showCityMessage("He is too hot! Jump on his head from a wall or the hook");
+		showSpaceMessage("It's too hot! Shoot it now, every hit counts more");
 		playSound('sizzle', 0.4);
 	}
-	if(k.time > (k.lives <= 2 ? 620 : 670))
+	if(b.time > 690)
 	{
-		k.time = 0;
+		b.time = 0;
 	}
-	for(var i=c.waves.length-1; i>=0; i--)
+	if(abs(c.x - b.x) < 120 && body.y < b.y + 62 && body.y > b.y - 60 && hurtSpaceman(15))
 	{
-		var w = c.waves[i];
-		w.x += w.dir*5;
-		if(abs(w.x - c.x) < 22 && c.y > TRACK_Y - 34)
-		{
-			hurtRunner(15);
-		}
-		if(w.x < KING_LEFT + 10 || w.x > KING_RIGHT - 10)
-		{
-			c.waves.splice(i, 1);
-		}
+		c.vx = c.x < b.x ? -6 : 6;
+		c.vy = 3;
+		c.lock = 14;
 	}
-	var top = TRACK_Y - KING_HIGH;
-	if(canStomp(k.x, top, 84) && phase != 'hurt')
-	{
-		c.y = top - 4;
-		c.vy = -10;
-		c.vx = c.x < k.x ? -5 : 5;
-		c.flung = 1;
-		if(phase == 'tired')
-		{
-			hitRobotKing();
-		}
-		else
-		{
-			playSound('clang', 0.4);
-		}
-	}
-	else if(abs(c.x - k.x) < 92 && c.y > top + 24 && phase != 'hurt' && hurtRunner(15))
-	{
-		dropHook();
-		pushRunner(k.x);
-		c.vx *= 1.3;
-	}
-	else if(abs(c.x - k.x) < 76 && c.y > top + 24 && c.hook.state != 'swing')
-	{
-		c.x = c.x < k.x ? k.x - 76 : k.x + 76;
-	}
-	updateMinis();
 }
 
-function hitRobotKing()
+function countShipAliens()
 {
-	var c = city;
-	var k = c.king;
-	k.lives -= 1;
-	k.hurt = 60;
-	k.time = -80;
-	c.safe = max(c.safe, 50);
-	c.energy = min(100, c.energy + 20); // the hot chip gives some power back
-	playSound('boom', 0.5);
-	playSound('bell', 0.4);
-	addCityDust(k.x, TRACK_Y - KING_HIGH, [255,230,90]);
-	if(k.lives <= 0)
+	return space.aliens.filter(function(a){ return a.isShip && a.out == 0; }).length;
+}
+
+function hitMothership()
+{
+	var b = space.ship;
+	if(b.time < 0)
 	{
-		cityProgress.kingBeaten = true;
-		k.gone = 1;
-		k.minis = [];
-		c.waves = [];
-		c.bolts = [];
-		showCityMessage("The bad chip is broken. The robots are friends now!");
-		levelcompleteSound.play();
 		return;
 	}
-	showCityMessage("Direct hit! " + k.lives + " more");
-	for(var i=0; i<(k.lives <= 2 ? 2 : 1); i++) // little helpers fly out
+	b.lives -= getShipPhase() == 'hot' ? 3 : 1;
+	b.hurt = 6;
+	playSound('clang', 0.12);
+	if(b.lives <= 0)
 	{
-		k.minis.push({x:k.x + (i*2 - 1)*90, y:TRACK_Y - KING_HIGH - 60, out:0, time:0});
-	}
-}
-
-function updateMinis() // the robots with wings from level 1
-{
-	var c = city;
-	var minis = c.king.minis;
-	for(var i=minis.length-1; i>=0; i--)
-	{
-		var m = minis[i];
-		m.time += 1;
-		if(m.out > 0)
-		{
-			m.out += 1;
-			if(m.out > 50)
-			{
-				minis.splice(i, 1);
-			}
-			continue;
-		}
-		m.x += constrain((c.x - m.x)*0.02, -1.5, 1.5);
-		m.y += constrain((c.y - 20 + 70*sin(m.time*0.05) - m.y)*0.03, -1.7, 1.7);
-		m.y = min(m.y, TRACK_Y - 4);
-		if(canStomp(m.x, m.y - 44, 34))
-		{
-			m.out = 1;
-			c.vy = -9;
-			c.flung = 1;
-			playSound('clang', 0.3);
-		}
-		else if(abs(c.x - m.x) < 28 && abs(c.y - 36 - (m.y - 20)) < 44 && hurtRunner(10))
-		{
-			pushRunner(m.x);
-		}
+		b.gone = 1;
+		spaceProgress.shipBeaten = true;
+		space.bolts = [];
+		showSpaceMessage("You did it! Now the rocket is free");
+		playSound('powerdown', 0.4);
+		levelcompleteSound.play();
 	}
 }
 
 // ------------------------------
-// Energy and lives
+// Getting hurt
 // ------------------------------
-function hurtRunner(amount)
+function hurtSpaceman(amount)
 {
-	var c = city;
+	var c = space;
 	if(c.safe > 0 || isFlying || c.dead > 0)
 	{
 		return false;
 	}
 	c.energy = max(0, c.energy - amount);
-	c.safe = 80;
+	c.safe = 90;
 	c.hits.push({x:c.x, y:c.y - 90, time:0, words:"-" + amount});
 	playSound('hurt', 0.4);
 	return true;
 }
 
-function loseInCity(why)
+function loseInSpace(why)
 {
-	if(city.dead > 0 || isFlying)
+	if(space.dead > 0 || isFlying)
 	{
 		return;
 	}
-	city.dead = 1;
-	city.why = why;
-	dropHook();
+	space.dead = 1;
+	space.why = why;
+	space.isJetting = false;
 	fallSound.play();
 }
 
-function updateCityDeath()
+function updateSpaceDeath()
 {
-	var c = city;
-	c.dead += 1;
-	if(c.y > CITY_STREET - 100 && c.x > 1950)
-	{
-		c.y += 5;
-	}
-	if(c.dead > 75)
+	space.dead += 1;
+	if(space.dead > 75)
 	{
 		lives -= 1;
 		if(lives > 0)
@@ -1232,45 +1365,50 @@ function updateCityDeath()
 	}
 }
 
-function addCityDust(x, y, colour)
+function addSpaceDust(x, y, colour)
 {
 	for(var i=0; i<9; i++)
 	{
-		city.pops.push({x:x, y:y, vx:2.6*cos(i*0.7), vy:2.6*sin(i*0.7) - 0.6, time:0, colour:colour});
+		space.pops.push({x:x, y:y, vx:2.6*cos(i*0.7), vy:2.6*sin(i*0.7) - 0.6, time:0, colour:colour});
 	}
 }
 
-function showCityMessage(words)
+function showSpaceMessage(words)
 {
-	city.words = words;
-	city.message = 200;
+	space.words = words;
+	space.message = 200;
 }
 
 // ------------------------------
-// Drawing the city
+// Drawing space
 // ------------------------------
-function drawCityWorld()
+function drawSpaceWorld()
 {
-	drawCityBack();
-	push();
-	translate(scrollPos, -city.camera_y);
-	drawSkyTrain();
-	drawBuildings();
-	drawCityThings();
-	drawSkyCars();
-	drawCityLamps();
-	if(!city.hasSignal && cityProgress.kingBeaten && isInView(18270, 60)) // the radio
+	if(space.side)
 	{
-		var y = TRACK_Y - 40 + 3*sin(frameCount*0.07);
-		drawGlow(18270, y, 60, 130, 170, 255, 0.8);
-		fill(220,226,244);
-		rect(18248, y - 14, 44, 30, 6);
-		fill(255,140,40);
-		ellipse(18260, y + 1, 16, 16);
-		fill(60,66,108);
-		rect(18273, y - 6, 14, 5, 2);
-		rect(18273, y + 4, 14, 5, 2);
-		rect(18286, y - 34, 3, 22);
+		drawSideWorld();
+		return;
+	}
+	drawSpaceBack();
+	push();
+	translate(scrollPos, -space.camera_y);
+	drawPlanets();
+	drawSpaceStation();
+	drawMoonGround();
+	drawHolograms();
+	drawPortals();
+	drawFriendsWaving();
+	drawSpaceThings();
+	drawSpaceLamps();
+	if(!space.hasConsole && spaceProgress.shipBeaten && isInView(15000, 60))
+	{
+		drawGlow(15000, MOON_Y - 40, 60, 255, 90, 200, 0.8);
+		fill(200,204,226);
+		rect(14984, MOON_Y - 66 + 3*sin(frameCount*0.07), 32, 50, 4);
+		fill(frameCount % 30 < 15 ? color(110,255,160) : color(40,110,80));
+		rect(14989, MOON_Y - 61 + 3*sin(frameCount*0.07), 22, 18);
+		fill(232,60,74);
+		ellipse(15009, MOON_Y - 30 + 3*sin(frameCount*0.07), 7, 7);
 	}
 	for(var i=0; i<collectables.length; i++)
 	{
@@ -1279,791 +1417,902 @@ function drawCityWorld()
 			drawCollectable(collectables[i]);
 		}
 	}
-	drawCityRobots();
-	drawRobotKing();
-	drawHunter();
-	drawRunner();
-	drawCityPuffs();
-	drawCityHints();
+	drawRocket();
+	drawAliens();
+	drawMothership();
+	drawSpaceShots();
+	drawBuggy();
+	if(space.launch == 0)
+	{
+		drawSpaceman();
+	}
+	drawSpacePuffs();
+	drawSpaceHints();
 	pop();
-	drawCityRain();
-}
-
-function drawCityBack()
-{
-	var calm = cityProgress.kingBeaten ? min(1, city.king.gone/120) : 0;
-	drawSkyColours('#0b0a2a', calm > 0.5 ? '#6a4aa8' : '#35186b', calm > 0.5 ? '#ff9ab0' : '#a02c8c');
-	var lift = (300 - city.camera_y)*0.12;
-	drawGlow(760, 170 + lift*0.4, 190, 255, 140, 220, 0.45);
-	fill(255,214,240);
-	ellipse(760, 170 + lift*0.4, 120, 120); // a big moon
-	fill(243,186,226);
-	ellipse(735, 150 + lift*0.4, 26, 26);
-	ellipse(785, 190 + lift*0.4, 36, 36);
-	for(var layer=0; layer<2; layer++)
-	{
-		var slow = layer == 0 ? 0.05 : 0.16;
-		var space = layer == 0 ? 150 : 190;
-		for(var i=0; i<8; i++)
-		{
-			var x = cityFar(i, space, slow, layer == 0 ? 0.1 : 0.35);
-			var h = (layer == 0 ? 250 : 170) + (i*83 + layer*40) % 170;
-			var y = 470 + layer*50 + lift*(1 + layer) - h;
-			fill(layer == 0 ? color(44,28,92) : color(30,20,68));
-			rect(x, y, space*0.72, 900);
-			fill(layer == 0 ? color(120,80,190) : color(255,120,200));
-			rect(x + space*0.3, y - 30, 4, 30);
-			fill(255, layer == 0 ? 130 : 190, layer == 0 ? 220 : 140, layer == 0 ? 60 : 75);
-			for(var j=0; j<7; j++) // some windows have light
-			{
-				for(var n=0; n<3; n++)
-				{
-					if((i*7 + j*5 + n*3) % 4 != 0)
-					{
-						rect(x + 16 + n*space*0.21, y + 20 + j*36, space*0.12, 12);
-					}
-				}
-			}
-			if(layer == 1 && i % 3 == 0) // big moving pictures on the walls
-			{
-				fill([80,255,190][i % 2], [230,90,90][i % 2], [255,190,90][i % 2], 70 + 25*sin(frameCount*0.05 + i));
-				rect(x + 10, y + 60, space*0.72 - 20, 90, 6);
-				fill(20,14,50);
-				ellipse(x + space*0.36, y + 104, 50, 50);
-				fill(255);
-				ellipse(x + space*0.36 - 9, y + 100, 10, 10);
-				ellipse(x + space*0.36 + 9, y + 100, 10, 10);
-				ellipse(x + space*0.36, y + 88, 10, 10);
-			}
-		}
-	}
-	for(var i=0; i<9; i++) // lights of cars far away
-	{
-		var way = i % 2 ? 1 : -1;
-		var x = ((i*140 + city.clock*(1.4 + i*0.2)*way - scrollPos*-0.1) % 1200 + 1200) % 1200 - 80;
-		fill(way > 0 ? color(255,90,110,220) : color(255,240,190,220));
-		rect(x, 210 + (i*37) % 180 + lift, 22, 4, 2);
-	}
-}
-
-function cityFar(i, space, slow, onTrain) // the city flies past when the train is fast
-{
-	var all = space*8;
-	return (((i*space + scrollPos*slow - city.track*onTrain) % all) + all) % all - space*1.3;
-}
-
-function drawBuildings()
-{
-	var walls = getCityWalls();
-	noStroke();
-	for(var i=0; i<walls.length; i++)
-	{
-		var s = walls[i];
-		if(s.x > -scrollPos + width + 40 || s.x + s.w < -scrollPos - 40 || s.isCar)
-		{
-			continue;
-		}
-		if(s.isSign)
-		{
-			drawLowSign(s);
-			continue;
-		}
-		drawOneBuilding(s, i);
-	}
-}
-
-function drawOneBuilding(s, number)
-{
-	var left = max(s.x, -scrollPos - 30);
-	var right = min(s.x + s.w, -scrollPos + width + 30);
-	var top = max(s.y, city.camera_y - 20);
-	var bottom = min(s.y + s.h, city.camera_y + height + 20);
-	var c = s.isStreet ? [40,38,66] : (s.isPole ? [58,52,104] : [[34,28,74],[42,30,82],[28,34,78]][number % 3]);
-	fill(c[0], c[1], c[2]);
-	rect(left, top, right - left, bottom - top);
-	if(!s.isPole && !s.isArena)
-	{
-		for(var y=max(s.y + 50, s.y + 50 + floor((top - s.y - 50)/46)*46); y<bottom; y+=46)
-		{
-			for(var x=s.x + 18 + max(0, floor((left - s.x - 18)/48))*48; x<right - 30; x+=48)
-			{
-				var pick = abs(floor(x*7 + y*3)) % 11;
-				if(s.isStreet)
-				{
-					fill(52,50,84);
-					rect(x, y, 34, 9, 3);
-				}
-				else
-				{
-					fill(pick < 3 ? color(255,214,120,200) : (pick == 4 ? color(120,240,255,190) : (pick == 7 ? color(255,110,200,180) : color(c[0] + 16, c[1] + 16, c[2] + 26))));
-					rect(x, y, 26, 20, 2);
-				}
-			}
-		}
-	}
-	if(s.y > city.camera_y - 30) // the edge of the roof is a neon light
-	{
-		fill(80,74,130);
-		rect(left, s.y, right - left, 14);
-		fill(s.isStreet ? color(120,110,170) : [color(255,90,200), color(90,230,255), color(255,200,90)][number % 3]);
-		rect(left, s.y, right - left, 4);
-	}
-	if(s.neon) // arrows that go up: here the boots work well
-	{
-		for(var j=0; j<s.neon.length; j++)
-		{
-			var x = s.neon[j] < 0 ? s.x + 9 : s.x + s.w - 9;
-			noFill();
-			strokeWeight(4);
-			for(var y=s.y + 30 - (frameCount % 40) + ceil((top - s.y)/40)*40; y<bottom; y+=40)
-			{
-				if(y < s.y + 12)
-				{
-					continue;
-				}
-				stroke(90, 240, 255, 130 + 110*sin(y*0.05 + frameCount*0.1));
-				line(x - 6, y + 6, x, y);
-				line(x, y, x + 6, y + 6);
-			}
-			strokeWeight(1);
-			noStroke();
-		}
-	}
-	if(s.sign)
+	drawWarp();
+	if(space.dead > 0)
 	{
 		push();
 		textAlign(CENTER);
-		textStyle(BOLD);
 		textFont("Tahoma");
-		textSize(48);
-		drawGlow(s.x + s.w/2, s.y + 130, 130, 255, 80, 190, 0.4);
-		for(var j=0; j<s.sign.length; j++)
-		{
-			fill(255, 110 + 60*sin(frameCount*0.07 + j), 210);
-			text(s.sign[j], s.x + s.w/2, s.y + 86 + j*54);
-		}
+		textSize(34);
+		stroke(10,10,40);
+		strokeWeight(5);
+		fill(255,150,130);
+		text(space.why, width/2, 260);
 		pop();
 	}
 }
 
-function drawLowSign(s)
+function drawSpaceBack()
 {
-	if(s.y < -300) // the light wall
+	background(10,8,34);
+	drawGlow(300 + scrollPos*0.02 % 200, 180, 420, 90, 40, 150, 0.45); // soft clouds of colour
+	drawGlow(820 + scrollPos*0.015 % 200, 420, 460, 20, 90, 150, 0.4);
+	noStroke();
+	for(var i=0; i<130; i++) // stars at three distances
 	{
-		drawGlow(s.x + 15, 300, 150, 255, 60, 90, 0.4);
-		fill(255,70,110, 150 + 60*sin(frameCount*0.3));
-		rect(s.x, s.y, s.w, s.h);
-		fill(255,220,230);
-		rect(s.x + 11, s.y, 8, s.h);
-		return;
+		var far = 1 + i % 3;
+		var x = ((i*197 + scrollPos*0.03*far) % 1064 + 1064) % 1064 - 20;
+		var y = ((i*113 - space.camera_y*0.03*far) % 596 + 596) % 596 - 10;
+		fill(255, 255, 220 + i % 36, 120 + 110*sin(frameCount*0.03 + i));
+		ellipse(x, y, far, far);
 	}
-	fill(70,64,112);
-	rect(s.x + 17, s.y - 400, 12, 420);
-	fill(28,24,62);
-	rect(s.x - 14, s.y, s.w + 28, s.h, 6);
-	for(var y=s.y + s.h - 24; y>s.y + s.h - 50; y-=24)
+	drawSpaceSky();
+	// the earth gets bigger near the end
+	var near = constrain(space.x/15000, 0, 1);
+	var size = 90 + 110*near;
+	var ex = 830 - 40*near;
+	var ey = 190;
+	drawGlow(ex, ey, size*0.95, 90, 170, 255, 0.45);
+	fill(50,120,220);
+	ellipse(ex, ey, size, size);
+	fill(80,180,100);
+	ellipse(ex - size*0.18, ey - size*0.14, size*0.36, size*0.28);
+	ellipse(ex - size*0.08, ey + size*0.2, size*0.22, size*0.3);
+	ellipse(ex + size*0.24, ey - size*0.02, size*0.26, size*0.36);
+	fill(255,255,255,150);
+	ellipse(ex, ey - size*0.3, size*0.5, size*0.08);
+	ellipse(ex + size*0.1, ey + size*0.1, size*0.5, size*0.06);
+	ellipse(ex - size*0.12, ey + size*0.36, size*0.36, size*0.07);
+	var s = (frameCount*7) % 1900; // a shooting star
+	if(s < 500)
 	{
-		fill(255,220,60);
-		rect(s.x - 14, y, s.w + 28, 24);
-		fill(30,24,40);
-		for(var j=0; j<3; j++)
+		stroke(255,255,255,200 - s*0.4);
+		strokeWeight(2);
+		line(200 + s, 60 + s*0.35, 160 + s, 46 + s*0.35);
+		noStroke();
+	}
+	if(space.x < PLANETS_FROM + 500 || space.x > STATION_TO - 600) // hills of the moon, far away
+	{
+		for(var k=0; k<2; k++)
 		{
-			quad(s.x - 10 + j*25, y + 24, s.x + 2 + j*25, y + 24, s.x + 12 + j*25, y, s.x + j*25, y);
+			fill(k == 0 ? color(52,50,86) : color(74,72,108));
+			beginShape();
+			vertex(0, height);
+			for(var x=0; x<=width+32; x+=32)
+			{
+				var w = x - scrollPos*(0.12 + k*0.12);
+				vertex(x, 340 + k*44 + 30*sin(w*0.006 + k*2) + 16*sin(w*0.017 + k) + (600 - space.camera_y)*0.3);
+			}
+			vertex(width + 32, height);
+			endShape(CLOSE);
 		}
 	}
-	push();
-	textAlign(CENTER);
-	textStyle(BOLD);
-	textFont("Tahoma");
-	textSize(26);
-	fill(255,90,200);
-	text("LOW", s.x + s.w/2, s.y + s.h - 60);
-	fill(255,220,70);
-	triangle(s.x + 8, s.y + s.h - 110, s.x + 38, s.y + s.h - 110, s.x + 23, s.y + s.h - 88);
-	pop();
 }
 
-function drawSkyTrain()
+function drawMoonGround()
 {
-	if(city.x < 8300 || city.x > 16000)
-	{
-		return;
-	}
 	noStroke();
-	fill(70,60,120);
-	rect(max(9240, -scrollPos - 20), 640, 5760, 16); // the rail
-	fill(255,90,200);
-	rect(max(9240, -scrollPos - 20), 640, 5760, 4);
-	for(var i=0; i<5; i++) // poles below the rail
+	for(var i=0; i<space.ground.length; i++)
 	{
-		var x = (((i*300 - city.track) % 1500) + 1500) % 1500 - 200 - scrollPos;
-		if(x > 9260 && x < 14960)
-		{
-			fill(50,42,96);
-			rect(x, 656, 26, 700);
-		}
-	}
-	for(var i=0; i<city.cars.length; i++)
-	{
-		var c = city.cars[i];
-		if(!isInView(c.x + 310, 380) || c.fall > 90)
+		var g = space.ground[i];
+		if(g.isStation || g.isSide || g.x > -scrollPos + width + 50 || g.x + g.w < -scrollPos - 50)
 		{
 			continue;
 		}
-		push();
-		translate(c.x, c.y + (city.speed > 5 ? sin(frameCount*0.5 + i) : 0));
-		if(c.fall > 0)
+		fill(124,124,146);
+		rect(g.x, MOON_Y, g.w, 600);
+		fill(196,196,212);
+		rect(g.x, MOON_Y, g.w, 16);
+		fill(160,160,180);
+		rect(g.x, MOON_Y + 16, g.w, 10);
+		var from = max(g.x, floor((-scrollPos - 80)/150)*150);
+		for(var x = ceil(from/150)*150; x < min(g.x + g.w - 50, -scrollPos + width + 80); x += 150)
 		{
-			translate(-c.fall*7, c.fall*c.fall*0.18);
-			rotate(-c.fall*0.012);
-		}
-		fill(214,222,244);
-		rect(0, 0, 620, 170, 16);
-		fill([255,80,255][i % 3], [90,220,200][i % 3], [200,255,90][i % 3]);
-		rect(0, 104, 620, 16);
-		fill(36,34,78);
-		rect(20, 26, 580, 60, 12);
-		for(var j=0; j<7; j++) // people look out of the windows
-		{
-			fill(255,224,150);
-			rect(30 + j*82, 34, 66, 44, 8);
-			if((i*3 + j) % 3 == 0)
+			var k = abs(floor(x/150)*37) % 5;
+			if(x < g.x + 50)
 			{
-				drawRobotHead(62 + j*82, 62, 0.55, true, [110,190,255]);
+				continue;
 			}
+			fill(100,100,122); // small craters
+			ellipse(x + 10, MOON_Y + 62 + k*18, 62 + k*8, 22 + k*2);
+			fill(142,142,164);
+			ellipse(x + 12, MOON_Y + 66 + k*18, 52 + k*8, 15 + k*2);
 		}
-		fill(120,130,170);
-		rect(0, 0, 620, 9, 5);
-		fill(80,240,255);
-		ellipse(120, 176, 130, 16);
-		ellipse(500, 176, 130, 16);
-		fill(90,84,140);
-		rect(612, 120, 100, 12);
-		pop();
+	}
+	for(var i=0; i<space.rocks.length; i++)
+	{
+		var r = space.rocks[i];
+		if(isInView(r.x + r.w/2, r.w))
+		{
+			fill(108,106,132);
+			quad(r.x, r.y + 14, r.x + r.w, r.y + 14, r.x + r.w + 16, r.y + r.h, r.x - 16, r.y + r.h);
+			fill(196,196,212);
+			rect(r.x, r.y, r.w, 18, 8);
+			fill(88,86,112);
+			ellipse(r.x + r.w*0.3, r.y + 60, 30, 18);
+			ellipse(r.x + r.w*0.7, r.y + 120, 38, 22);
+		}
+	}
+	if(isInView(6880, 200)) // the ramp
+	{
+		fill(150,150,176);
+		triangle(6760, MOON_Y, 6950, MOON_Y - 90, 6950, MOON_Y);
+		fill(255,200,60);
+		for(var i=0; i<3; i++)
+		{
+			quad(6810 + i*44, MOON_Y - 24 - i*21, 6826 + i*44, MOON_Y - 31 - i*21, 6826 + i*44, MOON_Y - 18 - i*21, 6810 + i*44, MOON_Y - 11 - i*21);
+		}
 	}
 }
 
-function drawSkyCars()
+function drawPlanets()
 {
-	if(city.x < 5600 || city.x > 9300)
+	noStroke();
+	for(var i=0; i<PLANETS.length; i++)
 	{
-		return;
-	}
-	var cars = getSkyCars(city.clock);
-	for(var i=0; i<cars.length; i++)
-	{
-		var g = cars[i];
-		var way = city.lanes[g.lane].speed > 0 ? 1 : -1;
-		var c = [[255,90,130], [90,200,255], [255,200,80]][g.number % 3];
-		drawGlow(g.x + 65, g.y + 40, 80, 90, 230, 255, 0.45);
-		push();
-		translate(g.x + 65, g.y);
-		scale(way, 1);
-		noStroke();
+		var p = PLANETS[i];
+		if(!isInView(p.x, p.r*2))
+		{
+			continue;
+		}
+		var c = p.c;
+		drawGlow(p.x, p.y, p.r*1.5, c[0], c[1], c[2], 0.35);
+		if(p.hasRing)
+		{
+			noFill();
+			stroke(255,226,160,130);
+			strokeWeight(16);
+			arc(p.x, p.y, p.r*3.1, p.r*0.7, PI, TWO_PI);
+			noStroke();
+		}
 		fill(c[0], c[1], c[2]);
-		rect(-65, 6, 130, 26, 13);
+		ellipse(p.x, p.y, p.r*2, p.r*2);
 		fill(c[0]*0.8, c[1]*0.8, c[2]*0.8);
-		rect(-46, 0, 84, 10, 4); // the flat roof to stand on
-		fill(190,240,255);
-		rect(-36, 9, 28, 11, 3);
-		rect(-2, 9, 30, 11, 3);
-		fill(255,250,200);
-		ellipse(61, 20, 9, 12);
-		fill(255,250,200,60);
-		triangle(64, 18, 190, 2, 190, 48);
-		fill(255,60,80);
-		rect(-66, 15, 7, 10, 2);
-		fill(90,230,255);
-		ellipse(-36, 35, 34, 8);
-		ellipse(36, 35, 34, 8);
+		arc(p.x, p.y, p.r*2, p.r*2, -0.5, PI - 0.5, CHORD); // the dark side
+		fill(c[0]*0.68, c[1]*0.68, c[2]*0.68);
+		for(var j=0; j<5; j++)
+		{
+			var a = j*1.9 + i;
+			var far = p.r*(0.3 + 0.12*(j % 4));
+			ellipse(p.x + far*cos(a), p.y + far*sin(a), p.r*0.24, p.r*0.18);
+		}
+		for(var j=0; j<18; j++) // little plants all the way around
+		{
+			var a = j*TWO_PI/18 + i;
+			push();
+			translate(p.x + p.r*cos(a), p.y + p.r*sin(a));
+			rotate(a + HALF_PI);
+			fill(min(255, c[0] + 40), min(255, c[1] + 40), min(255, c[2] + 40));
+			if(j % 3 == 0)
+			{
+				rect(-1.5, -14, 3, 16);
+				ellipse(0, -16, 9, 9);
+			}
+			else
+			{
+				triangle(-5, 2, 5, 2, 3*sin(frameCount*0.04 + j), -9);
+			}
+			pop();
+		}
+		if(p.hasRing)
+		{
+			noFill();
+			stroke(255,226,160,170);
+			strokeWeight(16);
+			arc(p.x, p.y, p.r*3.1, p.r*0.7, 0, PI);
+			noStroke();
+		}
+	}
+	if(isInView(BLACK_HOLE.x, 220))
+	{
+		push();
+		translate(BLACK_HOLE.x, BLACK_HOLE.y);
+		drawGlow(0, 0, 200, 150, 70, 255, 0.45);
+		noFill();
+		for(var i=0; i<5; i++)
+		{
+			stroke(190 - i*20, 110 + i*14, 255, 190 - i*30);
+			strokeWeight(5 - i*0.6);
+			var a = frameCount*(0.07 - i*0.008) + i;
+			arc(0, 0, 90 + i*52, 90 + i*52, a, a + 3.6);
+		}
+		noStroke();
+		fill(4,2,14);
+		ellipse(0, 0, 78, 78);
 		pop();
 	}
 }
 
-function drawCityThings()
+function drawSpaceStation()
 {
+	if(-scrollPos > STATION_TO + 100 || -scrollPos + width < STATION_FROM - 100)
+	{
+		return;
+	}
 	noStroke();
-	if(isInView(500, 500)) // the friend with the boots
+	fill(38,42,74);
+	rect(STATION_FROM + 120, STATION_TOP, STATION_TO - STATION_FROM - 120, MOON_Y - STATION_TOP);
+	for(var x = STATION_FROM + 180; x < STATION_TO - 160; x += 220) // big windows
 	{
-		fill(56,48,104);
-		rect(180, 780, 220, 220);
-		fill(255,200,110);
-		rect(200, 870, 60, 130, 5);
-		rect(290, 860, 90, 60, 5);
-		push();
-		textAlign(CENTER);
-		textStyle(BOLD);
-		textFont("Tahoma");
-		textSize(26);
-		fill(90,240,255);
-		text("BOLT'S BOTS", 290, 826);
-		pop();
-		drawRobotHead(420, 962, 1.2, true, [110,190,255]);
-		fill(70,90,150);
-		rect(404, 984, 9, 16, 3);
-		rect(427, 984, 9, 16, 3);
-		if(!cityProgress.hasBoots)
+		if(isInView(x + 70, 100))
 		{
-			drawGlow(500, 950, 80, 90, 240, 255, 0.7);
-			fill(80,74,130);
-			rect(474, 972, 52, 28, 5);
-			drawBoot(490, 964 + 3*sin(frameCount*0.07), 1.3);
-			drawBoot(512, 964 + 3*sin(frameCount*0.07), 1.3);
-		}
-	}
-	for(var i=0; i<3; i++) // the power towers
-	{
-		var t = TOWERS[i];
-		if(!isInView(t.x, 200))
-		{
-			continue;
-		}
-		var isOff = cityProgress.towers[i];
-		var c = TOWER_COLOURS[i];
-		fill(90,84,140);
-		rect(t.x - 5, t.y - 150, 10, 150);
-		if(!isOff)
-		{
-			drawGlow(t.x, t.y - 160, 110, c[0], c[1], c[2], 0.6);
-			stroke(c[0], c[1], c[2]);
-			strokeWeight(3);
-			noFill();
-			for(var j=0; j<3; j++) // lightning
+			fill(90,100,150);
+			rect(x - 6, STATION_TOP + 76, 152, 122, 26);
+			fill(14,12,44);
+			rect(x, STATION_TOP + 82, 140, 110, 22);
+			fill(255);
+			for(var i=0; i<6; i++)
 			{
-				var a = frameCount*0.17 + j*2.1;
-				line(t.x, t.y - 160, t.x + 40*cos(a), t.y - 160 + 40*sin(a) + random(-6, 6));
+				ellipse(x + 14 + (i*47 + x) % 112, STATION_TOP + 96 + (i*31) % 84, 3, 3);
 			}
-			strokeWeight(1);
-			noStroke();
+			fill(60,66,108);
+			rect(x + 168, STATION_TOP, 12, MOON_Y - STATION_TOP);
 		}
-		fill(isOff ? color(80,78,110) : color(c[0], c[1], c[2]));
-		ellipse(t.x, t.y - 160, 44, 44);
-		fill(60,54,100);
-		rect(t.x - 17, t.y - 46, 34, 46, 5);
-		stroke(200,204,230);
-		strokeWeight(6);
-		line(t.x, t.y - 26, t.x + (isOff ? 15 : -15), t.y - 50);
-		strokeWeight(1);
-		noStroke();
-		fill(isOff ? color(110,230,140) : color(255,80,90));
-		ellipse(t.x + (isOff ? 15 : -15), t.y - 52, 14, 14);
 	}
-	for(var i=0; i<city.hooks.length; i++)
+	for(var i=0; i<space.ground.length; i++)
 	{
-		var h = city.hooks[i];
-		if(!isInView(h.x, 90) || (h.x > KING_LEFT && !isFightingRobotKing()))
+		var g = space.ground[i];
+		if(g.isStation)
+		{
+			fill(92,98,140);
+			rect(g.x, MOON_Y, g.w, 120, 8);
+			fill(170,180,215);
+			rect(g.x, MOON_Y, g.w, 14, 5);
+			fill(90,240,255);
+			for(var x=g.x + 40; x<g.x + g.w - 30; x+=90)
+			{
+				rect(x, MOON_Y + 34, 40, 7, 3);
+			}
+		}
+	}
+	fill(92,98,140);
+	rect(STATION_FROM + 120, min(STATION_TOP - 90, space.camera_y - 20), STATION_TO - STATION_FROM - 120, max(90, STATION_TOP - space.camera_y + 20));
+	fill(62,68,108);
+	rect(STATION_FROM + 120, STATION_TOP - 14, STATION_TO - STATION_FROM - 120, 14);
+}
+
+function drawSpaceBeam(x, y, h, red, green, blue) // the light walls and the lasers
+{
+	fill(red, green, blue, 70 + 20*sin(frameCount*0.2));
+	rect(x - 12, y, 24, h);
+	fill(red, green, blue, 210);
+	rect(x - 4, y, 8, h);
+	fill(255,255,255,220);
+	rect(x - 1.5, y, 3, h);
+}
+
+function drawSpaceThings()
+{
+	var c = space;
+	noStroke();
+	if(!spaceProgress.parts[0] && isInView(3200, 40))
+	{
+		drawSpaceBeam(3202, c.camera_y, MOON_Y - c.camera_y, 255, 90, 200);
+	}
+	if(!spaceProgress.parts[1] && isInView(STATION_FROM, 40))
+	{
+		drawSpaceBeam(STATION_FROM, c.camera_y, height, 255, 90, 200);
+	}
+	if(!spaceProgress.parts[2] && isInView(13100, 40))
+	{
+		drawSpaceBeam(13102, STATION_TOP, 360, 255, 90, 200);
+	}
+	if(isFightingShip())
+	{
+		drawSpaceBeam(SHIP_LEFT - 12, c.camera_y, MOON_Y - c.camera_y, 255, 90, 90);
+		drawSpaceBeam(SHIP_RIGHT + 12, c.camera_y, MOON_Y - c.camera_y, 255, 90, 90);
+	}
+	for(var i=0; i<c.boulders.length; i++)
+	{
+		var k = c.boulders[i];
+		if(!k.isBroken && isInView(k.x, 80))
+		{
+			fill(92,90,116);
+			ellipse(k.x, MOON_Y - k.h*0.44, k.h*1.5, k.h*1.12);
+			fill(132,130,156);
+			ellipse(k.x - k.h*0.15, MOON_Y - k.h*0.6, k.h*0.8, k.h*0.5);
+			fill(78,76,102);
+			ellipse(k.x + k.h*0.3, MOON_Y - k.h*0.35, k.h*0.28, k.h*0.22);
+		}
+	}
+	for(var i=0; i<c.lasers.length; i++)
+	{
+		var l = c.lasers[i];
+		if(!isInView(l.x, 40))
 		{
 			continue;
 		}
-		drawGlow(h.x, h.y, 60, 255, 110, 220, 0.6);
-		fill(70,64,120); // a little machine that holds the ring in the air
-		rect(h.x - 26, h.y - 38, 52, 18, 9);
-		fill(190,220,255,150);
-		ellipse(h.x - 28, h.y - 40, 36 + 8*sin(frameCount*0.9), 6);
-		ellipse(h.x + 28, h.y - 40, 36 - 8*sin(frameCount*0.9), 6);
-		noFill();
-		stroke(255,120,220);
-		strokeWeight(6);
-		ellipse(h.x, h.y, 34, 34);
-		strokeWeight(1);
-		noStroke();
-	}
-	for(var i=0; i<city.sparks.length; i++)
-	{
-		var s = city.sparks[i];
-		var on = isSparkOn(s);
-		fill(on == 0 ? color(90,90,130) : color(255,220,80));
-		rect(s.x - 5, s.y, 10, s.h, 4);
+		var on = getLaserState(l);
+		var low = hasMoonAt(l.x) ? MOON_Y : MOON_Y + 100;
 		if(on == 2)
 		{
-			drawGlow(s.x, s.y + s.h/2, 70, 255, 240, 120, 0.6);
-			stroke(255,255,190);
-			strokeWeight(3);
-			for(var y=s.y; y<s.y + s.h; y+=16)
-			{
-				line(s.x, y, s.x - 22 + random(-5, 5), y + 8);
-				line(s.x - 22, y + 8, s.x, y + 16);
-			}
-			strokeWeight(1);
-			noStroke();
+			drawSpaceBeam(l.x, STATION_TOP, low - STATION_TOP, 255, 70, 60);
 		}
-	}
-	if(isInView(flagpole.x_pos, 300)) // the end: a platform with happy robots
-	{
-		strokeWeight(5);
-		stroke(240,230,140);
-		line(flagpole.x_pos, TRACK_Y, flagpole.x_pos, TRACK_Y - 250);
-		noStroke();
-		fill(250,100,100);
-		rect(flagpole.x_pos, TRACK_Y - (flagpole.isReached ? 250 : 50), 70, 50);
-		for(var i=0; i<4; i++)
+		else if(on == 1 && frameCount % 8 < 4)
 		{
-			var hop = cityProgress.kingBeaten ? abs(sin(frameCount*0.1 + i))*16 : 0;
-			drawRobotHead(flagpole.x_pos + 130 + i*62, TRACK_Y - 24 - hop, 1, cityProgress.kingBeaten, [[255,140,0], [110,190,255], [255,120,190], [130,220,120]][i]);
+			fill(255,90,80,150);
+			rect(l.x - 1, STATION_TOP, 2, low - STATION_TOP);
+		}
+		fill(130,138,180);
+		rect(l.x - 16, STATION_TOP, 32, 20, 5);
+		fill(on == 0 ? color(90,230,130) : color(255,80,70));
+		ellipse(l.x, STATION_TOP + 10, 10, 10);
+	}
+	for(var i=0; i<c.doors.length; i++)
+	{
+		var d = c.doors[i];
+		if(d.open < 1 && isInView(d.x, 60))
+		{
+			var h = 360*(1 - d.open);
+			fill(130,138,180);
+			rect(d.x, STATION_TOP, 34, h, 5);
+			fill(255,200,60);
+			for(var y=20; y<h - 20; y+=50)
+			{
+				quad(d.x, STATION_TOP + y + 16, d.x + 34, STATION_TOP + y, d.x + 34, STATION_TOP + y + 14, d.x, STATION_TOP + y + 30);
+			}
+		}
+	}
+	for(var i=0; i<c.targets.length; i++)
+	{
+		var t = c.targets[i];
+		if(isInView(t.x, 60))
+		{
+			var isOn = t.isHit || c.doors[t.door].open > 0;
+			drawGlow(t.x, t.y, 52, isOn ? 90 : 255, isOn ? 255 : 80, isOn ? 140 : 80, 0.55);
+			fill(210,216,240);
+			ellipse(t.x, t.y, 46, 46);
+			fill(isOn ? color(90,220,130) : color(230,60,70));
+			ellipse(t.x, t.y, 34, 34);
+			fill(255);
+			ellipse(t.x, t.y, 20, 20);
+			fill(isOn ? color(90,220,130) : color(230,60,70));
+			ellipse(t.x, t.y, 9, 9);
+		}
+	}
+	for(var i=0; i<c.turrets.length; i++)
+	{
+		var t = c.turrets[i];
+		if(t.out == 0 && isInView(t.x, 60))
+		{
+			fill(150,156,196);
+			arc(t.x, t.y, 62, 62, 0, PI);
+			push();
+			translate(t.x, t.y + 16);
+			rotate(atan2(c.y - 40 - t.y, c.x - t.x));
+			fill(84,90,130);
+			rect(0, -7, 38, 14, 4);
+			pop();
+			fill(t.wait < 30 && frameCount % 8 < 4 ? color(255,240,120) : color(255,80,70));
+			ellipse(t.x, t.y + 14, 14, 14);
+		}
+	}
+	for(var i=0; i<c.meteors.length; i++)
+	{
+		var m = c.meteors[i];
+		fill(30,20,50,60 + m.time*1.4);
+		ellipse(m.x, MOON_Y + 6, 40 + m.time*0.8, 12);
+		var y = MOON_Y - (80 - m.time)*9;
+		drawGlow(m.x, y - 10, 60, 255, 140, 60, 0.7);
+		fill(120,80,70);
+		ellipse(m.x, y - 14, 36, 36);
+	}
+	for(var i=0; i<c.asteroids.length; i++)
+	{
+		var a = c.asteroids[i];
+		if(a.out == 0 && isInView(a.x, 60))
+		{
+			push();
+			translate(a.x, a.y);
+			rotate(c.clock*0.02 + i);
+			fill(140,118,104);
+			ellipse(0, 0, 58, 48);
+			fill(106,88,80);
+			ellipse(-10, -6, 16, 12);
+			ellipse(12, 8, 12, 10);
+			pop();
+		}
+	}
+	if(!spaceProgress.hasPack && isInView(520, 60))
+	{
+		drawGlow(520, MOON_Y - 44, 70, 255, 210, 90, 0.7);
+		drawJetpack(520, MOON_Y - 44 + 4*sin(frameCount*0.06), 1.5);
+	}
+	if(!spaceProgress.hasBlaster && isInView(1330, 60))
+	{
+		drawGlow(1330, MOON_Y - 44, 70, 90, 240, 255, 0.7);
+		drawSpaceGun(1330, MOON_Y - 44 + 4*sin(frameCount*0.06), 0, 1.7);
+	}
+	for(var i=0; i<3; i++)
+	{
+		if(!spaceProgress.parts[i] && isInView(PARTS[i].x, 80))
+		{
+			drawGlow(PARTS[i].x, PARTS[i].y, 90, 255, 230, 120, 0.75);
+			drawRocketPart(i, PARTS[i].x, PARTS[i].y + (i == 1 ? 0 : 5*sin(frameCount*0.05)), 1);
 		}
 	}
 }
 
-function drawBoot(x, y, size)
-{
-	noStroke();
-	fill(90,240,255);
-	rect(x - 5*size, y - 9*size, 8*size, 13*size, 2);
-	rect(x - 5*size, y, 14*size, 6*size, 3);
-	fill(255,120,60);
-	triangle(x - 4*size, y + 6*size, x + 3*size, y + 6*size, x, y + (9 + 2*sin(frameCount*0.6))*size);
-}
-
-function drawRobotHead(x, y, size, isHappy, c) // the robot of level 1
+function drawRocketPart(i, x, y, size)
 {
 	push();
 	translate(x, y);
 	scale(size);
-	stroke(20,16,40);
-	strokeWeight(1);
-	fill(c[0], c[1], c[2]);
-	ellipse(0, 0, 45, 45);
-	fill(154,205,50);
-	rect(-16, -10, 32, 23, 5);
-	fill(isHappy ? color(255) : color(255,70,70));
-	ellipse(-7, -2, 8, 8);
-	ellipse(7, -2, 8, 8);
-	ellipse(0, -10, 8, 8);
-	if(isHappy)
-	{
-		noFill();
-		strokeWeight(2);
-		arc(0, 5, 16, 9, 0, PI);
-	}
-	else
-	{
-		for(var i=-8; i<=8; i+=4)
-		{
-			line(i, 6, i, 9);
-		}
-	}
 	noStroke();
-	pop();
-}
-
-function drawCityRobots()
-{
-	noStroke();
-	for(var i=0; i<city.walkers.length; i++)
+	if(i == 0) // the nose
 	{
-		var w = city.walkers[i];
-		if(!isInView(w.x, 60) || w.out > 60)
-		{
-			continue;
-		}
-		var isFriend = cityProgress.kingBeaten;
-		var y = w.y + (w.out > 0 ? w.out*w.out*0.2 - w.out*5 : 0);
-		var step = sin(city.clock*0.3)*5;
-		fill(90,90,130);
-		rect(w.x - 13 + step, y - 9, 11, 9, 3);
-		rect(w.x + 3 - step, y - 9, 11, 9, 3);
-		drawRobotHead(w.x, y - 27, 1, isFriend, [255,140,0]);
-		fill(255,60,80);
-		rect(w.x - 3, y - 58, 6, 9, 2);
+		fill(230,60,70);
+		arc(0, 18, 44, 80, PI, TWO_PI);
+		fill(255,140,140);
+		ellipse(-7, 0, 7, 18);
 	}
-	for(var i=0; i<city.drones.length; i++)
+	else if(i == 1) // the engine
 	{
-		var d = city.drones[i];
-		var y = getDroneY(d) + d.out*d.out*0.22;
-		if(!isInView(d.x, 420) || d.out > 60)
-		{
-			continue;
-		}
-		if(d.out == 0 && !cityProgress.kingBeaten) // the light
-		{
-			var g = drawingContext.createRadialGradient(d.x, y, 10, d.x, y, 370);
-			var red = d.seen > 0;
-			g.addColorStop(0, red ? 'rgba(255,70,70,0.65)' : 'rgba(255,250,180,0.5)');
-			g.addColorStop(1, red ? 'rgba(255,70,70,0.05)' : 'rgba(255,250,180,0.03)');
-			drawingContext.save();
-			drawingContext.fillStyle = g;
-			drawingContext.beginPath();
-			drawingContext.moveTo(d.x, y);
-			drawingContext.arc(d.x, y, 370, d.turn - 0.24, d.turn + 0.24);
-			drawingContext.fill();
-			drawingContext.restore();
-			if(red)
-			{
-				drawWarning(d.x, y - 40);
-			}
-		}
-		push();
-		translate(d.x, y);
-		rotate(d.out*0.12);
-		noStroke();
-		fill(200,220,255,140);
-		ellipse(-24, -16, 38 + 8*sin(frameCount*0.9), 6);
-		ellipse(24, -16, 38 - 8*sin(frameCount*0.9), 6);
-		fill(74,70,120);
-		rect(-28, -12, 56, 22, 11);
-		fill(cityProgress.kingBeaten ? color(110,230,140) : color(255,80,90));
-		ellipse(0, 4, 20, 20);
-		fill(255);
-		ellipse(3*cos(d.turn), 4 + 3*sin(d.turn), 8, 8);
-		pop();
+		fill(120,126,160);
+		quad(-14, -20, 14, -20, 25, 18, -25, 18);
+		fill(255,160,60);
+		ellipse(0, 18, 40, 12);
+		fill(180,186,216);
+		rect(-16, -26, 32, 10, 4);
 	}
-	for(var i=0; i<city.king.minis.length; i++)
+	else // the fuel
 	{
-		var m = city.king.minis[i];
-		var y = m.y - 20 + m.out*m.out*0.22;
-		var flap = sin(frameCount*0.4)*8;
-		fill(245);
-		triangle(m.x - 18, y - 4, m.x - 44, y - 18 + flap, m.x - 34, y + 4);
-		triangle(m.x + 18, y - 4, m.x + 44, y - 18 + flap, m.x + 34, y + 4);
-		drawRobotHead(m.x, y, 0.9, false, [255,140,0]);
-	}
-	for(var i=0; i<city.bolts.length; i++)
-	{
-		var b = city.bolts[i];
-		drawGlow(b.x, b.y, 30, 255, 80, 110, 0.8);
-		fill(255,220,230);
-		ellipse(b.x, b.y, 13, 13);
-	}
-}
-
-function drawRobotKing()
-{
-	var k = city.king;
-	if(!isInView(k.x, 500))
-	{
-		return;
-	}
-	var phase = getKingPhase();
-	var isFriend = cityProgress.kingBeaten;
-	var top = TRACK_Y - KING_HIGH;
-	noStroke();
-	if(isFightingRobotKing() && (phase == 'warn' || phase == 'shock')) // the floor
-	{
-		var on = phase == 'shock';
-		fill(on ? color(255,240,120,220) : color(255,80,90, 90 + 80*sin(frameCount*0.4)));
-		rect(KING_LEFT, TRACK_Y - (on ? 12 : 4), KING_RIGHT - KING_LEFT, on ? 14 : 6);
-		if(on)
-		{
-			stroke(255,255,210);
-			strokeWeight(3);
-			for(var x=KING_LEFT; x<KING_RIGHT; x+=40)
-			{
-				line(x, TRACK_Y, x + 20, TRACK_Y - 16 - random(18));
-				line(x + 20, TRACK_Y - 20, x + 40, TRACK_Y);
-			}
-			strokeWeight(1);
-			noStroke();
-		}
-	}
-	for(var i=0; i<city.waves.length; i++)
-	{
-		var w = city.waves[i];
-		drawGlow(w.x, TRACK_Y - 16, 50, 255, 160, 60, 0.7);
-		fill(255,190,80);
-		triangle(w.x - 22, TRACK_Y, w.x + 22, TRACK_Y, w.x + w.dir*10, TRACK_Y - 40);
-		fill(255,245,190);
-		triangle(w.x - 11, TRACK_Y, w.x + 11, TRACK_Y, w.x + w.dir*6, TRACK_Y - 24);
-	}
-	var shake = phase == 'hurt' && k.isAwake && !isFriend ? sin(frameCount*1.4)*5 : 0;
-	var bend = isFriend ? 0 : (phase == 'tired' ? 10 + 3*sin(frameCount*0.15) : 0);
-	push();
-	translate(k.x + shake, TRACK_Y);
-	fill(74,68,122); // legs
-	rect(-62, -58, 40, 58, 8);
-	rect(22, -58, 40, 58, 8);
-	fill(110,104,164);
-	rect(-74, -18, 60, 18, 8);
-	rect(14, -18, 60, 18, 8);
-	var arm = phase == 'lift' && k.isAwake ? -min(1, (k.time - 70)/30)*130 : 0;
-	if(isFriend)
-	{
-		arm = -90 - 20*sin(frameCount*0.15);
-	}
-	for(var side=-1; side<=1; side+=2) // arms with big fists
-	{
-		stroke(74,68,122);
-		strokeWeight(18);
-		line(side*70, -130 + bend, side*112, -70 + arm);
-		strokeWeight(1);
-		noStroke();
-		fill(255,140,0);
-		ellipse(side*114, -52 + arm, 58, 58);
-		fill(214,112,0);
-		rect(side*114 - 20, -58 + arm, 40, 12, 5);
-	}
-	translate(0, bend);
-	stroke(20,16,40);
-	strokeWeight(3);
-	fill(k.hurt > 0 && frameCount % 8 < 4 ? color(255,230,200) : color(255,140,0));
-	ellipse(0, -138, 196, 196);
-	fill(154,205,50);
-	rect(-70, -180, 140, 100, 22);
-	noStroke();
-	fill(phase == 'tired' && !isFriend ? color(255,200,90) : (isFriend ? color(255) : color(255,70,80)));
-	ellipse(-32, -148, 34, 34);
-	ellipse(32, -148, 34, 34);
-	ellipse(0, -184, 34, 34);
-	fill(20,16,40);
-	var look = constrain((city.x - k.x)*0.03, -7, 7);
-	ellipse(-32 + look, -147, 13, 13);
-	ellipse(32 + look, -147, 13, 13);
-	ellipse(look, -183, 13, 13);
-	stroke(20,16,40);
-	strokeWeight(5);
-	if(isFriend)
-	{
-		noFill();
-		arc(0, -114, 66, 34, 0, PI);
-	}
-	else
-	{
-		for(var x=-36; x<=36; x+=18)
-		{
-			line(x, -114, x, -98);
-		}
-	}
-	strokeWeight(1);
-	noStroke();
-	if(phase == 'tired' && !isFriend && k.isAwake) // the head is open: the bad chip
-	{
-		fill(60,20,40);
-		rect(-46, -246, 92, 22, 6);
-		fill(255, 60 + 60*sin(frameCount*0.3), 100);
-		rect(-26, -254, 52, 18, 4);
-		fill(255,240,150);
-		triangle(-14, -300 + 6*sin(frameCount*0.2), 14, -300 + 6*sin(frameCount*0.2), 0, -276 + 6*sin(frameCount*0.2));
-		fill(235,235,255,90);
-		for(var i=0; i<4; i++) // steam
-		{
-			var t = (frameCount + i*15) % 60;
-			ellipse((i % 2 ? 60 : -60) + 8*sin(t*0.2), -220 - t*1.6, 14 + t*0.4, 14 + t*0.4);
-		}
-	}
-	else // his crown
-	{
-		fill(255,215,60);
-		beginShape();
-		vertex(-48, -226);
-		vertex(-54, -268);
-		vertex(-26, -246);
-		vertex(0, -276);
-		vertex(26, -246);
-		vertex(54, -268);
-		vertex(48, -226);
-		endShape(CLOSE);
-		fill(255,80,160);
-		ellipse(0, -240, 13, 13);
+		fill(60,200,120);
+		rect(-17, -24, 34, 48, 9);
+		fill(190,255,210);
+		rect(-10, -16, 20, 26, 4);
+		fill(30,120,70);
+		triangle(3, -14, -7, 0, 0, 0);
+		triangle(-2, 8, 7, -5, 0, -5);
+		fill(220,226,244);
+		rect(-8, -30, 16, 8, 3);
 	}
 	pop();
 }
 
-function drawHunter()
+function drawJetpack(x, y, size)
 {
-	var h = city.hunter;
-	if(!h.isOn && !(h.isDone && h.time > 0 && h.time < 140))
-	{
-		return;
-	}
-	var x = h.x - (h.isDone ? h.time*3 : 0);
-	var y = TRACK_Y + (h.isDone ? h.time*h.time*0.06 : 6*sin(h.time*0.3));
 	push();
 	translate(x, y);
-	rotate(h.isDone ? -h.time*0.008 : 0.03*sin(h.time*0.2));
-	drawGlow(0, -90, 260, 255, 40, 70, 0.35);
+	scale(size);
 	noStroke();
-	fill(44,38,82);
-	rect(-420, -230, 440, 330, 40);
-	fill(66,58,112);
-	rect(-400, -210, 400, 60, 20);
-	fill(255,70,90); // three eyes in a row
-	ellipse(-90, -180, 34, 24);
-	ellipse(-44, -180, 34, 24);
-	ellipse(-2, -180, 34, 24);
-	var bite = 26 + 24*sin(h.time*0.28);
-	fill(110,104,160);
-	quad(-60, -130, 70, -120 - bite, 96, -90 - bite, -60, -60);
-	quad(-60, 80, 70, 40 + bite, 96, 20 + bite, -60, 0);
-	fill(236,240,255);
-	for(var i=0; i<4; i++) // teeth
-	{
-		triangle(-20 + i*28, -96 - bite*(0.3 + i*0.2), i*28, -96 - bite*(0.3 + i*0.2), -8 + i*28, -58 - bite*(0.3 + i*0.2));
-		triangle(-20 + i*28, 28 + bite*(0.3 + i*0.2), i*28, 28 + bite*(0.3 + i*0.2), -8 + i*28, -8 + bite*(0.3 + i*0.2));
-	}
-	for(var i=0; i<2; i++) // round saws
-	{
-		drawGearWheel(-280 + i*130, 90, 46, h.time*0.3, [190,196,220]);
-	}
+	fill(210,216,236);
+	rect(-10, -13, 9, 24, 4);
+	rect(1, -13, 9, 24, 4);
+	fill(255,140,40);
+	rect(-10, -5, 9, 5);
+	rect(1, -5, 9, 5);
+	fill(90,96,130);
+	triangle(-10, 11, -1, 11, -5.5, 5);
+	triangle(1, 11, 10, 11, 5.5, 5);
 	pop();
 }
 
-function drawRunner()
+function drawSpaceGun(x, y, angle, size)
 {
-	var c = city;
-	var h = c.hook;
-	if(h.state != 'idle' && c.dead == 0) // the rope is a line of light
+	push();
+	translate(x, y);
+	rotate(angle);
+	scale(size, cos(angle) < 0 ? -size : size);
+	noStroke();
+	fill(226,232,250);
+	rect(-4, -5, 24, 9, 4);
+	fill(90,240,255);
+	rect(17, -3, 9, 5, 2);
+	ellipse(3, -1, 6, 6);
+	fill(96,102,140);
+	rect(-2, 2, 7, 10, 2);
+	pop();
+}
+
+function drawSpaceman()
+{
+	var c = space;
+	if(c.dead == 0 && c.safe > 0 && c.safe % 10 < 4) // blinks after a hit.
 	{
-		var hand = h.state == 'swing' ? {x:c.x + 2, y:c.y - 78} : getRunnerHand();
-		stroke(255,80,200,120);
-		strokeWeight(8);
-		line(hand.x, hand.y, h.x, h.y);
-		stroke(255,220,250);
-		strokeWeight(3);
-		line(hand.x, hand.y, h.x, h.y);
-		strokeWeight(1);
-		noStroke();
-		fill(200,210,240);
-		ellipse(h.x, h.y, 15, 15);
+		return;
 	}
 	push();
-	translate(-scrollPos, c.camera_y); // drawGameChar() uses the position on the screen
+	translate(c.x, c.y);
+	rotate(c.tilt + (c.dead > 0 ? c.dead*0.09 : 0));
+	if(c.dead > 0)
+	{
+		scale(max(0.1, 1 - c.dead*0.01));
+	}
+	if(spaceProgress.hasPack)
+	{
+		if(c.isJetting)
+		{
+			drawGlow(-c.facing*12, -12, 40, 255, 160, 60, 0.7);
+			fill(255,170,50);
+			triangle(-c.facing*12 - 9, -26, -c.facing*12, -26, -c.facing*12 - 5, -4 + random(8));
+			triangle(-c.facing*12, -26, -c.facing*12 + 9, -26, -c.facing*12 + 5, -4 + random(8));
+		}
+		drawJetpack(-c.facing*12, -38, 1.05);
+	}
+	push();
+	translate(-gameChar_x, 0); // drawGameChar() uses the position on the screen
 	var real_y = gameChar_y;
-	gameChar_y = c.y - c.camera_y;
-	var y = gameChar_y;
-	if(c.dead > 0 || c.safe == 0 || c.safe % 10 >= 4) // blinks after a hit.
+	gameChar_y = 0;
+	drawGameChar();
+	gameChar_y = real_y;
+	pop();
+	noStroke();
+	fill(170,230,255,60); // the helmet
+	ellipse(0, -59, 42, 42);
+	noFill();
+	stroke(235,245,255,220);
+	strokeWeight(3);
+	ellipse(0, -59, 42, 42);
+	stroke(255,255,255,200);
+	strokeWeight(3);
+	arc(0, -59, 32, 32, PI + 0.3, PI + 1.2);
+	noStroke();
+	pop();
+	if(spaceProgress.hasBlaster && c.dead == 0)
+	{
+		var body = getSpaceBody();
+		var angle = aim.isOn ? atan2(aim.y, aim.x) : (c.reload > 0 ? c.angle : c.tilt + (c.facing > 0 ? 0 : PI));
+		drawSpaceGun(body.x + 14*cos(angle), body.y + 6 + 12*sin(angle), angle, 1);
+	}
+}
+
+function drawBuggy()
+{
+	var b = space.buggy;
+	if(b.isDone || !isInView(b.x, 100))
+	{
+		return;
+	}
+	var y = MOON_Y - b.up;
+	push();
+	translate(b.x, y);
+	rotate(b.up > 0 ? -b.vup*0.03 : 0);
+	noStroke();
+	fill(220,226,244);
+	rect(-52, -40, 100, 16, 7);
+	fill(255,140,40);
+	rect(-52, -30, 100, 7, 3);
+	fill(120,126,160);
+	rect(-54, -66, 9, 34, 3); // the back of the seat
+	stroke(120,126,160);
+	strokeWeight(4);
+	line(34, -38, 26, -58);
+	line(-46, -66, -52, -100);
+	noStroke();
+	fill(255,80,90);
+	ellipse(-52, -100, 9, 9);
+	fill(255,240,160);
+	ellipse(48, -33, 11, 11);
+	for(var i=-1; i<=1; i++)
 	{
 		push();
-		if(c.dead > 0)
-		{
-			translate(gameChar_x, y - 30);
-			rotate(c.y > CITY_STREET - 100 ? c.dead*0.12 : -min(PI/2, c.dead*0.07));
-			translate(-gameChar_x, -y + 30);
-		}
-		else if(c.isClimbing) // the feet are on the wall
-		{
-			translate(gameChar_x + c.wall*14, y - 34);
-			rotate(-c.wall*PI/2);
-			translate(-gameChar_x, -y);
-		}
-		else if(c.isDucking)
-		{
-			translate(0, y);
-			scale(1, 0.58);
-			translate(0, -y);
-		}
-		drawGameChar();
-		if(cityProgress.hasBoots)
-		{
-			noStroke();
-			fill(90,240,255);
-			rect(soulFeet[0].x - 7, soulFeet[0].y - 3, 14, 7, 3);
-			rect(soulFeet[1].x - 7, soulFeet[1].y - 3, 14, 7, 3);
-			fill(20,24,60);
-			rect(gameChar_x - 14, y - 66, 28, 8, 4); // cool glasses
-			fill(255,90,200);
-			rect(gameChar_x - 12, y - 64, 24, 3, 2);
-		}
+		translate(i*36, -15);
+		rotate(b.x*0.05);
+		fill(54,56,84);
+		ellipse(0, 0, 32, 32);
+		fill(170,176,206);
+		ellipse(0, 0, 14, 14);
+		rect(-1.5, -14, 3, 28);
 		pop();
 	}
-	gameChar_y = real_y;
 	pop();
 }
 
-function drawCityLamps() // batteries that save the place
+function drawOneAlien(size, isHappy, number) // drawn around 0,0
 {
-	for(var i=0; i<city.checkpoints.length; i++)
+	push();
+	scale(size);
+	noStroke();
+	stroke(90,200,90);
+	strokeWeight(3);
+	line(-6, -18, -11, -30);
+	line(6, -18, 11, -30);
+	noStroke();
+	fill(190,255,150);
+	ellipse(-11, -31, 7, 7);
+	ellipse(11, -31, 7, 7);
+	fill(110,220,100);
+	ellipse(0, 9, 26, 26);
+	rect(-10, 14, 7, 9, 3);
+	rect(3, 14, 7, 9, 3);
+	fill(130,240,120);
+	ellipse(0, -7, 42, 32);
+	fill(20,20,50);
+	push();
+	translate(-9, -7);
+	rotate(0.4);
+	ellipse(0, 0, 10, 16);
+	pop();
+	push();
+	translate(9, -7);
+	rotate(-0.4);
+	ellipse(0, 0, 10, 16);
+	pop();
+	fill(255);
+	ellipse(-10, -11, 4, 4);
+	ellipse(8, -11, 4, 4);
+	noFill();
+	stroke(30,90,40);
+	strokeWeight(2);
+	if(isHappy)
 	{
-		var k = city.checkpoints[i];
-		var x = k.x + 40;
+		arc(0, 1, 12, 8, 0.2, PI - 0.2);
+	}
+	else
+	{
+		arc(0, 6, 11, 7, PI + 0.2, TWO_PI - 0.2);
+		line(-15, -20, -5, -16);
+		line(15, -20, 5, -16);
+	}
+	noStroke();
+	pop();
+}
+
+function drawAliens()
+{
+	var c = space;
+	for(var i=0; i<c.aliens.length; i++)
+	{
+		var a = c.aliens[i];
+		var b = getAlienBody(a);
+		if(a.out < 14 && isInView(b.x, 50))
+		{
+			push();
+			translate(b.x, b.y);
+			rotate(b.turn);
+			drawOneAlien(1 - a.out*0.07, spaceProgress.shipBeaten, i);
+			pop();
+		}
+	}
+	for(var i=0; i<c.saucers.length; i++)
+	{
+		var s = c.saucers[i];
+		if(s.out == 0 && isInView(s.x, 60))
+		{
+			push();
+			translate(s.x, s.y + 4*sin(c.clock*0.08 + i));
+			fill(170,230,255,130);
+			arc(0, -2, 38, 42, PI, TWO_PI);
+			push();
+			translate(0, -7);
+			drawOneAlien(0.42, false, i);
+			pop();
+			fill(170,176,206);
+			ellipse(0, 3, 76, 22);
+			fill(120,126,160);
+			ellipse(0, 8, 50, 12);
+			for(var j=-1; j<=1; j++)
+			{
+				fill((floor(c.clock/10) + j) % 2 == 0 ? color(255,90,200) : color(255,230,110));
+				ellipse(j*22, 3, 7, 7);
+			}
+			pop();
+		}
+	}
+}
+
+function drawMothership()
+{
+	var c = space;
+	var b = c.ship;
+	if(b.gone >= 120 || !isInView(b.x, 260))
+	{
+		return;
+	}
+	var phase = b.isAwake && b.gone == 0 ? getShipPhase() : 'bombs';
+	if(phase == 'aim')
+	{
+		stroke(120,255,190,120 + 100*sin(frameCount*0.4));
+		strokeWeight(2);
+		line(b.x - 60, b.y + 50, b.x - 84, MOON_Y);
+		line(b.x + 60, b.y + 50, b.x + 84, MOON_Y);
+		noStroke();
+	}
+	else if(phase == 'beam')
+	{
+		noStroke();
+		fill(120,255,190,80 + 24*sin(frameCount*0.3));
+		quad(b.x - 46, b.y + 50, b.x + 46, b.y + 50, b.x + 90, MOON_Y, b.x - 90, MOON_Y);
+		noFill();
+		stroke(210,255,230,170);
+		strokeWeight(3);
+		for(var i=0; i<4; i++)
+		{
+			var part = 1 - (frameCount*0.018 + i/4) % 1;
+			ellipse(b.x, b.y + 50 + (MOON_Y - b.y - 50)*part, 92 + 88*part, 16);
+		}
+		noStroke();
+	}
+	var isHot = phase == 'hot';
+	drawGlow(b.x, b.y + 10, 230, isHot ? 255 : 150, isHot ? 110 : 90, isHot ? 50 : 255, 0.5);
+	push();
+	translate(b.x + (b.hurt > 0 ? random(-3, 3) : 0), b.y + 5*sin(c.clock*0.05));
+	rotate(b.gone > 0 ? b.gone*0.004 : 0.03*sin(c.clock*0.03));
+	noStroke();
+	fill(170,230,255,120);
+	arc(0, -14, 168, 164, PI, TWO_PI);
+	push(); // their queen
+	translate(0, -40);
+	drawOneAlien(1.7, b.gone > 0, 0);
+	fill(255,215,60);
+	triangle(-20, -36, -12, -52, -6, -36);
+	triangle(-8, -36, 0, -58, 8, -36);
+	triangle(6, -36, 12, -52, 20, -36);
+	rect(-20, -38, 40, 7);
+	pop();
+	noFill();
+	stroke(235,245,255,170);
+	strokeWeight(3);
+	arc(0, -14, 168, 164, PI, TWO_PI);
+	noStroke();
+	fill(b.hurt > 0 ? color(255,255,255) : (isHot ? color(226,120,100) : color(150,156,196)));
+	ellipse(0, 6, 330, 84);
+	fill(isHot ? color(170,70,70) : color(98,104,146));
+	ellipse(0, 22, 236, 52);
+	for(var i=-3; i<=3; i++)
+	{
+		fill((floor(c.clock/9) + i + 8) % 3 == 0 ? color(255,90,200) : (isHot ? color(255,240,140) : color(90,240,255)));
+		ellipse(i*42, 8 + 10 - abs(i)*4, 17, 17);
+	}
+	fill(isHot ? color(255,230,120) : color(120,255,190)); // the light under it
+	ellipse(0, 40, 74, 20);
+	pop();
+	if(isHot)
+	{
+		for(var i=0; i<4; i++)
+		{
+			var t = (c.clock*2 + i*25) % 100;
+			fill(230,230,240,150 - t*1.5);
+			ellipse(b.x - 100 + i*66, b.y - 30 - t, 24 + t*0.4, 24 + t*0.4);
+		}
+	}
+}
+
+function drawSpaceShots()
+{
+	var c = space;
+	for(var i=0; i<c.shots.length; i++)
+	{
+		var s = c.shots[i];
+		stroke(90,240,255,120);
+		strokeWeight(9);
+		line(s.x, s.y, s.x - s.vx*1.3, s.y - s.vy*1.3);
+		stroke(235,255,255);
+		strokeWeight(3.5);
+		line(s.x, s.y, s.x - s.vx*1.3, s.y - s.vy*1.3);
+	}
+	noStroke();
+	for(var i=0; i<c.bolts.length; i++)
+	{
+		var b = c.bolts[i];
+		if(b.isBomb)
+		{
+			fill(255,120,60,60);
+			ellipse(b.x, MOON_Y + 4, 150, 14); // where it lands
+			fill(60,56,90);
+			ellipse(b.x, b.y, 34, 34);
+			fill(frameCount % 10 < 5 ? color(255,80,70) : color(255,220,120));
+			ellipse(b.x, b.y, 14, 14);
+		}
+		else
+		{
+			drawGlow(b.x, b.y, 30, 255, 90, 200, 0.8);
+			fill(255,200,240);
+			ellipse(b.x, b.y, 15, 15);
+		}
+	}
+	for(var i=0; i<c.capsules.length; i++)
+	{
+		var k = c.capsules[i];
+		drawGlow(k.x, k.y, 56, 110, 255, 160, 0.7);
+		fill(255);
+		rect(k.x - 17, k.y - 17, 34, 34, 9);
+		fill(232,60,74);
+		rect(k.x - 4, k.y - 11, 8, 22, 2);
+		rect(k.x - 11, k.y - 4, 22, 8, 2);
+	}
+}
+
+function drawRocket() // it waits at the end for its three parts
+{
+	var c = space;
+	var x = flagpole.x_pos + 40;
+	if(!isInView(x, 240))
+	{
+		return;
+	}
+	var t = c.launch;
+	var rise = t > 150 ? pow((t - 150)*0.1, 2)*1.9 : 0;
+	var shake = t > 110 ? random(-2.5, 2.5) : 0;
+	var has = t > 0 ? [t > 90, t > 30, t > 60] : [false, false, false];
+	noStroke();
+	fill(110,116,150);
+	rect(x - 80, MOON_Y - 10, 160, 12, 4);
+	for(var i=0; i<3; i++) // the parts fly in
+	{
+		var from = [60, 0, 30][i];
+		if(t > from && t <= from + 30 && spaceProgress.parts[i])
+		{
+			var part = (t - from)/30;
+			drawRocketPart(i, x - 170 + 170*part, MOON_Y - 60 - ([170, -20, 40][i] + 60*sin(part*PI))*part, 1);
+		}
+	}
+	push();
+	translate(x + shake, MOON_Y - 14 - rise);
+	if(t > 110)
+	{
+		drawGlow(0, 26, 130, 255, 170, 60, 0.9);
+		fill(255,150,40);
+		triangle(-22, 2, 22, 2, 0, 70 + random(40));
+		fill(255,240,160);
+		triangle(-11, 2, 11, 2, 0, 38 + random(20));
+	}
+	fill(230,60,70);
+	triangle(-34, -70, -70, 0, -34, -10);
+	triangle(34, -70, 70, 0, 34, -10);
+	fill(236,240,252);
+	rect(-36, -170, 72, 160, 14);
+	fill(206,212,234);
+	rect(12, -170, 24, 160, 10);
+	fill(has[0] ? color(230,60,70) : color(80,78,116));
+	arc(0, -164, 72, 124, PI, TWO_PI);
+	fill(has[1] ? color(120,126,160) : color(70,68,104));
+	quad(-20, -14, 20, -14, 27, 4, -27, 4);
+	fill(has[2] ? color(60,200,120) : color(80,78,116));
+	rect(-14, -72, 28, 44, 7);
+	fill(110,116,150);
+	ellipse(0, -118, 48, 48);
+	fill(t > 0 ? color(170,230,255) : color(40,44,84));
+	ellipse(0, -118, 36, 36);
+	if(t > 0) // the player looks out
+	{
+		fill(255,224,189);
+		ellipse(0, -114, 22, 22);
+		fill(30);
+		ellipse(-4, -116, 3, 3);
+		ellipse(4, -116, 3, 3);
+	}
+	pop();
+	if(t > 110 && t < 320)
+	{
+		for(var i=0; i<8; i++)
+		{
+			var k = (t*3 + i*23) % 120;
+			fill(220,220,236,150 - k*1.2);
+			ellipse(x + (i - 3.5)*(16 + k*0.5), MOON_Y - 12 - (i % 3)*8, 40 + k*0.6, 40 + k*0.5);
+		}
+	}
+	if(spaceProgress.shipBeaten) // happy aliens say goodbye
+	{
+		for(var i=0; i<4; i++)
+		{
+			push();
+			translate(x - 330 + i*50 + (i > 1 ? 340 : 0), MOON_Y - 22 - max(0, sin(frameCount*0.1 + i*1.3))*18);
+			drawOneAlien(0.95, true, i);
+			pop();
+		}
+	}
+}
+
+function drawSpaceLamps() // small satellite dishes that save the place
+{
+	for(var i=0; i<space.checkpoints.length; i++)
+	{
+		var k = space.checkpoints[i];
+		var x = k.x + (k.on === undefined ? 40 : 0);
 		if(!isInView(x, 80))
 		{
 			continue;
@@ -2071,152 +2320,125 @@ function drawCityLamps() // batteries that save the place
 		var isOn = checkpoint.isReached && checkpoint.x_pos >= k.x;
 		if(isOn)
 		{
-			drawGlow(x, k.y - 34, 70, 110, 255, 160, 0.7);
+			drawGlow(x, k.y - 50, 70, 110, 255, 160, 0.7);
 		}
 		noStroke();
-		fill(96,90,150);
-		rect(x - 7, k.y - 64, 14, 8, 3);
-		rect(x - 17, k.y - 58, 34, 58, 6);
-		for(var j=0; j<3; j++)
-		{
-			fill(isOn ? color(110,255,160) : color(56,50,96));
-			rect(x - 11, k.y - 18 - j*16, 22, 11, 3);
-		}
+		fill(150,156,196);
+		rect(x - 3, k.y - 44, 6, 44);
+		rect(x - 14, k.y - 6, 28, 6, 3);
+		push();
+		translate(x, k.y - 50);
+		rotate(-0.6);
+		fill(220,226,244);
+		arc(0, 0, 44, 40, 0, PI);
+		fill(isOn ? color(110,255,160) : color(120,90,110));
+		ellipse(0, -9, 11, 11);
+		pop();
 	}
 }
 
-function drawCityPuffs()
+function drawSpacePuffs()
 {
 	noStroke();
-	for(var i=city.pops.length-1; i>=0; i--)
+	for(var i=space.pops.length-1; i>=0; i--)
 	{
-		var p = city.pops[i];
+		var p = space.pops[i];
 		p.time += 1;
 		fill(p.colour[0], p.colour[1], p.colour[2], 230 - p.time*5.6);
 		ellipse(p.x + p.vx*p.time, p.y + p.vy*p.time, 16 - p.time*0.25, 16 - p.time*0.25);
 		if(p.time > 40)
 		{
-			city.pops.splice(i, 1);
+			space.pops.splice(i, 1);
 		}
 	}
-	for(var i=city.hits.length-1; i>=0; i--)
+	for(var i=space.hits.length-1; i>=0; i--)
 	{
-		var h = city.hits[i];
+		var h = space.hits[i];
 		h.time += 1;
 		push();
 		textAlign(CENTER);
 		textFont("Tahoma");
 		textSize(24);
-		stroke(60,0,10);
+		stroke(20,0,40);
 		strokeWeight(3);
-		fill(255,120,120);
+		fill(h.isGood ? color(130,255,170) : color(255,120,120));
 		text(h.words, h.x, h.y - h.time*0.7);
 		pop();
 		if(h.time > 50)
 		{
-			city.hits.splice(i, 1);
+			space.hits.splice(i, 1);
 		}
 	}
 }
 
-function drawCityRain()
-{
-	if(cityProgress.kingBeaten) // the rain stops when the robots are free
-	{
-		return;
-	}
-	stroke(170,200,255,70);
-	strokeWeight(2);
-	for(var i=0; i<34; i++)
-	{
-		var x = ((i*97 + scrollPos*0.6 - frameCount*(2 + city.speed*0.6)) % 1080 + 1080) % 1080;
-		var y = (i*151 + frameCount*15) % 620 - 20;
-		line(x, y, x - 3 - city.speed, y + 19);
-	}
-	strokeWeight(1);
-	noStroke();
-}
-
-function drawCityHint(x, y, words)
+function drawSpaceHint(x, y, words)
 {
 	var half = 230; // stays on the screen and below the objective
-	drawHint(constrain(x, half - scrollPos, width - half - scrollPos), max(y, city.camera_y + (city.message > 0 ? 235 : 135)), words);
+	drawHint(constrain(x, half - scrollPos, width - half - scrollPos), max(y, space.camera_y + (space.message > 0 ? 235 : 135)), words);
 }
 
-function drawCityHints()
+function drawSpaceHints()
 {
-	var c = city;
-	if(gameState != 'playing' || c.dead > 0 || isFlying)
+	var c = space;
+	if(gameState != 'playing' || c.dead > 0 || isFlying || c.launch > 0)
 	{
 		return;
 	}
-	if(!cityProgress.hasBoots)
+	if(findPortal() >= 0)
 	{
-		if(c.x > 150)
-		{
-			drawCityHint(440, 890, "Our king has a bad chip! Take my boots and hook");
-		}
-		return;
+		drawPortalHint();
 	}
-	if(c.x > 700 && c.x < 1080)
+	else if(!spaceProgress.hasPack)
 	{
-		drawCityHint(1000, 720, "Hold Right and run up the wall!");
+		drawSpaceHint(c.x < 330 ? 260 : 500, 830, c.x < 330 ? "The aliens broke our rocket! Find its 3 parts" : "Take the jetpack!");
 	}
-	else if(c.x > 1560 && c.x < 1960 && c.y > 340)
+	else if(c.x > 640 && c.x < 1160)
 	{
-		drawCityHint(1890, c.y - 200, "On the wall, press Jump to kick over to the other wall");
+		drawSpaceHint(1000, 700, "Jump, and keep holding Jump to fly over");
 	}
-	else if(c.x > 3060 && c.x < 3700)
+	else if(c.x > 1160 && c.x < 1500 && !spaceProgress.hasBlaster)
 	{
-		drawCityHint(3300, 250, c.hook.state == 'swing' ? "Swing, then tap Right to leap off" : "Jump, then throw the hook at the pink ring");
+		drawSpaceHint(1330, 830, "Take the blaster!");
 	}
-	else if(c.x > 5760 && c.x < 6340 && !cityProgress.towers[0])
+	else if(c.x > 2420 && c.x < 3190 && !spaceProgress.parts[0])
 	{
-		drawCityHint(6100, 40, c.y < 80 ? "Press Up to switch the tower off" : "The switch is up there!");
+		drawSpaceHint(2860, 420, c.x < 2960 ? "A rocket part is up there! Fly up" : "Go back for the rocket part to open the light wall");
 	}
-	else if((c.x > 6340 && c.x < 6440 && !cityProgress.towers[0]) || (c.x > 9090 && c.x < 9210 && !cityProgress.towers[1]))
+	else if(c.x > 7000 && c.x < 7700 && c.on == 0 && c.message == 0)
 	{
-		drawCityHint(c.x, c.y - 200, "Switch off the tower to open the light wall");
+		drawSpaceHint(7350, 560, "Walk to the side of the next planet, then jump to it");
 	}
-	else if(c.x > 6340 && c.x < 6480)
+	else if(c.on == 4 && !spaceProgress.parts[1])
 	{
-		drawCityHint(6600, 260, "Jump on the flying cars");
+		drawSpaceHint(9250, c.y - 150, "A rocket part is under this planet. Keep walking!");
 	}
-	else if(c.x > 8700 && c.x < 9100 && !cityProgress.towers[1])
+	else if(c.on >= 5 && !spaceProgress.parts[1] && c.x < STATION_FROM)
 	{
-		drawCityHint(8900, c.y - 190, c.y < 10 ? "Press Up to switch the tower off" : "Watch out for the sparks!");
+		drawSpaceHint(c.x, c.y - 170, "Go back: a part is under the planet with the ring");
 	}
-	else if(c.x > 10560 && c.x < 11020)
+	else if(c.x > 10500 && c.x < 11020)
 	{
-		drawCityHint(10900, 260, "Run and press Down: slide!");
+		drawSpaceHint(10900, 700, "Wait for the green light, then go through");
 	}
-	else if(c.x > 15300 && c.x < 15620 && !cityProgress.towers[2])
+	else if((c.x > 11200 && c.x < 11440 && c.doors[0].open == 0) || (c.x > 12110 && c.x < 12500 && c.doors[1].open == 0))
 	{
-		drawCityHint(15450, c.y - 190, c.y < 120 ? "Press Up to switch the tower off" : "The last switch is on the top");
+		drawSpaceHint(c.x, 830, c.x < 12000 ? "Shoot the red target to open the door" : "Shoot both red targets");
 	}
-	else if(c.x > 16200 && c.x < 16400 && countTowers() < 3)
+	else if(c.x > 12940 && c.x < 13100 && countParts() < 3)
 	{
-		drawCityHint(16250, 260, "The last tower is still on. Go back and climb it");
+		drawSpaceHint(c.x, 800, "Take the fuel first!");
 	}
-	else if(isFightingRobotKing() && c.message == 0)
+	else if(isFightingShip() && c.message == 0 && c.ship.time > 230 && c.ship.time < 410)
 	{
-		var phase = getKingPhase();
-		if(phase == 'tired')
-		{
-			drawCityHint(c.king.x, 60, "Now! Jump on his head");
-		}
-		else if(phase == 'warn')
-		{
-			drawCityHint(c.king.x, 60, "Up a wall, quick!");
-		}
-		else if(phase == 'lift')
-		{
-			drawCityHint(c.king.x, 60, "Jump over the waves");
-		}
+		drawSpaceHint(c.x, c.y - 170, "Get away from the beam!");
+	}
+	else if(spaceProgress.shipBeaten && c.x < 14960)
+	{
+		drawSpaceHint(c.x + 60, 780, "Go to the rocket!");
 	}
 }
 
-function drawCityItems() // coins, energy, the boots and the objective.
+function drawSpaceItems() // coins, energy, the jetpack and the objective.
 {
 	push();
 	noStroke();
@@ -2224,61 +2446,70 @@ function drawCityItems() // coins, energy, the boots and the objective.
 	textSize(36);
 	textFont("Tahoma");
 	text("coins: " + game_score, 20, 50);
-	drawSeaBar(68, city.energy, false);
-	if(cityProgress.hasBoots)
+	drawSeaBar(68, space.energy, false);
+	if(spaceProgress.hasPack)
 	{
 		fill(10,26,60,200);
 		rect(752, 98, 232, 26, 13);
-		drawBoot(769, 110, 0.9);
+		drawJetpack(770, 111, 0.8);
 		fill(60,76,120);
 		rect(788, 105, 186, 12, 6);
-		fill(city.boots < 20 ? color(255,120,90) : color(90,240,255));
-		if(city.boots > 0)
+		fill(space.fuel < 25 ? color(255,120,90) : color(255,190,70));
+		if(space.fuel > 1)
 		{
-			rect(788, 105, max(12, 186*city.boots/WALL_TIME), 12, 6);
+			rect(788, 105, max(12, 186*space.fuel/100), 12, 6);
 		}
 	}
 	fill(24,18,62,215);
 	rect(186, 10, 296, 62, 10);
 	fill(255);
 	textSize(15);
-	text(cityProgress.kingBeaten ? "Objective complete!" : (countTowers() == 3 ? "Objective: free the robots" : "Objective: switch off the towers"), 200, 32);
-	text(cityProgress.kingBeaten ? "Go to the flag" : (countTowers() == 3 ? "Stop the robot king" : "Power towers"), 200, 57);
-	for(var i=0; i<3; i++)
+	var n = countParts();
+	if(!space.side)
 	{
-		var c = TOWER_COLOURS[i];
-		fill(cityProgress.towers[i] ? color(90,220,130) : color(c[0], c[1], c[2]));
-		ellipse(404 + i*29, 55, 19, 19);
-		if(cityProgress.towers[i])
+		text(spaceProgress.shipBeaten ? "Objective complete!" : (n == 3 ? "Objective: free the rocket" : "Objective: find the rocket parts"), 200, 32);
+		text(spaceProgress.shipBeaten ? "Fly home!" : (n == 3 ? "Beat the mothership" : "Rocket parts"), 200, 57);
+	}
+	if(space.side) // the task of the side planet instead
+	{
+		drawSideTask();
+	}
+	else if(countFriends() > 0)
+	{
+		fill(24,18,62,215);
+		rect(186, 76, 150, 26, 8);
+		fill(255);
+		text("Friends: " + countFriends() + " of 3", 200, 94);
+	}
+	for(var i=0; i<3 && !space.side; i++)
+	{
+		if(spaceProgress.parts[i])
 		{
-			stroke(255);
-			strokeWeight(3);
-			line(399 + i*29, 55, 403 + i*29, 59);
-			line(403 + i*29, 59, 410 + i*29, 50);
-			strokeWeight(1);
-			noStroke();
+			drawRocketPart(i, 400 + i*30, 54, 0.45);
+		}
+		else
+		{
+			fill(80,74,130);
+			ellipse(400 + i*30, 54, 19, 19);
 		}
 	}
-	if(isFightingRobotKing())
+	if(isFightingShip())
 	{
 		fill(24,18,62,225);
-		rect(412, 534, 200, 34, 14);
-		for(var i=0; i<4; i++)
-		{
-			fill(i < city.king.lives ? color(255,140,0) : color(70,62,110));
-			ellipse(442 + i*47, 551, 24, 24);
-			fill(i < city.king.lives ? color(154,205,50) : color(50,44,84));
-			rect(434 + i*47, 546, 16, 11, 3);
-		}
+		rect(362, 540, 300, 26, 13);
+		fill(70,62,110);
+		rect(370, 547, 284, 12, 6);
+		fill(getShipPhase() == 'hot' ? color(255,150,70) : color(255,90,200));
+		rect(370, 547, max(12, 284*space.ship.lives/SHIP_LIVES), 12, 6);
 	}
-	if(city.message > 0)
+	if(space.message > 0)
 	{
 		textAlign(CENTER);
 		fill(24,18,62,235);
 		rect(width/2 - 310, 150, 620, 54, 14);
 		fill(190,245,255);
 		textSize(22);
-		text(city.words, width/2, 185);
+		text(space.words, width/2, 185);
 	}
 	pop();
 }

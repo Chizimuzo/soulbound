@@ -2582,7 +2582,7 @@ function drawExplorer()
 		{
 			var hand_x = gameChar_x + castle.facing*19;
 			var hand_y = gameChar_y - (castle.isDucking ? 20 : 34);
-			stroke(255);
+			stroke(isSoul ? color(255) : color(255,222,173));
 			strokeWeight(6);
 			line(gameChar_x + castle.facing*6, hand_y - 8, hand_x, hand_y - 8);
 			strokeWeight(1);

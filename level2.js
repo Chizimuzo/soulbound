@@ -45,7 +45,6 @@ function goToLevel(number)
 	resetCastleProgress();
 	resetWestProgress();
 	resetTimeProgress();
-	resetCityProgress();
 	resetSpaceProgress();
 	resetArcadeProgress();
 	level = number;
@@ -455,7 +454,7 @@ function drawFreezingPlayer()
 	
 	push();
 	translate(x + shake, y);
-	drawSoul(0, 0, {arms:[0.55, -0.55], legs:[-0.05, 0.05], noFlame:true, world:t*4, // hugging itself, its light goes out
+	drawSoul(0, 0, {arms:[0.55, -0.55], legs:[-0.05, 0.05], noFlame:true, isScared:true, world:t*4, // hugging itself, its light goes out
 		core:[floor(255 - 95*blue), floor(255 - 40*blue), 255], light:[floor(110 - 50*blue), floor(160 - 20*blue), 235]});
 	if(blue > 0.4) // frost on the head
 	{
