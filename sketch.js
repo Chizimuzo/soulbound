@@ -290,7 +290,7 @@ function draw()
 	noStroke();
 	textSize(36);
 	textFont("Tahoma");
-	text("coins: " + game_score, 20, 50);
+	drawCoinCount(20, 50);
 	if(level == 1)
 	{
 		drawTreasureText();
@@ -1477,10 +1477,18 @@ function checkPlayerDie()// function to reduce lives when,
 	}
 	for(var i=0; i<lives; i++)//draw Life Tokens
 	{
-		lifeTokens_x = 960 - (lives-1)*90; // fits an extra life too.
+		lifeTokens_x = 960 - (lives-1)*42;
 		lifeTokens_y = 92;
-		drawLifeToken(lifeTokens_x + i*90, lifeTokens_y - 60);
+		drawLifeToken(lifeTokens_x + i*42, lifeTokens_y - 60);
 	}
+}
+
+function drawCoinCount(x, y) // the same rounded, bold letters as the rest of the page
+{
+	push();
+	drawingContext.font = 'bold 29px "Trebuchet MS", Verdana, sans-serif';
+	drawingContext.fillText("coins: " + game_score, x, y);
+	pop();
 }
 
 function createPlatforms(x,y,length)//function to create Platforms

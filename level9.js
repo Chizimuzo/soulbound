@@ -1476,7 +1476,7 @@ function drawArcadeItems() // coins, energy and the objective.
 	fill(255);
 	textSize(32);
 	textFont("Tahoma");
-	text("coins: " + game_score, 20, 48);
+	drawCoinCount(20, 48);
 	drawSeaBar(68, arcade.energy, false);
 	fill(24,18,62,225);
 	rect(186, 10, 296, 62, 10);

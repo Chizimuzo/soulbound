@@ -2632,7 +2632,7 @@ function drawTimeItems() // coins, energy, the watch and the objective.
 	fill(255);
 	textSize(36);
 	textFont("Tahoma");
-	text("coins: " + game_score, 20, 50);
+	drawCoinCount(20, 50);
 	drawSeaBar(68, chrono.energy, false);
 	if(timeProgress.hasWatch)
 	{

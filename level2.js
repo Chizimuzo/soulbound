@@ -1207,7 +1207,7 @@ function playInCabin() // the whole game while the player is in the house or the
 	noStroke();
 	textSize(36);
 	textFont("Tahoma");
-	text("coins: " + game_score, 20, 50);
+	drawCoinCount(20, 50);
 	if(!snow.isInIgloo)
 	{
 		drawEnergyBar();

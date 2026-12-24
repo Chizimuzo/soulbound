@@ -2450,7 +2450,7 @@ function drawSpaceItems() // coins, energy, the jetpack and the objective.
 	fill(255);
 	textSize(36);
 	textFont("Tahoma");
-	text("coins: " + game_score, 20, 50);
+	drawCoinCount(20, 50);
 	drawSeaBar(68, space.energy, false);
 	if(spaceProgress.hasPack)
 	{

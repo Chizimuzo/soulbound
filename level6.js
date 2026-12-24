@@ -3607,7 +3607,7 @@ function drawWestItems() // coins, energy and the objective.
 	fill(255);
 	textSize(36);
 	textFont("Tahoma");
-	text("coins: " + game_score, 20, 50);
+	drawCoinCount(20, 50);
 	drawSeaBar(68, west.energy, false);
 	fill(60,26,34,210);
 	rect(186, 10, 296, 62, 10);

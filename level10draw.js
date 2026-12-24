@@ -1429,7 +1429,7 @@ function drawDesertItems() // coins, energy and the objective.
 	fill(255);
 	textSize(32);
 	textFont("Tahoma");
-	text("coins: " + game_score, 20, 48);
+	drawCoinCount(20, 48);
 	drawSeaBar(68, desert.energy, false);
 	fill(60,30,24,215);
 	rect(186, 10, 296, 62, 10);
