@@ -1279,6 +1279,7 @@ function drawMessages()// the words on the screen after a game over or a finishe
 {
 	drawAimHelp();
 	drawMuted();
+	drawLevelName();
 	if(gameState == 'complete' && !isTesting)
 	{
 		unlockLevel(level + 1);

@@ -6,6 +6,9 @@ var isTitle = true; // until the player starts
 // the page takes the colour of the level. The first one is for the title screen
 var PAGE_COLORS = ['#13264d', '#2c7a3f', '#2d5583', '#7c2a18', '#0c6680', '#262b45', '#a4552a', '#76591f', '#101a3c', '#1b6b6f', '#a87430'];
 
+var LEVEL_NAMES = ["Skybound Meadows", "Winter's Veil", "The Burning Core", "Abyssal Depths", "The Haunted Citadel", "Outlaw Express", "The Lost Hour", "Beyond the Stars", "Reality.exe", "Sands of Eternity"];
+var nameTime = 0; // how long the name of the level is still on the screen
+
 // the ten worlds that fly around the player: colour, and the colour of the land on it
 var TITLE_WORLDS = [[[92,190,90], [52,128,62]], [[225,240,255], [150,195,235]], [[224,82,40], [255,186,60]], [[40,165,200], [130,225,225]], [[92,98,140], [240,214,120]],
 					[[222,136,70], [150,78,40]], [[214,172,84], [128,92,40]], [[70,96,190], [190,205,255]], [[60,205,190], [255,110,170]], [[238,200,120], [196,142,66]]];
@@ -132,6 +135,38 @@ function drawTitle()
 	c.globalAlpha = 0.72 + 0.28*sin(f*0.08);
 	c.fillStyle = 'rgb(255,255,255)';
 	c.fillText((unlockedLevel > 1 ? 'Go on with Level ' + unlockedLevel : 'Start') + ': press Space or tap the picture', width/2, 272);
+	c.restore();
+	pop();
+}
+
+function drawLevelName() // the name of the level, for a moment after entering it
+{
+	if(nameTime <= 0 || gameState != 'playing')
+	{
+		return;
+	}
+	nameTime -= 1;
+	var c = drawingContext;
+	var see = min(1, nameTime/35, (170 - nameTime)/18);
+	push();
+	c.save();
+	c.globalAlpha = see;
+	var band = c.createLinearGradient(0, 0, width, 0);
+	band.addColorStop(0, 'rgba(8,14,34,0)');
+	band.addColorStop(0.5, 'rgba(8,14,34,0.72)');
+	band.addColorStop(1, 'rgba(8,14,34,0)');
+	c.fillStyle = band;
+	c.fillRect(0, 118, width, 122);
+	c.textAlign = 'center';
+	c.lineJoin = 'round';
+	c.fillStyle = 'rgb(255,176,132)';
+	c.font = '700 21px "Trebuchet MS", Verdana, sans-serif';
+	c.fillText('LEVEL ' + level, width/2, 152);
+	c.font = '900 56px "Trebuchet MS", Verdana, sans-serif';
+	c.shadowColor = 'rgba(130,185,255,0.8)';
+	c.shadowBlur = 18;
+	c.fillStyle = 'rgb(255,255,255)';
+	c.fillText(LEVEL_NAMES[level - 1].toUpperCase(), width/2, 212);
 	c.restore();
 	pop();
 }

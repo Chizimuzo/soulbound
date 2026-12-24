@@ -50,6 +50,7 @@ function goToLevel(number)
 	resetDesertProgress();
 	level = number;
 	isTitle = false;
+	nameTime = 170;
 	gameState = 'playing';
 	checkpoint = {x_pos: number == 1 ? 3860 : 0, isReached:false};
 	startGame();
