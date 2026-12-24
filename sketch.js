@@ -108,6 +108,7 @@ function preload()
 
 function setup()
 {
+	loadMuted();
 	createCanvas(1024, 576);
 	createBushPic();
 	loadGameSounds(); // the ones in sounds.js
@@ -474,6 +475,11 @@ function drawEnemies()
 // ---------------------
 function keyPressed() //"key"=keyboard.
 {
+    if(keyCode == 77) // M key turns the sound off and on.
+    {
+       setMuted(!isMuted);
+       return;
+    }
     if(keyCode == 82 && (gameState == 'gameover' || gameState == 'complete')) // R key retries.
     {
        if(level == 10 && gameState == 'complete')
@@ -1473,6 +1479,7 @@ function checkCollectable(t_collectable)// Function to check character has colle
 function drawMessages()// the words on the screen after a game over or a finished level.
 {
 	drawAimHelp();
+	drawMuted();
 //// Displays "Game over, press retry
 //// to continue.",when lives finish. 
 	if(gameState == 'gameover')

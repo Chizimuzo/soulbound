@@ -27,6 +27,49 @@ function loadGameSounds() // loads in the background, so the game does not have 
 	}
 }
 
+var isMuted = false; // the M key turns every sound off and on again
+
+function setMuted(muted)
+{
+	isMuted = muted;
+	masterVolume(muted ? 0 : 1);
+	try
+	{
+		localStorage.setItem('platformer-muted', muted ? 'yes' : 'no'); // remembered for the next time
+	}
+	catch(e) {} // some browsers do not allow this, then it only works until the page closes
+}
+
+function loadMuted()
+{
+	try
+	{
+		setMuted(localStorage.getItem('platformer-muted') == 'yes');
+	}
+	catch(e) {}
+}
+
+function drawMuted() // a small crossed-out speaker when the sound is off
+{
+	if(!isMuted)
+	{
+		return;
+	}
+	push();
+	translate(width - 40, height - 38);
+	noStroke();
+	fill(20,20,40,170);
+	ellipse(0, 0, 46, 46);
+	fill(255);
+	rect(-13, -5, 8, 10);
+	triangle(-9, 0, 2, -11, 2, 11);
+	stroke(255,110,110);
+	strokeWeight(3);
+	line(6, -5, 15, 5);
+	line(15, -5, 6, 5);
+	pop();
+}
+
 function isSoundReady(name)
 {
 	return gameSounds[name] && gameSounds[name].isLoaded() && getAudioContext().state == 'running';
