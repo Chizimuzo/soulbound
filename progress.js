@@ -3,7 +3,7 @@
 // While testing, every level is open and F turns flying on.
 // In the finished game a level opens when the one before it is complete.
 // ------------------------------------------------------------
-var isTesting = true; // change this to false when the game is ready
+var isTesting = false; // true opens every level and lets F turn flying on
 var LAST_LEVEL = 10;
 var unlockedLevel = 1; // the highest level the player has reached
 

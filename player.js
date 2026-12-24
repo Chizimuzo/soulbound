@@ -2,7 +2,7 @@
 // THE PLAYER has two forms: a human, or a white glowing soul with stars inside.
 // Every level draws the player with drawSoul(), only the pose is different.
 // ------------------------------------------------------------
-var isSoul = true;     // the H key changes between the soul and the human
+var isSoul = false;    // everybody starts as the human, the H key changes to the soul and back
 var changeTime = 0;    // the flash after changing
 var soulStars = []; // {x, y, size, speed} the stars inside the body
 for(var i=0; i<38; i++)
@@ -494,7 +494,7 @@ function changeForm()
 	playSound('powerup', 0.25);
 	try
 	{
-		localStorage.setItem('platformer-form', isSoul ? 'soul' : 'human'); // remembered for the next time
+		localStorage.setItem('platformer-player', isSoul ? 'soul' : 'human'); // remembered for the next time
 	}
 	catch(e) {}
 }
@@ -503,7 +503,7 @@ function loadForm()
 {
 	try
 	{
-		isSoul = localStorage.getItem('platformer-form') != 'human';
+		isSoul = localStorage.getItem('platformer-player') == 'soul';
 	}
 	catch(e) {}
 }

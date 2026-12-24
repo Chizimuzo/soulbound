@@ -1,28 +1,239 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <script src="p5.min.js"></script>
-    <script src="p5.sound.min.js"></script>
-    <script src="progress.js"></script>
-    <script src="seaanimals.js"></script>
-    <script src="spacesky.js"></script>
-    <script src="sideplanets.js"></script>
-    <script src="sounds.js"></script>
-    <script src="level2.js"></script>
-    <script src="level3.js"></script>
-    <script src="player.js"></script>
-    <script src="aim.js"></script>
-    <script src="level4.js"></script>
-    <script src="level5.js"></script>
-    <script src="level6.js"></script>
-    <script src="level7.js"></script>
-    <script src="level8.js"></script>
-    <script src="level9.js"></script>
-    <script src="level10.js"></script>
-    <script src="level10draw.js"></script>
-    <script src="sketch.js"></script>
-    <style> body {padding: 0; margin: 0;} </style>
-  </head>
-  <body>
-  </body>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Platformer</title>
+<meta name="description" content="A side-scrolling platformer with ten different worlds, made with p5.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:#649bff;color:#10214a;font:600 16px/1.4 "Trebuchet MS",Verdana,sans-serif;overflow:hidden;color-scheme:light;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{padding:12px 16px;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline}
+h1{font-size:22px;line-height:1.1;margin:0}
+p{margin:0}
+main{flex:none;width:min(100%,calc((100dvh - 60px)*16/9));margin:0 auto;aspect-ratio:16/9;background:#4f86ea;display:grid;place-items:center}
+main canvas{display:block;width:100%!important;height:100%!important}
+#p5_loading{grid-area:1/1}
+nav{flex:1;display:none;grid-template-columns:auto auto;justify-content:space-between;align-content:start;align-items:end;gap:12px;padding:16px;background:#663300;border-top:6px solid #009b00}
+nav div{display:flex;gap:10px;align-items:end}
+button{width:76px;height:76px;border:0;border-radius:18px;background:#ffe0ae;color:#10214a;font:inherit;box-shadow:0 6px 0 #46200f;touch-action:none;display:grid;place-items:center}
+button.on{transform:translateY(5px);box-shadow:0 1px 0 #46200f;background:#ffd700}
+button:focus-visible{outline:4px solid #fff}
+#jump{width:96px;height:96px;border-radius:50px;font-size:19px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-self:center}
+.tools button{width:auto;height:44px;padding:0 14px;border-radius:12px;box-shadow:0 3px 0 #46200f}
+.tools button[aria-pressed=true]{background:#ffd700}
+[hidden]{display:none!important}
+#lv{width:200px;height:44px;padding:0 10px;border:0;border-radius:12px;background:#ffe0ae;color:#10214a;font:inherit;box-shadow:0 3px 0 #46200f;pointer-events:auto;touch-action:auto}
+#lv:focus-visible{outline:4px solid #fff}
+@media(pointer:coarse) and (orientation:portrait){#pad{position:relative;top:36px}.tools{margin:0;gap:7px;flex-wrap:nowrap;max-width:100%}#lv{flex:0 1 200px}.tools button{flex:none;padding:0 11px}h1{display:none}.ducks nav{padding-top:8px}.ducks .act{gap:8px}#duck{height:54px;top:calc(100% + 12px)}}
+nav .act{flex-direction:column;gap:10px}
+nav #pad{display:grid;align-items:stretch!important;grid-template-columns:repeat(3,auto);gap:0;touch-action:none;pointer-events:auto}
+#pad button{width:56px;height:56px;pointer-events:none}#pad svg{width:28px}#pad button{border-radius:6px}.diag{display:grid;place-items:center;border-radius:6px;pointer-events:none}#pad .diag svg{width:19px;opacity:.85}#ul{grid-area:1/1;border-top-left-radius:20px}#ur{grid-area:1/3;border-top-right-radius:20px}#dl{grid-area:3/1;border-bottom-left-radius:20px}#dr{grid-area:3/3;border-bottom-right-radius:20px}#ur svg{transform:rotate(90deg)}#dr svg{transform:rotate(180deg)}#dl svg{transform:rotate(270deg)}#up{grid-area:1/2}#left{grid-area:2/1}#right{grid-area:2/3}#down{grid-area:3/2}
+nav #sword{display:none;width:92px;height:52px}
+.sword #sword{display:grid}
+#aim{display:none;position:relative;width:112px;height:112px;border-radius:50%;background:#10214a;border:4px solid #ffe0ae;touch-action:none;pointer-events:auto}
+.aim #aim{display:block}.aim #sword{display:none}
+#aim span{position:absolute;inset:26px;border-radius:50%;background:#ffe0ae;color:#10214a;display:grid;place-items:center;pointer-events:none;font-size:15px}
+#aim.on span{background:#ffd700}
+.flying #jump{display:none}
+.act{position:relative}
+#duck{display:none;position:absolute;top:calc(100% + 14px);right:0;width:96px;height:60px;font-size:18px}
+.ducks:not(.flying) #duck{display:grid}
+svg{width:36px;fill:currentColor}
+@media(pointer:coarse){nav{display:grid}}
+@media(pointer:coarse) and (orientation:landscape){
+header{position:fixed;inset:auto 0 0;justify-content:center;padding:8px 116px 12px 206px;z-index:1;pointer-events:none}h1,header p{display:none!important}#lv{width:150px}.tools{margin:0;flex-wrap:nowrap}
+main{width:min(100%,calc(100dvh*16/9))}
+nav{position:fixed;inset:auto 0 0;background:none;border:0;align-content:end;pointer-events:none}
+button{pointer-events:auto}#jump{width:88px;height:88px}nav>div{align-items:end}nav .act{margin-bottom:-8px;gap:6px}#aim{width:92px;height:92px}#aim span{inset:18px}#duck{top:auto;bottom:58px;right:96px;width:84px;height:50px}}
+@media(max-width:375px){.tools{gap:5px!important}.tools button{padding:0 7px!important;font-size:14px}nav{padding:12px}#pad button{width:54px;height:54px}#pad{top:40px!important}#jump{width:82px;height:82px}#duck{width:82px;height:48px}#aim{width:84px;height:84px}#aim span{inset:16px}#tip{display:none}}
+@media(pointer:coarse) and (orientation:landscape) and (max-width:700px){.tools{gap:3px}.tools button{padding:0 8px;font-size:12px}#lv{width:88px;padding:0 4px;font-size:12px}#pad button{width:54px;height:54px}header{padding-left:190px}nav .act{gap:6px}#aim{width:84px;height:84px}#jump{width:82px;height:82px}#duck{bottom:58px}}
+/* Glass buttons: see-through, with a thin bright edge */
+body{background:linear-gradient(165deg,#8f7fb0 0%,#4b3d63 34%,#2a2238 62%,#5d5078 100%);color:#fff}
+nav{background:radial-gradient(120% 90% at 8% 100%,#a58fc4 0%,transparent 55%),radial-gradient(90% 80% at 100% 10%,#8a76ac 0%,transparent 60%),#322840;border-top:1px solid rgba(255,255,255,.35)}
+nav button,.tools button,#lv,#aim,.diag{background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.07) 45%,rgba(255,255,255,.16)),rgba(28,24,52,.2);color:#fff;border:1px solid rgba(255,255,255,.5);
+box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -1px 2px rgba(255,255,255,.22),0 3px 10px rgba(10,8,30,.28);-webkit-backdrop-filter:blur(5px) saturate(1.3);backdrop-filter:blur(5px) saturate(1.3);text-shadow:0 0 4px rgba(10,8,30,.75),0 1px 2px rgba(10,8,30,.8)}
+nav svg{filter:drop-shadow(0 0 2px rgba(10,8,30,.8))}
+nav button.on,.diag.on,.tools button[aria-pressed=true]{background:rgba(255,255,255,.5);transform:scale(.95);box-shadow:inset 0 0 14px rgba(255,255,255,.7),0 1px 4px rgba(10,8,30,.3)}
+#aim span{background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.2));color:#fff;border:1px solid rgba(255,255,255,.6);box-shadow:0 2px 6px rgba(10,8,30,.3)}
+#aim.on span{background:rgba(255,255,255,.75)}
+#lv option{background:#322840;color:#fff;text-shadow:none}
+@media(prefers-reduced-transparency:reduce){nav button,.tools button,#lv,#aim,.diag{background:#4b3d63}}
+@media(pointer:coarse) and (orientation:landscape){nav{background:none;border:0}}
+#mute{width:46px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;flex:none}#mute svg{pointer-events:none}#mute .off,#mute[aria-pressed=false] .on{display:none}#mute[aria-pressed=false] .off{display:inline}@media(pointer:coarse) and (orientation:landscape) and (max-width:700px){#mute{width:38px}}
+@media(pointer:coarse) and (orientation:portrait){#lv{flex:1 1 130px;min-width:0}#mute{width:44px}}
+#form{width:44px;padding:0;display:inline-grid;place-items:center;flex:none}#form .human,#form.is-human .soul{display:none}#form.is-human .human{display:inline}@media(max-width:700px){#form,#mute{width:38px!important;padding:0!important}}@media(pointer:coarse) and (orientation:portrait) and (max-width:360px){.tools{gap:4px}}
+</style>
+</head>
+<body>
+<header><h1>Platformer</h1><p id="tip"></p><div class="tools"><select id="lv" aria-label="Choose a level"><option value="1">Level 1: Grassland</option><option value="2">Level 2: Snowy night</option><option value="3">Level 3: Volcano</option><option value="4">Level 4: Underwater</option><option value="5">Level 5: Haunted castle</option><option value="6">Level 6: Wild West train</option><option value="7">Level 7: Time machine</option><option value="8">Level 8: Space</option><option value="9">Level 9: Video game</option><option value="10">Level 10: Desert pyramid</option></select><button id="form" type="button" aria-label="Change to human or soul"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="soul" d="M12.5 1.5C13 6 19 9 19 15a7 7 0 0 1-14 0C5 9.500 11 8 12.500 1.500zM12 11l-1.200 3-3 1.200 3 1.200L12 19.400l1.200-3 3-1.200-3-1.200z" fill="#fff" fill-rule="evenodd"/><g class="human"><circle cx="12" cy="7" r="5" fill="#ffdead"/><rect x="7" y="13" width="10" height="9.500" rx="2.500" fill="#ff7f50"/></g></svg></button><button id="mute" type="button" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="#ff9c9c" stroke-width="2.4" stroke-linecap="round"/></svg></button></div></header>
+<main><div id="p5_loading">Loading the game and sounds…</div></main>
+<nav aria-label="Game controls"><div id="pad">
+<i class="diag" id="ul" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag" id="ur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag" id="dl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag" id="dr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i>
+<button id="up" data-k="38" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M3 17h18L12 4z"/></svg></button>
+<button id="left" data-k="37" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12z"/></svg></button>
+<button id="down" data-k="40" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M3 7h18l-9 13z"/></svg></button>
+<button id="right" data-k="39" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9z"/></svg></button></div>
+<div class="act"><div id="aim" role="application" aria-label="Aim and shoot bubbles"><span>Aim</span></div><button id="sword" data-k="83">Sword</button><button id="jump" data-k="32">Jump</button><button id="duck" data-k="40">Duck</button></div></nav>
+<script>
+{
+  // On-screen buttons press the same arrow keys the game already listens for.
+  const key = (type, code) => {
+    const e = new KeyboardEvent(type, {bubbles: true, cancelable: true, key: {37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 32: ' '}[code]});
+    Object.defineProperty(e, 'which', {value: code});
+    Object.defineProperty(e, 'keyCode', {value: code});
+    window.dispatchEvent(e);
+  };
+  for (const b of document.querySelectorAll('.act button[data-k]')) {
+    const code = +b.dataset.k;
+    const up = () => { if (b.classList.contains('on')) { b.classList.remove('on'); if (code !== 40 || !document.getElementById('down').classList.contains('on')) key('keyup', code); } };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} b.classList.add('on'); key('keydown', code); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, up);
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  // The arrows: a thumb can slide from one to another, and the corners between them press two at once.
+  {
+    const pad = document.getElementById('pad'), fingers = new Map(), held = new Set();
+    let lit = null; // the finger that is shining the lantern from a corner
+    const corner = keys => { // a tap on a top corner also throws the hook or the lasso that way, and shines the lantern there
+      const x = keys.includes(37) ? -100 : 100;
+      if (window.level === 6 && westProgress.hasLasso) throwLasso(Math.atan2(-100, x));
+    };
+    const shine = () => {
+      const f = window.level === 5 && castleProgress.hasLantern ? [...fingers].find(([, k]) => k.length === 2) : null;
+      if (f) { lit = f[0]; aim.isMouse = false; aim.isOn = true; aim.x = f[1].includes(37) ? -100 : 100; aim.y = f[1].includes(38) ? -100 : 100; }
+      else if (lit !== null) { lit = null; aim.isOn = false; }
+    };
+    const press = () => {
+      const want = new Set([...fingers.values()].flat());
+      const both = (a, b) => [...fingers.values()].some(k => k.includes(a) && k.includes(b));
+      for (const [id, a, b] of [['ul', 38, 37], ['ur', 38, 39], ['dl', 40, 37], ['dr', 40, 39]]) document.getElementById(id).classList.toggle('on', both(a, b));
+      shine();
+      for (const c of [37, 38, 39, 40]) {
+        if (want.has(c) === held.has(c)) continue;
+        want.has(c) ? held.add(c) : held.delete(c);
+        pad.querySelector(`[data-k="${c}"]`).classList.toggle('on', [...fingers.values()].some(k => k.length === 1 && k[0] === c));
+        if (c === 40 && !want.has(c) && document.getElementById('duck').classList.contains('on')) continue; // Duck is still held
+        key(want.has(c) ? 'keydown' : 'keyup', c);
+      }
+    };
+    const move = e => {
+      if (!fingers.has(e.pointerId)) return;
+      const r = pad.getBoundingClientRect(), x = (e.clientX - r.left)/r.width, y = (e.clientY - r.top)/r.height;
+      const side = x < 1/3 ? [37] : x > 2/3 ? [39] : [];
+      fingers.set(e.pointerId, y < 1/3 ? [38, ...side] : y > 2/3 ? [40, ...side] : side);
+      press();
+    };
+    const end = e => { if (fingers.delete(e.pointerId)) press(); };
+    pad.addEventListener('pointerdown', e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch {} fingers.set(e.pointerId, []); move(e); const k = fingers.get(e.pointerId); if (k.length === 2 && k.includes(38)) corner(k); });
+    pad.addEventListener('pointermove', move);
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, end);
+    for (const t of ['mousedown', 'touchstart']) pad.addEventListener(t, e => e.stopPropagation());
+    pad.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  // The aiming stick: drag to point the bubble blaster, it shoots while held. A tap shoots forward.
+  {
+    const pad = document.getElementById('aim'), knob = pad.firstElementChild;
+    let finger = null, dragged = false;
+    const held = () => { const k = c => keyIsDown(c) ? 1 : 0, y = k(40) - k(38); return y ? [k(39) - k(37), y] : null; };
+    const move = e => {
+      if (e.pointerId !== finger) return;
+      const r = pad.getBoundingClientRect(), x = e.clientX - r.left - r.width/2, y = e.clientY - r.top - r.height/2;
+      const d = Math.hypot(x, y), far = Math.min(1, r.width*.36/(d || 1));
+      if (d < 12 && !dragged) return;
+      dragged = true;
+      if (d > 5) { aim.x = x; aim.y = y; }
+      aim.isMouse = false; aim.isOn = true;
+      knob.style.transform = `translate(${x*far}px,${y*far}px)`;
+    };
+    const end = e => {
+      if (e.pointerId !== finger) return;
+      finger = null; aim.isOn = false; pad.classList.remove('on'); knob.style.transform = '';
+      if (!dragged && e.type === 'pointerup') {
+        const way = held(), angle = way ? Math.atan2(way[1], way[0]) : undefined; // a tap goes the way the arrows point
+        if (window.level === 6) throwLasso(angle);
+        else if (window.level === 8) fireBlaster(); // finds its own target
+        else if (window.level === 10) throwBoomerang(angle);
+        else if (window.level === 3 || window.level === 4) {
+          if (way) { aim.x = way[0]*100; aim.y = way[1]*100; aim.isOn = true; }
+          window.level === 4 ? shootBubble() : shootIce();
+          aim.isOn = false;
+        }
+      }
+    };
+    pad.addEventListener('pointerdown', e => { if (finger !== null) return; e.preventDefault(); finger = e.pointerId; dragged = false; try { pad.setPointerCapture(finger); } catch {} pad.classList.add('on'); if (window.level === 7) { aim.isMouse = false; aim.isOn = true; return; } if (window.level === 5) { aim.x = castle.facing; aim.y = 0; aim.isMouse = false; aim.isOn = true; } move(e); });
+    pad.addEventListener('pointermove', move);
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, end);
+    for (const t of ['mousedown', 'touchstart']) pad.addEventListener(t, e => e.stopPropagation());
+    pad.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  addEventListener('keydown', e => { if (/^(Arrow| )/.test(e.key)) e.preventDefault(); });
+  // Show the buttons and tips that fit the level.
+  const $ = i => document.getElementById(i), touch = matchMedia('(pointer:coarse)');
+  const sync = () => {
+    if (!window.canPlayLevel || !window.frameCount) return; // the game is still loading
+    document.body.classList.toggle('flying', !!window.isFlying);
+    const armed = (window.level === 2 && !!window.hasSword) || (window.level === 3 && !!fireProgress.hasStaff) || (window.level === 4 && !!seaProgress.hasBlaster) || (window.level === 5 && !!castleProgress.hasLantern) || (window.level === 6 && !!westProgress.hasLasso) || (window.level === 7 && !!timeProgress.hasWatch) || (window.level === 8 && !!spaceProgress.hasBlaster) || (window.level === 9 && !!arcadeProgress.hasPad) || (window.level === 10 && !!desertProgress.hasBoomerang);
+    $('sword').textContent = window.level === 9 ? 'Flip' : window.level === 3 ? 'Ice' : 'Sword';
+    $('jump').textContent = window.level === 4 ? 'Dash' : 'Jump';
+    document.body.classList.toggle('ducks', (window.level >= 5 && window.level <= 7) || window.level === 10);
+    document.body.classList.toggle('sword', armed);
+    document.body.classList.toggle('aim', armed && window.level >= 3 && window.level !== 9);
+    document.querySelector('#aim span').textContent = window.level === 5 ? 'Light' : window.level === 6 ? 'Lasso' : window.level === 7 ? 'Time' : window.level === 8 ? 'Laser' : window.level === 10 ? 'Throw' : window.level === 3 ? 'Ice' : 'Aim';
+    if (document.activeElement !== $('lv')) $('lv').value = window.level;
+    // A level opens after the one before it is complete
+    for (const o of $('lv').options) if (+o.value) { const ok = canPlayLevel(+o.value); o.disabled = !ok; o.textContent = (ok ? '' : '\u{1F512} ') + o.textContent.replace(/^\u{1F512} /u, ''); }
+    $('form').classList.toggle('is-human', window.isSoul === false); $('form').title = window.isSoul === false ? 'Human (H changes to soul)' : 'Soul (H changes to human)';
+    $('tip').textContent = window.level === 4 ? (touch.matches ? (armed ? 'Drag the Aim stick to shoot anywhere.' : 'Swim anywhere. Dash is a quick burst.') : 'Arrow keys swim, Space dashes.' + (armed ? ' Aim with the mouse or the keys around S.' : ''))
+      : window.level === 5 ? (touch.matches ? (armed ? 'Drag the Light stick to shine anywhere.' : 'Up uses levers and paintings.') : 'Up uses things, Down ducks, Space jumps.' + (armed ? ' Light: mouse, or the keys around S.' : ''))
+      : window.level === 10 ? (touch.matches ? (armed ? 'Tap Throw for the boomerang, or drag it to aim.' : 'Take the boomerang!') : 'Space jumps, Down ducks.' + (armed ? ' Boomerang: click, S or the keys around S.' : ''))
+      : window.level === 9 ? (touch.matches ? (armed ? 'Tap Flip to run on the ceiling.' : 'Take the magic controller!') : 'Space jumps.' + (armed ? ' S, Down or a click flips gravity.' : ''))
+      : window.level === 8 ? (touch.matches ? (armed ? 'Hold Jump to fly. Tap Laser to shoot, or drag it to aim.' : 'Jump, then hold Jump to fly.') : 'Hold Space in the air to fly.' + (armed ? ' Laser: hold the mouse button, or the keys around S.' : ''))
+      : window.level === 7 ? (touch.matches ? (armed ? 'Tap Time: slow motion. Hold it: turn back time.' : 'Take the time watch!') : 'Space jumps, Down ducks.' + (armed ? ' Tap S or click: slow motion. Hold: turn back time.' : ''))
+      : window.level === 6 ? (touch.matches ? (armed ? 'Tap Lasso to throw, or drag it to aim.' : 'Down ducks. Take the lasso!') : 'Space jumps, Down ducks.' + (armed ? ' Lasso: click, or the keys around S.' : ''))
+      : (touch.matches ? 'Walk anywhere. Hold Jump to go higher.' : 'Arrow keys walk anywhere, Space jumps.' + (armed ? (window.level === 3 ? ' Ice: click, or the keys around S.' : ' S swings the sword.') : ''));
+  };
+  // Taps on the page's own buttons must not count as a click on the game.
+  for (const b of document.querySelectorAll('button,select')) for (const t of ['mousedown', 'touchstart']) b.addEventListener(t, e => e.stopPropagation());
+  $('lv').addEventListener('change', () => { if (+$('lv').value) goToLevel(+$('lv').value); $('lv').blur(); sync(); });
+  $('form').addEventListener('click', () => { $('form').blur(); changeForm(); sync(); });
+  // Sound off and on, the same as the M key
+  { const m = document.getElementById('mute'); m.addEventListener('click', () => { m.blur(); setMuted(!isMuted); }); addEventListener('load', () => { window.drawMuted = () => {}; }); setInterval(() => m.setAttribute('aria-pressed', String(!window.isMuted)), 150); }
+  setInterval(sync, 200);
+  // Browsers keep sound off until the first tap or key press.
+  const wake = () => { try { const a = getAudioContext(); if (a.state !== 'running') a.resume(); } catch {} };
+  for (const t of ['pointerup', 'touchend', 'keydown']) addEventListener(t, wake);
+}
+</script>
+<script src="p5.min.js"></script>
+<script src="p5.sound.min.js"></script>
+<script src="sounds.js"></script>
+<script src="level2.js"></script>
+<script src="level3.js"></script>
+<script src="player.js"></script>
+<script src="aim.js"></script>
+<script src="level4.js"></script>
+<script src="level5.js"></script>
+<script src="level6.js"></script>
+<script src="level7.js"></script>
+<script src="level8.js"></script>
+<script src="level9.js"></script>
+<script src="level10.js"></script>
+<script src="level10draw.js"></script>
+<script src="progress.js"></script>
+<script src="seaanimals.js"></script>
+<script src="spacesky.js"></script>
+<script src="sideplanets.js"></script>
+<script src="sketch.js"></script>
+<script>
+{
+  // p5 adds its canvas to the end of the page, so move it into the frame.
+  const start = window.setup;
+  window.setup = () => { start();
+    document.querySelector('main').append(document.getElementById('defaultCanvas0')); };
+}
+</script>
+</body>
 </html>
