@@ -2,83 +2,15 @@
 // THE SKY OF SPACE in level 8, and the holographic screens.
 // Everything here is far away and only for looks.
 // ------------------------------------------------------------
-var galaxyPicture; // drawn once, then only turned
 var HOLOGRAMS = [{x:330, y:760, kind:0}, {x:830, y:720, kind:4}, {x:1720, y:750, kind:1}, {x:2400, y:740, kind:2}, {x:3800, y:700, kind:3}, {x:4700, y:700, kind:0},
 				 {x:5480, y:690, kind:4}, {x:6400, y:700, kind:1}, {x:10760, y:790, kind:2}, {x:11290, y:780, kind:3}, {x:11780, y:790, kind:0}, {x:12240, y:790, kind:1},
 				 {x:12640, y:780, kind:4}, {x:14640, y:760, kind:2}];
 
-function makeGalaxy()
-{
-	galaxyPicture = createGraphics(420, 420);
-	var g = galaxyPicture;
-	g.noStroke();
-	for(var i=0; i<900; i++)
-	{
-		var t = i/900;
-		var turn = t*9 + (i % 2)*PI + 0.5*sin(i*12.9);
-		var away = 14 + t*180 + 14*sin(i*7.7);
-		var c = [[255,226,190], [190,160,255], [130,190,255]][floor(t*2.99)];
-		g.fill(c[0], c[1], c[2], 190 - t*130);
-		var size = 1 + 2.6*abs(sin(i*3.3));
-		g.ellipse(210 + away*cos(turn), 210 + away*sin(turn), size, size);
-	}
-	for(var i=9; i>0; i--)
-	{
-		g.fill(255,236,214,26);
-		g.ellipse(210, 210, i*10, i*10);
-	}
-}
-
 function drawSpaceSky()
 {
-	if(!galaxyPicture)
-	{
-		makeGalaxy();
-	}
 	var f = frameCount;
-	push();
-	translate(170 + scrollPos*0.004 % 100, 140);
-	scale(1, 0.55);
-	rotate(f*0.0012);
-	image(galaxyPicture, -210, -210);
-	pop();
 	noStroke();
-	
-	// a giant planet with a ring and its moon
-	var px = ((560 + scrollPos*0.03) % 1700 + 1700) % 1700 - 300;
-	var turn = f*0.008;
-	push();
-	translate(px, 330);
-	if(sin(turn) < 0)
-	{
-		fill(214,206,190);
-		ellipse(120*cos(turn), 26*sin(turn), 17, 17);
-	}
-	rotate(-0.3);
-	noFill();
-	stroke(230,190,150,120);
-	strokeWeight(7);
-	arc(0, 0, 176, 44, PI, TWO_PI);
-	noStroke();
-	fill(196,120,110);
-	ellipse(0, 0, 96, 96);
-	fill(226,160,130);
-	ellipse(0, -16, 88, 14);
-	ellipse(0, 12, 94, 12);
-	fill(150,80,96,130);
-	arc(0, 0, 96, 96, -0.4, PI - 0.9);
-	noFill();
-	stroke(240,206,166,210);
-	strokeWeight(7);
-	arc(0, 0, 176, 44, 0, PI);
-	noStroke();
-	rotate(0.3);
-	if(sin(turn) >= 0)
-	{
-		fill(214,206,190);
-		ellipse(120*cos(turn), 26*sin(turn), 17, 17);
-	}
-	pop();
+	drawConstellations();
 	
 	// a belt of asteroids
 	for(var i=0; i<16; i++)
@@ -167,8 +99,6 @@ function drawSpaceSky()
 	ellipse(0, -13, 5, 5);
 	pop();
 	
-	// a whale made of stars swims by
-	drawStarWhale(((f*0.35 + scrollPos*0.02) % 1900 + 1900) % 1900 - 400, 420 + 26*sin(f*0.012));
 }
 
 function drawComet(x, y, size)
@@ -195,26 +125,74 @@ function drawComet(x, y, size)
 	ellipse(x, y, 15*size, 15*size);
 }
 
-var STAR_WHALE = [[0,0], [40,-34], [100,-44], [160,-30], [204,-4], [240,-34], [250,20], [204,-4], [150,22], [90,34], [40,26], [0,0]];
-function drawStarWhale(x, y)
+// ------------------------------
+// Pictures made of stars. Every list is one line from star to star.
+// {y, lines, stars} stars are single ones without a line, for the eyes
+// ------------------------------
+var CONSTELLATIONS = [
+	{y:400, isSwimming:true, lines:[[[-120,0],[-80,-34],[-20,-44],[40,-30],[84,-4],[120,-34],[130,20],[84,-4],[30,22],[-30,34],[-80,26],[-120,0]]], stars:[[-86,-8]]}, // the whale
+	{y:170, lines:[[[-100,-30],[-60,-42],[-28,-20],[10,-8],[16,36],[76,40],[88,-6],[10,-8]]], stars:[]}, // the big spoon
+	{y:330, lines:[[[0,-76],[24,-40],[24,24],[0,40],[-24,24],[-24,-40],[0,-76]], [[24,10],[50,46],[14,34]], [[-24,10],[-50,46],[-14,34]], [[-8,48],[0,76],[8,48]]], stars:[[0,-18]]}, // the rocket
+	{y:200, lines:[[[-96,10],[-44,-14],[0,0],[44,-26],[96,-22]], [[0,-74],[0,0],[6,46],[-6,84]]], stars:[]}, // the swan
+	{y:420, lines:[[[0,44],[-58,-10],[-50,-44],[-22,-50],[0,-24],[22,-50],[50,-44],[58,-10],[0,44]]], stars:[]}, // the heart
+	{y:160, lines:[[[-70,34],[-80,-34],[-38,0],[0,-50],[38,0],[80,-34],[70,34],[-70,34]]], stars:[[0,14]]}, // the crown
+	{y:340, lines:[[[110,-50],[84,-20],[92,14],[56,36],[14,22],[-20,-6],[-60,-14],[-92,-40]], [[-60,-14],[-98,8]], [[-20,-6],[-30,28]], [[14,22],[0,52]]], stars:[]}, // the scorpion
+	{y:210, lines:[[[-44,-62],[-30,-20],[-50,16],[0,50],[50,16],[30,-20],[44,-62],[14,-36],[-14,-36],[-44,-62]], [[-10,24],[0,32],[10,24]]], stars:[[-18,0],[18,0]]}, // the cat
+	{y:410, lines:[[[-112,20],[-80,-12],[-44,14],[-8,-18],[30,12],[66,-22],[104,-10],[116,-34],[92,-46],[66,-22]], [[-8,-18],[-26,-66],[30,-44],[30,12]]], stars:[[100,-30]]}, // the dragon
+	{y:180, lines:[[[0,-60],[14,-18],[58,-18],[22,8],[36,50],[0,24],[-36,50],[-22,8],[-58,-18],[-14,-18],[0,-60]]], stars:[]} // the big star
+];
+
+function drawConstellations() // they drift past slowly, about three at a time
 {
-	stroke(150,200,255,70);
-	strokeWeight(1);
-	for(var i=1; i<STAR_WHALE.length; i++)
+	var f = frameCount;
+	var far = CONSTELLATIONS.length*330;
+	// on the moon the low ones move up, or the hills would hide them
+	var up = space.x < 9000 ? map(space.x, PLANETS_FROM, PLANETS_FROM + 900, 1, 0, true) : map(space.x, STATION_TO - 1500, STATION_TO - 600, 0, 1, true);
+	for(var i=0; i<CONSTELLATIONS.length; i++)
 	{
-		var a = STAR_WHALE[i-1];
-		var b = STAR_WHALE[i];
-		line(x - a[0], y + a[1] + a[0]*0.05*sin(frameCount*0.04), x - b[0], y + b[1] + b[0]*0.05*sin(frameCount*0.04));
+		var k = CONSTELLATIONS[i];
+		var x = ((i*330 + 260 + f*0.18 + scrollPos*0.04) % far + far) % far - 200;
+		if(x > width + 160)
+		{
+			continue;
+		}
+		var y = k.y - (k.y > 300 ? up*(k.y - 215) : 0) + 10*sin(f*0.01 + i);
+		var glow = 0.75 + 0.25*sin(f*0.025 + i*1.9);
+		for(var j=0; j<k.lines.length; j++)
+		{
+			for(var n=0; n<k.lines[j].length; n++)
+			{
+				var a = moveStar(k, k.lines[j][n]);
+				if(n > 0)
+				{
+					var b = moveStar(k, k.lines[j][n-1]);
+					stroke(150,200,255,105*glow);
+					strokeWeight(1.5);
+					line(x + b[0], y + b[1], x + a[0], y + a[1]);
+				}
+				drawSkyStar(x + a[0], y + a[1], 4.5 + 1.8*sin(f*0.06 + n*2 + i), glow);
+			}
+		}
+		for(var n=0; n<k.stars.length; n++)
+		{
+			drawSkyStar(x + k.stars[n][0], y + k.stars[n][1], 4, glow);
+		}
 	}
 	noStroke();
-	fill(210,232,255,190);
-	for(var i=1; i<STAR_WHALE.length; i++)
-	{
-		var a = STAR_WHALE[i];
-		var size = 4 + 2*sin(frameCount*0.06 + i);
-		ellipse(x - a[0], y + a[1] + a[0]*0.05*sin(frameCount*0.04), size, size);
-	}
-	ellipse(x - 34, y - 8, 4, 4);
+}
+
+function moveStar(k, star) // the tail of the whale swings
+{
+	return k.isSwimming ? [star[0], star[1] + (star[0] + 120)*0.06*sin(frameCount*0.04)] : star;
+}
+
+function drawSkyStar(x, y, size, glow)
+{
+	noStroke();
+	fill(150,200,255,45*glow);
+	ellipse(x, y, size*2.8, size*2.8);
+	fill(226,240,255,230*glow);
+	ellipse(x, y, size, size);
 }
 
 // ------------------------------
