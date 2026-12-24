@@ -4,7 +4,7 @@
 
 A side-scrolling platformer built from scratch in JavaScript with p5.js. Ten worlds, each with its own way to move, its own task and its own look.
 
-**Play it live:** https://chizimuzo.github.io/p5-platformer/
+**Play it live:** https://chizimuzo.github.io/soulbound/
 
 ## The levels
 1. **Skybound Meadows:** Explore a vast green wilderness filled with floating islands, hidden treasures and a mysterious boat journey across uncharted waters.
