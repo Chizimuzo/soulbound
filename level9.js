@@ -411,7 +411,7 @@ function updateArcadeWorld()
 		showArcadeMessage("A map! It shows a pyramid in the desert...");
 		playSound('chest', 0.3);
 	}
-	if(c.x > flagpole.x_pos - 15 && c.dead == 0)
+	if(c.x > flagpole.x_pos - 15 && c.dead == 0 && isObjectiveDone())
 	{
 		flagpole.isReached = true;
 		c.message = 0;

@@ -1394,7 +1394,7 @@ function renderFlagpole()// funtion to draw the flagpole.
 
 function checkFlagpole()// function to check is flagpole has been reached.
 {
-	if(gameChar_world_x > flagpole.x_pos - 15) // nobody gets past the flag without finishing.
+	if(gameChar_world_x > flagpole.x_pos - 15 && isObjectiveDone()) // nobody gets past the flag without finishing.
 	{
 		flagpole.isReached = true;
 		gameState = 'complete';

@@ -527,7 +527,7 @@ function updateCastle()
 	{
 		startHaunting("Out of energy!");
 	}
-	if(castle.x > flagpole.x_pos - 15)
+	if(castle.x > flagpole.x_pos - 15 && isObjectiveDone())
 	{
 		flagpole.isReached = true;
 		gameState = 'complete';

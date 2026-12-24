@@ -419,7 +419,7 @@ function updateSea()
 	{
 		startDrowning("Out of air!");
 	}
-	if(sea.x > flagpole.x_pos - 15) // the finish.
+	if(sea.x > flagpole.x_pos - 15 && isObjectiveDone()) // the finish.
 	{
 		flagpole.isReached = true;
 		gameState = 'complete';

@@ -281,13 +281,18 @@ function moveLevel2()
 	}
 	
 	if(world_x + snow.speed < outOfReach.x_pos + 20
-	   || (snow.gate.melt < 1 && world_x + snow.speed > snow.gate.x - 25 && world_x < snow.gate.x + 40)
-	   || (!snow.hasIglooKey && world_x + snow.speed > flagpole.x_pos - 45)
+	   || isSnowPathClosed(world_x, snow.speed)
 	   || !canWalk(snow.speed, 0))
 	{
 		snow.speed = 0;
 	}
 	moveWorld(snow.speed);
+}
+
+function isSnowPathClosed(x, step) // the ice gate, and the flag that needs the igloo key
+{
+	return step > 0 && ((snow.gate.melt < 1 && x + step > snow.gate.x - 25 && x < snow.gate.x + 40)
+		|| (!snow.hasIglooKey && x + step > flagpole.x_pos - 45));
 }
 
 function isOverHole(x, depth) // the ravines and the broken ice.
@@ -1780,7 +1785,8 @@ function updateEnergy()
 	snow.safe = max(0, snow.safe - 1);
 	if(abs(snow.push) > 0.5) // knocked back
 	{
-		if(!isFlying && gameChar_x - scrollPos + snow.push > outOfReach.x_pos + 20 && canWalk(snow.push, 0))
+		if(!isFlying && gameChar_x - scrollPos + snow.push > outOfReach.x_pos + 20
+		   && !isSnowPathClosed(gameChar_x - scrollPos, snow.push) && canWalk(snow.push, 0))
 		{
 			moveWorld(snow.push);
 		}

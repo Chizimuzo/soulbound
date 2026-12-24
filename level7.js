@@ -650,7 +650,7 @@ function updateTimeWorld()
 		showTimeMessage("A radio call from the Moon: HELP, ALIENS!");
 		playSound('portal', 0.35);
 	}
-	if(c.x > flagpole.x_pos - 15 && c.dead == 0)
+	if(c.x > flagpole.x_pos - 15 && c.dead == 0 && isObjectiveDone())
 	{
 		flagpole.isReached = true;
 		c.message = 0;

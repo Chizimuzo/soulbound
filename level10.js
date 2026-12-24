@@ -750,7 +750,7 @@ function updateDesertWorld()
 	{
 		loseInDesert("Out of energy!");
 	}
-	if(c.x > flagpole.x_pos - 15 && c.dead == 0 && (isFlying || desertProgress.mummyBeaten))
+	if(c.x > flagpole.x_pos - 15 && c.dead == 0 && isObjectiveDone())
 	{
 		flagpole.isReached = true;
 		c.message = 0;

@@ -41,3 +41,17 @@ function setTesting(isOn) // switches between testing and the finished game
 	isFlying = false;
 	goToLevel(canPlayLevel(level) ? level : unlockedLevel);
 }
+
+function isObjectiveDone() // the flag only counts when the big task of the level is done. Flying while testing always counts
+{
+	return isFlying || level == 1
+		|| (level == 2 && snow.hasIglooKey)
+		|| (level == 3 && fire.freeze > 0)
+		|| (level == 4 && seaProgress.krakenBeaten)
+		|| (level == 5 && castleProgress.vampireBeaten)
+		|| (level == 6 && westProgress.braked)
+		|| (level == 7 && timeProgress.evilBeaten)
+		|| (level == 8 && spaceProgress.shipBeaten)
+		|| (level == 9 && arcadeProgress.glitchBeaten)
+		|| (level == 10 && desertProgress.mummyBeaten);
+}

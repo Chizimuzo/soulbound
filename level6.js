@@ -868,7 +868,7 @@ function updateWest()
 	{
 		startFainting("Out of energy!");
 	}
-	if(west.x > flagpole.x_pos - 15 && west.dead == 0)
+	if(west.x > flagpole.x_pos - 15 && west.dead == 0 && isObjectiveDone())
 	{
 		flagpole.isReached = true;
 		west.message = 0;
