@@ -1,4 +1,6 @@
-# Platformer Game (p5.js)
+# SOULBOUND
+
+*One soul. Ten worlds.*
 
 A side-scrolling platformer built from scratch in JavaScript with p5.js. Ten worlds, each with its own way to move, its own task and its own look.
 

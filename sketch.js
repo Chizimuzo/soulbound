@@ -133,6 +133,11 @@ function setup()
 function draw()
 {
 	strokeWeight(1); // every frame starts with a thin outline, whatever was drawn last
+	if(isTitle)
+	{
+		drawTitle();
+		return;
+	}
 	if(level == 2 && snow.isInside && gameState == 'playing')
 	{
 		playInCabin();
@@ -481,6 +486,14 @@ function keyPressed() //"key"=keyboard.
     if(keyCode == 77) // M key turns the sound off and on.
     {
        setMuted(!isMuted);
+       return;
+    }
+    if(isTitle)
+    {
+       if(keyCode == 13 || keyCode == 32) // Enter or Space starts the game.
+       {
+          startFromTitle();
+       }
        return;
     }
     if(keyCode == 82 && (gameState == 'gameover' || gameState == 'complete')) // R key retries.
@@ -2118,7 +2131,14 @@ function retryGame() // resets lives and restarts the level from gameover or com
 
 function mousePressed() // click to retry when gameover or complete.
 {
-	if(level == 9 && gameState == 'playing')
+	if(isTitle)
+	{
+		if(isMouseInGame())
+		{
+			startFromTitle();
+		}
+	}
+	else if(level == 9 && gameState == 'playing')
 	{
 		if(!aim.isTouch && isMouseInGame())
 		{

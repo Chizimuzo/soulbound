@@ -49,6 +49,7 @@ function goToLevel(number)
 	resetArcadeProgress();
 	resetDesertProgress();
 	level = number;
+	isTitle = false;
 	gameState = 'playing';
 	checkpoint = {x_pos: number == 1 ? 3860 : 0, isReached:false};
 	startGame();

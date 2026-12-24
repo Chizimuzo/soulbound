@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Platformer</title>
-<meta name="description" content="A side-scrolling platformer with ten different worlds, made with p5.js.">
+<title>SOULBOUND</title>
+<meta name="description" content="SOULBOUND: one soul, ten worlds. A platformer made with p5.js.">
+<meta name="theme-color" content="#13264d">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -51,16 +52,18 @@ button{pointer-events:auto}#jump{width:88px;height:88px}nav>div{align-items:end}
 @media(max-width:375px){.tools{gap:5px!important}.tools button{padding:0 7px!important;font-size:14px}nav{padding:12px}#pad button{width:54px;height:54px}#pad{top:40px!important}#jump{width:82px;height:82px}#duck{width:82px;height:48px}#aim{width:84px;height:84px}#aim span{inset:16px}#tip{display:none}}
 @media(pointer:coarse) and (orientation:landscape) and (max-width:700px){.tools{gap:3px}.tools button{padding:0 8px;font-size:12px}#lv{width:88px;padding:0 4px;font-size:12px}#pad button{width:54px;height:54px}header{padding-left:190px}nav .act{gap:6px}#aim{width:84px;height:84px}#jump{width:82px;height:82px}#duck{bottom:58px}}
 /* Glass buttons: see-through, with a thin bright edge */
-body{background:linear-gradient(165deg,#8f7fb0 0%,#4b3d63 34%,#2a2238 62%,#5d5078 100%);color:#fff}
-nav{background:radial-gradient(120% 90% at 8% 100%,#a58fc4 0%,transparent 55%),radial-gradient(90% 80% at 100% 10%,#8a76ac 0%,transparent 60%),#322840;border-top:1px solid rgba(255,255,255,.35)}
+/* --page is the colour of the level, the script at the end changes it */
+html{--page:#13264d;background-color:var(--page);transition:background-color .9s}
+body{background:linear-gradient(165deg,rgba(255,255,255,.2) 0%,rgba(0,0,0,.12) 34%,rgba(0,0,0,.34) 62%,rgba(255,255,255,.07) 100%);color:#fff}
+nav{background:radial-gradient(120% 90% at 8% 100%,rgba(255,255,255,.2) 0%,transparent 55%),radial-gradient(90% 80% at 100% 10%,rgba(255,255,255,.13) 0%,transparent 60%);border-top:1px solid rgba(255,255,255,.35)}
 nav button,.tools button,#lv,#aim,.diag{background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.07) 45%,rgba(255,255,255,.16)),rgba(28,24,52,.2);color:#fff;border:1px solid rgba(255,255,255,.5);
 box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -1px 2px rgba(255,255,255,.22),0 3px 10px rgba(10,8,30,.28);-webkit-backdrop-filter:blur(5px) saturate(1.3);backdrop-filter:blur(5px) saturate(1.3);text-shadow:0 0 4px rgba(10,8,30,.75),0 1px 2px rgba(10,8,30,.8)}
 nav svg{filter:drop-shadow(0 0 2px rgba(10,8,30,.8))}
 nav button.on,.diag.on,.tools button[aria-pressed=true]{background:rgba(255,255,255,.5);transform:scale(.95);box-shadow:inset 0 0 14px rgba(255,255,255,.7),0 1px 4px rgba(10,8,30,.3)}
 #aim span{background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.2));color:#fff;border:1px solid rgba(255,255,255,.6);box-shadow:0 2px 6px rgba(10,8,30,.3)}
 #aim.on span{background:rgba(255,255,255,.75)}
-#lv option{background:#322840;color:#fff;text-shadow:none}
-@media(prefers-reduced-transparency:reduce){nav button,.tools button,#lv,#aim,.diag{background:#4b3d63}}
+#lv option{background:#1b2436;color:#fff;text-shadow:none}
+@media(prefers-reduced-transparency:reduce){nav button,.tools button,#lv,#aim,.diag{background:#2a3446}}
 @media(pointer:coarse) and (orientation:landscape){nav{background:none;border:0}}
 #mute{width:46px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;flex:none}#mute svg{pointer-events:none}#mute .off,#mute[aria-pressed=false] .on{display:none}#mute[aria-pressed=false] .off{display:inline}@media(pointer:coarse) and (orientation:landscape) and (max-width:700px){#mute{width:38px}}
 @media(pointer:coarse) and (orientation:portrait){#lv{flex:1 1 130px;min-width:0}#mute{width:44px}}
@@ -68,7 +71,7 @@ nav button.on,.diag.on,.tools button[aria-pressed=true]{background:rgba(255,255,
 </style>
 </head>
 <body>
-<header><h1>Platformer</h1><p id="tip"></p><div class="tools"><select id="lv" aria-label="Choose a level"><option value="1">Level 1: Grassland</option><option value="2">Level 2: Snowy night</option><option value="3">Level 3: Volcano</option><option value="4">Level 4: Underwater</option><option value="5">Level 5: Haunted castle</option><option value="6">Level 6: Wild West train</option><option value="7">Level 7: Time machine</option><option value="8">Level 8: Space</option><option value="9">Level 9: Video game</option><option value="10">Level 10: Desert pyramid</option></select><button id="form" type="button" aria-label="Change to human or soul"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="soul" d="M12.5 1.5C13 6 19 9 19 15a7 7 0 0 1-14 0C5 9.500 11 8 12.500 1.500zM12 11l-1.200 3-3 1.200 3 1.200L12 19.400l1.200-3 3-1.200-3-1.200z" fill="#fff" fill-rule="evenodd"/><g class="human"><circle cx="12" cy="7" r="5" fill="#ffdead"/><rect x="7" y="13" width="10" height="9.500" rx="2.500" fill="#ff7f50"/></g></svg></button><button id="mute" type="button" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="#ff9c9c" stroke-width="2.4" stroke-linecap="round"/></svg></button></div></header>
+<header><h1>SOULBOUND</h1><p id="tip"></p><div class="tools"><select id="lv" aria-label="Choose a level"><option value="1">Level 1: Grassland</option><option value="2">Level 2: Snowy night</option><option value="3">Level 3: Volcano</option><option value="4">Level 4: Underwater</option><option value="5">Level 5: Haunted castle</option><option value="6">Level 6: Wild West train</option><option value="7">Level 7: Time machine</option><option value="8">Level 8: Space</option><option value="9">Level 9: Video game</option><option value="10">Level 10: Desert pyramid</option></select><button id="form" type="button" aria-label="Change to human or soul"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="soul" d="M12.5 1.5C13 6 19 9 19 15a7 7 0 0 1-14 0C5 9.500 11 8 12.500 1.500zM12 11l-1.200 3-3 1.200 3 1.200L12 19.400l1.200-3 3-1.200-3-1.200z" fill="#fff" fill-rule="evenodd"/><g class="human"><circle cx="12" cy="7" r="5" fill="#ffdead"/><rect x="7" y="13" width="10" height="9.500" rx="2.500" fill="#ff7f50"/></g></svg></button><button id="mute" type="button" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="#ff9c9c" stroke-width="2.4" stroke-linecap="round"/></svg></button></div></header>
 <main><div id="p5_loading">Loading the game and sounds…</div></main>
 <nav aria-label="Game controls"><div id="pad">
 <i class="diag" id="ul" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag" id="ur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag" id="dl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag" id="dr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i>
@@ -174,19 +177,21 @@ nav button.on,.diag.on,.tools button[aria-pressed=true]{background:rgba(255,255,
   const $ = i => document.getElementById(i), touch = matchMedia('(pointer:coarse)');
   const sync = () => {
     if (!window.canPlayLevel || !window.frameCount) return; // the game is still loading
+    const color = getPageColor(), page = document.documentElement;
+    if (page.style.getPropertyValue('--page') !== color) { page.style.setProperty('--page', color); document.querySelector('meta[name=theme-color]').content = color; }
     document.body.classList.toggle('flying', !!window.isFlying);
-    const armed = (window.level === 2 && !!window.hasSword) || (window.level === 3 && !!fireProgress.hasStaff) || (window.level === 4 && !!seaProgress.hasBlaster) || (window.level === 5 && !!castleProgress.hasLantern) || (window.level === 6 && !!westProgress.hasLasso) || (window.level === 7 && !!timeProgress.hasWatch) || (window.level === 8 && !!spaceProgress.hasBlaster) || (window.level === 9 && !!arcadeProgress.hasPad) || (window.level === 10 && !!desertProgress.hasBoomerang);
+    const armed = !window.isTitle && ((window.level === 2 && !!window.hasSword) || (window.level === 3 && !!fireProgress.hasStaff) || (window.level === 4 && !!seaProgress.hasBlaster) || (window.level === 5 && !!castleProgress.hasLantern) || (window.level === 6 && !!westProgress.hasLasso) || (window.level === 7 && !!timeProgress.hasWatch) || (window.level === 8 && !!spaceProgress.hasBlaster) || (window.level === 9 && !!arcadeProgress.hasPad) || (window.level === 10 && !!desertProgress.hasBoomerang));
     $('sword').textContent = window.level === 9 ? 'Flip' : window.level === 3 ? 'Ice' : 'Sword';
     $('jump').textContent = window.level === 4 ? 'Dash' : 'Jump';
     document.body.classList.toggle('ducks', (window.level >= 5 && window.level <= 7) || window.level === 10);
     document.body.classList.toggle('sword', armed);
     document.body.classList.toggle('aim', armed && window.level >= 3 && window.level !== 9);
     document.querySelector('#aim span').textContent = window.level === 5 ? 'Light' : window.level === 6 ? 'Lasso' : window.level === 7 ? 'Time' : window.level === 8 ? 'Laser' : window.level === 10 ? 'Throw' : window.level === 3 ? 'Ice' : 'Aim';
-    if (document.activeElement !== $('lv')) $('lv').value = window.level;
+    if (document.activeElement !== $('lv')) $('lv').value = window.isTitle ? unlockedLevel : window.level;
     // A level opens after the one before it is complete
     for (const o of $('lv').options) if (+o.value) { const ok = canPlayLevel(+o.value); o.disabled = !ok; o.textContent = (ok ? '' : '\u{1F512} ') + o.textContent.replace(/^\u{1F512} /u, ''); }
     $('form').classList.toggle('is-human', window.isSoul === false); $('form').title = window.isSoul === false ? 'Human (H changes to soul)' : 'Soul (H changes to human)';
-    $('tip').textContent = window.level === 4 ? (touch.matches ? (armed ? 'Drag the Aim stick to shoot anywhere.' : 'Swim anywhere. Dash is a quick burst.') : 'Arrow keys swim, Space dashes.' + (armed ? ' Aim with the mouse or the keys around S.' : ''))
+    $('tip').textContent = window.isTitle ? 'One soul. Ten worlds.' : window.level === 4 ? (touch.matches ? (armed ? 'Drag the Aim stick to shoot anywhere.' : 'Swim anywhere. Dash is a quick burst.') : 'Arrow keys swim, Space dashes.' + (armed ? ' Aim with the mouse or the keys around S.' : ''))
       : window.level === 5 ? (touch.matches ? (armed ? 'Drag the Light stick to shine anywhere.' : 'Up uses levers and paintings.') : 'Up uses things, Down ducks, Space jumps.' + (armed ? ' Light: mouse, or the keys around S.' : ''))
       : window.level === 10 ? (touch.matches ? (armed ? 'Tap Throw for the boomerang, or drag it to aim.' : 'Take the boomerang!') : 'Space jumps, Down ducks.' + (armed ? ' Boomerang: click, S or the keys around S.' : ''))
       : window.level === 9 ? (touch.matches ? (armed ? 'Tap Flip to run on the ceiling.' : 'Take the magic controller!') : 'Space jumps.' + (armed ? ' S, Down or a click flips gravity.' : ''))
@@ -223,6 +228,7 @@ nav button.on,.diag.on,.tools button[aria-pressed=true]{background:rgba(255,255,
 <script src="level10.js"></script>
 <script src="level10draw.js"></script>
 <script src="progress.js"></script>
+<script src="title.js"></script>
 <script src="seaanimals.js"></script>
 <script src="spacesky.js"></script>
 <script src="sideplanets.js"></script>
