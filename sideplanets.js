@@ -73,7 +73,7 @@ function findPortal() // the number of the portal the player stands in, or -1
 function useSideThings() // the Up arrow at a portal or a crystal. Returns true when it did something
 {
 	var c = space;
-	var isUp = keyIsDown(UP_ARROW);
+	var isUp = isUpHeld();
 	var isNew = isUp && !c.wasUp;
 	c.wasUp = isUp;
 	c.warp = max(0, c.warp - 1);

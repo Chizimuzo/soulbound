@@ -366,7 +366,10 @@ function getLedges(clock) // things to stand on that move, always in the same or
 function moveTraveller()
 {
 	var c = chrono;
-	var up = keyIsDown(UP_ARROW);
+	var up = keyIsDown(UP_ARROW) || isHopping();
+	var use = isUpHeld();
+	var newUse = use && c.wasUse === false; // doors, levers and other things
+	c.wasUse = use;
 	var space = keyIsDown(32);
 	var newUp = up && !c.wasUp;
 	var newSpace = space && !c.wasSpace;
@@ -381,7 +384,7 @@ function moveTraveller()
 	if(isFlying)
 	{
 		c.x += go*10;
-		c.y = constrain(c.y + ((keyIsDown(DOWN_ARROW) ? 1 : 0) - (up ? 1 : 0))*7, 520, TIME_FLOOR);
+		c.y = constrain(c.y + ((isDownHeld() ? 1 : 0) - (use ? 1 : 0))*7, 520, TIME_FLOOR);
 		c.vy = 0;
 		c.isGrounded = false;
 		c.isDucking = false;
@@ -418,7 +421,7 @@ function moveTraveller()
 		var top = c.sink > 0 ? 2 : (c.isDucking ? 1.6 : 4.7);
 		c.vx += (go*top - c.vx)*0.3;
 	}
-	if(newUp && useTimeThing())
+	if(newUse && useTimeThing())
 	{
 		return;
 	}
@@ -432,6 +435,11 @@ function moveTraveller()
 	if(!up && !space && c.vy < -4 && c.flung == 0)
 	{
 		c.vy = -4;
+	}
+	var boost = boostHop(c.y, c.isGrounded, GRAVITY, JUMP_SPEED*JUMP_SPEED/(2*GRAVITY));
+	if(boost > 0)
+	{
+		c.vy = -boost;
 	}
 	c.vy = min(c.vy + GRAVITY, 13);
 	

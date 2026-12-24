@@ -224,7 +224,7 @@ function getDesertWalls() // everything solid right now
 function moveInDesert()
 {
 	var c = desert;
-	var isJump = keyIsDown(UP_ARROW) || keyIsDown(32);
+	var isJump = keyIsDown(UP_ARROW) || keyIsDown(32) || isHopping();
 	var newJump = isJump && !c.wasJump;
 	c.wasJump = isJump;
 	var go = (isRight ? 1 : 0) - (isLeft ? 1 : 0);
@@ -239,7 +239,7 @@ function moveInDesert()
 		c.rope = -1;
 		c.sink = 0;
 		c.x = constrain(c.x + go*10, -280, 15700);
-		c.y = constrain(c.y + ((keyIsDown(DOWN_ARROW) ? 1 : 0) - (isJump ? 1 : 0))*7, 520, DUNE_Y);
+		c.y = constrain(c.y + ((isDownHeld() ? 1 : 0) - (isJump || isUpHeld() ? 1 : 0))*7, 520, DUNE_Y);
 		c.facing = go != 0 ? go : c.facing;
 		c.vx = 0;
 		c.vy = 0;
@@ -316,6 +316,11 @@ function moveInDesert()
 		{
 			c.vy = -4;
 		}
+	}
+	var boost = boostHop(c.y, c.isGrounded, GRAVITY, JUMP_SPEED*JUMP_SPEED/(2*GRAVITY));
+	if(boost > 0)
+	{
+		c.vy = -boost;
 	}
 	c.vy = min(13, c.vy + GRAVITY);
 	

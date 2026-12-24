@@ -294,7 +294,7 @@ function getSpaceWalls() // everything solid right now
 function moveSpaceman()
 {
 	var c = space;
-	var isJump = keyIsDown(UP_ARROW) || keyIsDown(32);
+	var isJump = keyIsDown(UP_ARROW) || keyIsDown(32) || isHopping();
 	var newJump = isJump && !c.wasJump;
 	c.wasJump = isJump;
 	var go = (isRight ? 1 : 0) - (isLeft ? 1 : 0);
@@ -312,7 +312,7 @@ function moveSpaceman()
 	{
 		c.buggy.isRiding = false;
 		c.x = constrain(c.x + go*10, from, to);
-		c.y = constrain(c.y + ((keyIsDown(DOWN_ARROW) ? 1 : 0) - (isJump ? 1 : 0))*7, 300, isAmongPlanets() ? 1250 : MOON_Y);
+		c.y = constrain(c.y + ((isDownHeld() ? 1 : 0) - (isJump || isUpHeld() ? 1 : 0))*7, 300, isAmongPlanets() ? 1250 : MOON_Y);
 		c.facing = go != 0 ? go : c.facing;
 		c.vx = 0;
 		c.vy = 0;

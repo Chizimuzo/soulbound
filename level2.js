@@ -1068,11 +1068,11 @@ function isAtIgloo()
 
 function updateDoor(x)
 {
-	if(!keyIsDown(UP_ARROW))
+	if(!isUpHeld())
 	{
 		snow.doorWait = false;
 	}
-	if(((isAtDoor() && houseKey) || isAtIgloo()) && isGrounded && !isFlying && !snow.doorWait && !snow.isHurt && keyIsDown(UP_ARROW))
+	if(((isAtDoor() && houseKey) || isAtIgloo()) && isGrounded && !isFlying && !snow.doorWait && !snow.isHurt && isUpHeld())
 	{
 		snow.isInside = true;
 		snow.isInIgloo = isAtIgloo();
@@ -1116,7 +1116,7 @@ function playInCabin() // the whole game while the player is in the house or the
 		gameChar_x = constrain(gameChar_x + snow.facing*4, 105, width - 60);
 	}
 	var isAtExit = abs(gameChar_x - 130) < 36;
-	if(!keyIsDown(UP_ARROW))
+	if(!isUpHeld())
 	{
 		snow.doorWait = false;
 	}
@@ -1125,7 +1125,7 @@ function playInCabin() // the whole game while the player is in the house or the
 	{
 		gameChar_y = ROOM_FLOOR;
 		velocityY = 0;
-		if(keyIsDown(32) || (keyIsDown(UP_ARROW) && !isAtExit && !snow.doorWait))
+		if(keyIsDown(32) || ((keyIsDown(UP_ARROW) || isHopping()) && !isAtExit && !snow.doorWait))
 		{
 			velocityY = -JUMP_SPEED;
 			isGrounded = false;
@@ -1214,7 +1214,7 @@ function playInCabin() // the whole game while the player is in the house or the
 	}
 	checkPlayerDie(); // draws the lives.
 	
-	if(isAtExit && isGrounded && !snow.doorWait && keyIsDown(UP_ARROW))
+	if(isAtExit && isGrounded && !snow.doorWait && isUpHeld())
 	{
 		leaveCabin();
 	}

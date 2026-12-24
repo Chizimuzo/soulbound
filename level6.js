@@ -239,7 +239,10 @@ function getWestWalls() // everything solid right now
 
 function moveCowboy()
 {
-	var up = keyIsDown(UP_ARROW);
+	var up = keyIsDown(UP_ARROW) || isHopping();
+	var use = isUpHeld();
+	var newUse = use && west.wasUse === false; // doors, levers and other things
+	west.wasUse = use;
 	var space = keyIsDown(32);
 	var newUp = up && !west.wasUp;
 	var newSpace = space && !west.wasSpace;
@@ -256,7 +259,7 @@ function moveCowboy()
 		west.horse.isRiding = false;
 		dropRope();
 		west.x = constrain(west.x + ((isRight ? 1 : 0) - (isLeft ? 1 : 0))*10, -280, 16900);
-		west.y = constrain(west.y + ((keyIsDown(DOWN_ARROW) ? 1 : 0) - (up ? 1 : 0))*7, 520, west.x > TRAIN_LEFT - 60 && west.x < STATION_X ? ROOF - 40 : WEST_FLOOR);
+		west.y = constrain(west.y + ((isDownHeld() ? 1 : 0) - (use ? 1 : 0))*7, 520, west.x > TRAIN_LEFT - 60 && west.x < STATION_X ? ROOF - 40 : WEST_FLOOR);
 		west.facing = isLeft ? -1 : (isRight ? 1 : west.facing);
 		west.vy = 0;
 		west.isGrounded = false;
@@ -298,11 +301,11 @@ function moveCowboy()
 		west.vx += (go*(west.isDucking ? 1.6 : 4.7) + wind - west.vx)*0.3;
 	}
 	
-	if(newUp && enterOffice())
+	if(newUse && enterOffice())
 	{
 		return;
 	}
-	if(newUp && pullBrake())
+	if(newUse && pullBrake())
 	{
 		west.wasUp = true;
 	}
@@ -315,6 +318,11 @@ function moveCowboy()
 	if(!up && !space && west.vy < -4 && west.flung == 0 && west.leap == 0) // a short press is a short hop
 	{
 		west.vy = -4;
+	}
+	var boost = boostHop(west.y, west.isGrounded, GRAVITY, JUMP_SPEED*JUMP_SPEED/(2*GRAVITY));
+	if(boost > 0)
+	{
+		west.vy = -boost;
 	}
 	west.vy = min(west.vy + GRAVITY, 13);
 	
@@ -1262,7 +1270,10 @@ function leaveOffice()
 function updateOffice()
 {
 	var o = west.office;
-	var up = keyIsDown(UP_ARROW);
+	var up = keyIsDown(UP_ARROW) || isHopping();
+	var use = isUpHeld();
+	var newUse = use && west.wasUse === false; // doors, levers and other things
+	west.wasUse = use;
 	var space = keyIsDown(32);
 	o.time += 1;
 	west.message = max(0, west.message - 1);
@@ -1275,7 +1286,7 @@ function updateOffice()
 	o.vx += (go*4.7 - o.vx)*0.3;
 	o.x = constrain(o.x + o.vx, 60, 575);
 	var isAtDoor = o.x < 200;
-	if(isFlying || (up && !west.wasUp && isAtDoor && !o.isPutting))
+	if(isFlying || (newUse && isAtDoor && !o.isPutting))
 	{
 		leaveOffice();
 		return;

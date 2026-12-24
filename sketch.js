@@ -132,6 +132,11 @@ function setup()
 
 function draw()
 {
+	if(isPaused)
+	{
+		return;
+	}
+	updateGuide();
 	strokeWeight(1); // every frame starts with a thin outline, whatever was drawn last
 	if(isTitle)
 	{
@@ -742,7 +747,7 @@ function drawDecorations(inFront) // things on the grass, in front of or behind 
 		{
 			continue;
 		}
-		var isWalking = isLeft || isRight || keyIsDown(UP_ARROW) || keyIsDown(DOWN_ARROW);
+		var isWalking = isLeft || isRight || isUpHeld() || isDownHeld();
 		d.isTouched = !isFlying && isWalking && away_x < 40 && away_depth < 18
 			&& gameChar_y > floorPos_y + gameChar_depth - 40;
 		d.isNear = away_x < 90 && away_depth < 60;
@@ -1597,7 +1602,7 @@ function isInPond()
 
 function walkOnGrass() // up and down arrows walk away from and closer to the screen.
 {
-	if(!keyIsDown(UP_ARROW))
+	if(!isUpHeld())
 	{
 		upWalked = false;
 	}
@@ -1607,13 +1612,13 @@ function walkOnGrass() // up and down arrows walk away from and closer to the sc
 		return;
 	}
 	var step = isInPond() ? 1.5 : 3;
-	if(keyIsDown(DOWN_ARROW) && gameChar_depth < MAX_DEPTH && canWalk(0, step))
+	if(isDownHeld() && gameChar_depth < MAX_DEPTH && canWalk(0, step))
 	{
 		step = min(step, MAX_DEPTH - gameChar_depth);
 		gameChar_depth += step;
 		gameChar_y += step;
 	}
-	else if(keyIsDown(UP_ARROW) && gameChar_depth > 0)
+	else if(isUpHeld() && gameChar_depth > 0)
 	{
 		upWalked = true;
 		if(canWalk(0, -step))
@@ -1902,11 +1907,11 @@ function updateFlying()// testing mode: arrow keys fly, only falling in water co
 		}
 	}
 	var oldY = gameChar_y;
-	if(keyIsDown(UP_ARROW))
+	if(isUpHeld())
 	{
 		gameChar_y -= 6;
 	}
-	if(keyIsDown(DOWN_ARROW))
+	if(isDownHeld())
 	{
 		gameChar_y += 6;
 		for(var i=0; i<platforms.length; i++) // platforms stop you on the way down.
@@ -1931,7 +1936,7 @@ function updateFlying()// testing mode: arrow keys fly, only falling in water co
 			playFallSounds();
 		}
 	}
-	if(!keyIsDown(DOWN_ARROW) && gameChar_y > floorPos_y - 12 && gameChar_y <= floorPos_y)
+	if(!isDownHeld() && gameChar_y > floorPos_y - 12 && gameChar_y <= floorPos_y)
 	{
 		gameChar_y = floorPos_y - 12; // hover over the path, so the water is only reached by flying down.
 	}
@@ -1952,15 +1957,21 @@ function updateJump()// jumping, gravity and landing.
 	walkOnGrass();
 	
 	// space jumps anywhere, the up arrow jumps from the path and the platforms.
-	var wantsJump = keyIsDown(32) || (keyIsDown(UP_ARROW) && gameChar_depth == 0 && !upWalked && !isAtDoor() && !isAtIgloo());
+	var wantsJump = keyIsDown(32) || ((keyIsDown(UP_ARROW) || isHopping()) && gameChar_depth == 0 && !upWalked && !isAtDoor() && !isAtIgloo());
 	if(isGrounded && wantsJump)
 	{
 		velocityY = -JUMP_SPEED;
 		jumpSound.play();
 	}
-	else if(!isGrounded && !isBouncing && velocityY < -4 && !keyIsDown(UP_ARROW) && !keyIsDown(32))
+	else if(!isGrounded && !isBouncing && velocityY < -4 && !keyIsDown(UP_ARROW) && !keyIsDown(32) && !isHopping())
 	{
 		velocityY = -4; // letting go of the up arrow early gives a shorter jump.
+	}
+	
+	var boost = boostHop(gameChar_y, isGrounded, GRAVITY, JUMP_SPEED*JUMP_SPEED/(2*GRAVITY));
+	if(boost > 0)
+	{
+		velocityY = -boost;
 	}
 	
 	var wasInAir = !isGrounded;

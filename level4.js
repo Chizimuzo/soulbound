@@ -224,7 +224,7 @@ function followSwimmer(speed) // the camera moves sideways and up and down.
 function moveSwimmer()
 {
 	var goX = (isRight ? 1 : 0) - (isLeft ? 1 : 0);
-	var goY = (keyIsDown(DOWN_ARROW) ? 1 : 0) - (keyIsDown(UP_ARROW) ? 1 : 0);
+	var goY = (isDownHeld() ? 1 : 0) - (isUpHeld() ? 1 : 0);
 	var space = keyIsDown(32);
 	
 	if(sea.dolphin.isRiding)
@@ -903,7 +903,7 @@ function getAimAngle() // any direction with the aiming stick or the mouse.
 	{
 		return atan2(aim.y, aim.x);
 	}
-	var up = (keyIsDown(DOWN_ARROW) ? 1 : 0) - (keyIsDown(UP_ARROW) ? 1 : 0); // only the S key: forward, or tilted up or down
+	var up = (isDownHeld() ? 1 : 0) - (isUpHeld() ? 1 : 0); // only the S key: forward, or tilted up or down
 	return atan2(up, sea.facing);
 }
 

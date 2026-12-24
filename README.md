@@ -40,7 +40,7 @@ Each world unlocks when the previous one is completed. Your progress is saved in
 | R | Try again |
 | Enter | Next level |
 
-On a phone, use the buttons on the screen.
+On a phone, move with the round button on the left and jump on the right. The gear opens the settings, where you can change to arrow buttons.
 
 ## Built with
 JavaScript, p5.js, p5.sound

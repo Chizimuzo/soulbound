@@ -199,7 +199,10 @@ function getWalls() // everything solid right now
 
 function moveExplorer()
 {
-	var up = keyIsDown(UP_ARROW);
+	var up = keyIsDown(UP_ARROW) || isHopping();
+	var use = isUpHeld();
+	var newUse = use && castle.wasUse === false; // doors, levers and other things
+	castle.wasUse = use;
 	var space = keyIsDown(32);
 	var newUp = up && !castle.wasUp;
 	var newSpace = space && !castle.wasSpace;
@@ -210,7 +213,7 @@ function moveExplorer()
 	{
 		castle.train.isRiding = false;
 		castle.x = constrain(castle.x + ((isRight ? 1 : 0) - (isLeft ? 1 : 0))*10, -280, 10700);
-		castle.y = constrain(castle.y + ((keyIsDown(DOWN_ARROW) ? 1 : 0) - (up ? 1 : 0))*7, 120, CASTLE_FLOOR);
+		castle.y = constrain(castle.y + ((isDownHeld() ? 1 : 0) - (use ? 1 : 0))*7, 120, CASTLE_FLOOR);
 		castle.facing = isLeft ? -1 : (isRight ? 1 : castle.facing);
 		castle.vy = 0;
 		castle.isGrounded = false;
@@ -234,7 +237,7 @@ function moveExplorer()
 	castle.isDucking = castle.isGrounded && keyIsDown(DOWN_ARROW);
 	castle.vx += (go*(castle.isDucking ? 1.6 : 4.7) - castle.vx)*0.3;
 	
-	if(newUp && useThings()) // levers and paintings
+	if(newUse && useThings()) // levers and paintings
 	{
 		newUp = false;
 		castle.wasUp = true;
@@ -248,6 +251,11 @@ function moveExplorer()
 	if(!up && !space && castle.vy < -4) // a short press is a short hop
 	{
 		castle.vy = -4;
+	}
+	var boost = boostHop(castle.y, castle.isGrounded, GRAVITY, JUMP_SPEED*JUMP_SPEED/(2*GRAVITY));
+	if(boost > 0)
+	{
+		castle.vy = -boost;
 	}
 	castle.vy = min(castle.vy + GRAVITY, 13);
 	

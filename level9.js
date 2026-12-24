@@ -231,7 +231,7 @@ function flipGravity() // the S key, the Down arrow or the Flip button
 function movePixelMan()
 {
 	var c = arcade;
-	var isJump = keyIsDown(UP_ARROW) || keyIsDown(32);
+	var isJump = keyIsDown(UP_ARROW) || keyIsDown(32) || isHopping();
 	var newJump = isJump && !c.wasJump;
 	var newDown = keyIsDown(DOWN_ARROW) && !c.wasDown;
 	c.wasJump = isJump;
@@ -244,7 +244,7 @@ function movePixelMan()
 		c.board.isRiding = false;
 		c.g = 1;
 		c.x = constrain(c.x + go*10, -280, 14800);
-		c.y = constrain(c.y + ((keyIsDown(DOWN_ARROW) ? 1 : 0) - (isJump ? 1 : 0))*7, PIXEL_TOP + 72, PIXEL_FLOOR);
+		c.y = constrain(c.y + ((isDownHeld() ? 1 : 0) - (isJump || isUpHeld() ? 1 : 0))*7, PIXEL_TOP + 72, PIXEL_FLOOR);
 		c.facing = go != 0 ? go : c.facing;
 		c.vx = 0;
 		c.vy = 0;
@@ -284,6 +284,11 @@ function movePixelMan()
 		{
 			c.vy = -4*c.g;
 		}
+	}
+	var boost = c.board.isRiding ? 0 : boostHop(c.y*c.g, c.isGrounded, pull, 100); // the ceiling counts as a floor too
+	if(boost > 0)
+	{
+		c.vy = -boost*c.g;
 	}
 	c.vy = constrain(c.vy + pull*c.g, -13, 13);
 	

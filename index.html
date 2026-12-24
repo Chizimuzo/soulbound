@@ -7,79 +7,99 @@
 <meta name="theme-color" content="#13264d">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
+/* --page is the colour of the level, the script at the end changes it */
+html{--page:#13264d;background-color:var(--page);transition:background-color .9s;height:100%}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;display:flex;flex-direction:column;background:#649bff;color:#10214a;font:600 16px/1.4 "Trebuchet MS",Verdana,sans-serif;overflow:hidden;color-scheme:light;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-header{padding:12px 16px;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline}
+[hidden]{display:none!important}
+body{height:100%;margin:0;display:flex;flex-direction:column;overflow:hidden;color:#fff;background:linear-gradient(165deg,rgba(255,255,255,.2) 0%,rgba(0,0,0,.12) 34%,rgba(0,0,0,.34) 62%,rgba(255,255,255,.07) 100%);font:600 16px/1.4 "Trebuchet MS",Verdana,sans-serif;color-scheme:light;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{padding:12px 16px;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center}
 h1{font-size:22px;line-height:1.1;margin:0}
 p{margin:0}
-main{flex:none;width:min(100%,calc((100dvh - 60px)*16/9));margin:0 auto;aspect-ratio:16/9;background:#4f86ea;display:grid;place-items:center}
+main{flex:none;width:min(100%,calc((100dvh - 68px)*16/9));margin:0 auto;aspect-ratio:16/9;background:#13264d;display:grid;place-items:center}
 main canvas{display:block;width:100%!important;height:100%!important}
 #p5_loading{grid-area:1/1}
-nav{flex:1;display:none;grid-template-columns:auto auto;justify-content:space-between;align-content:start;align-items:end;gap:12px;padding:16px;background:#663300;border-top:6px solid #009b00}
-nav div{display:flex;gap:10px;align-items:end}
-button{width:76px;height:76px;border:0;border-radius:18px;background:#ffe0ae;color:#10214a;font:inherit;box-shadow:0 6px 0 #46200f;touch-action:none;display:grid;place-items:center}
-button.on{transform:translateY(5px);box-shadow:0 1px 0 #46200f;background:#ffd700}
-button:focus-visible{outline:4px solid #fff}
-#jump{width:96px;height:96px;border-radius:50px;font-size:19px}
-.tools{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-self:center}
-.tools button{width:auto;height:44px;padding:0 14px;border-radius:12px;box-shadow:0 3px 0 #46200f}
-.tools button[aria-pressed=true]{background:#ffd700}
-[hidden]{display:none!important}
-#lv{width:200px;height:44px;padding:0 10px;border:0;border-radius:12px;background:#ffe0ae;color:#10214a;font:inherit;box-shadow:0 3px 0 #46200f;pointer-events:auto;touch-action:auto}
-#lv:focus-visible{outline:4px solid #fff}
-@media(pointer:coarse) and (orientation:portrait){#pad{position:relative;top:36px}.tools{margin:0;gap:7px;flex-wrap:nowrap;max-width:100%}#lv{flex:0 1 200px}.tools button{flex:none;padding:0 11px}h1{display:none}.ducks nav{padding-top:8px}.ducks .act{gap:8px}#duck{height:54px;top:calc(100% + 12px)}}
-nav .act{flex-direction:column;gap:10px}
-nav #pad{display:grid;align-items:stretch!important;grid-template-columns:repeat(3,auto);gap:0;touch-action:none;pointer-events:auto}
-#pad button{width:56px;height:56px;pointer-events:none}#pad svg{width:28px}#pad button{border-radius:6px}.diag{display:grid;place-items:center;border-radius:6px;pointer-events:none}#pad .diag svg{width:19px;opacity:.85}#ul{grid-area:1/1;border-top-left-radius:20px}#ur{grid-area:1/3;border-top-right-radius:20px}#dl{grid-area:3/1;border-bottom-left-radius:20px}#dr{grid-area:3/3;border-bottom-right-radius:20px}#ur svg{transform:rotate(90deg)}#dr svg{transform:rotate(180deg)}#dl svg{transform:rotate(270deg)}#up{grid-area:1/2}#left{grid-area:2/1}#right{grid-area:2/3}#down{grid-area:3/2}
-nav #sword{display:none;width:92px;height:52px}
-.sword #sword{display:grid}
-#aim{display:none;position:relative;width:112px;height:112px;border-radius:50%;background:#10214a;border:4px solid #ffe0ae;touch-action:none;pointer-events:auto}
-.aim #aim{display:block}.aim #sword{display:none}
-#aim span{position:absolute;inset:26px;border-radius:50%;background:#ffe0ae;color:#10214a;display:grid;place-items:center;pointer-events:none;font-size:15px}
-#aim.on span{background:#ffd700}
-.flying #jump{display:none}
-.act{position:relative}
-#duck{display:none;position:absolute;top:calc(100% + 14px);right:0;width:96px;height:60px;font-size:18px}
-.ducks:not(.flying) #duck{display:grid}
-svg{width:36px;fill:currentColor}
-@media(pointer:coarse){nav{display:grid}}
-@media(pointer:coarse) and (orientation:landscape){
-header{position:fixed;inset:auto 0 0;justify-content:center;padding:8px 116px 12px 206px;z-index:1;pointer-events:none}h1,header p{display:none!important}#lv{width:150px}.tools{margin:0;flex-wrap:nowrap}
-main{width:min(100%,calc(100dvh*16/9))}
-nav{position:fixed;inset:auto 0 0;background:none;border:0;align-content:end;pointer-events:none}
-button{pointer-events:auto}#jump{width:88px;height:88px}nav>div{align-items:end}nav .act{margin-bottom:-8px;gap:6px}#aim{width:92px;height:92px}#aim span{inset:18px}#duck{top:auto;bottom:58px;right:96px;width:84px;height:50px}}
-@media(max-width:375px){.tools{gap:5px!important}.tools button{padding:0 7px!important;font-size:14px}nav{padding:12px}#pad button{width:54px;height:54px}#pad{top:40px!important}#jump{width:82px;height:82px}#duck{width:82px;height:48px}#aim{width:84px;height:84px}#aim span{inset:16px}#tip{display:none}}
-@media(pointer:coarse) and (orientation:landscape) and (max-width:700px){.tools{gap:3px}.tools button{padding:0 8px;font-size:12px}#lv{width:88px;padding:0 4px;font-size:12px}#pad button{width:54px;height:54px}header{padding-left:190px}nav .act{gap:6px}#aim{width:84px;height:84px}#jump{width:82px;height:82px}#duck{bottom:58px}}
+svg{fill:currentColor}
+
 /* Glass buttons: see-through, with a thin bright edge */
-/* --page is the colour of the level, the script at the end changes it */
-html{--page:#13264d;background-color:var(--page);transition:background-color .9s}
-body{background:linear-gradient(165deg,rgba(255,255,255,.2) 0%,rgba(0,0,0,.12) 34%,rgba(0,0,0,.34) 62%,rgba(255,255,255,.07) 100%);color:#fff}
-nav{background:radial-gradient(120% 90% at 8% 100%,rgba(255,255,255,.2) 0%,transparent 55%),radial-gradient(90% 80% at 100% 10%,rgba(255,255,255,.13) 0%,transparent 60%);border-top:1px solid rgba(255,255,255,.35)}
-nav button,.tools button,#lv,#aim,.diag{background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.07) 45%,rgba(255,255,255,.16)),rgba(28,24,52,.2);color:#fff;border:1px solid rgba(255,255,255,.5);
-box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -1px 2px rgba(255,255,255,.22),0 3px 10px rgba(10,8,30,.28);-webkit-backdrop-filter:blur(5px) saturate(1.3);backdrop-filter:blur(5px) saturate(1.3);text-shadow:0 0 4px rgba(10,8,30,.75),0 1px 2px rgba(10,8,30,.8)}
-nav svg{filter:drop-shadow(0 0 2px rgba(10,8,30,.8))}
-nav button.on,.diag.on,.tools button[aria-pressed=true]{background:rgba(255,255,255,.5);transform:scale(.95);box-shadow:inset 0 0 14px rgba(255,255,255,.7),0 1px 4px rgba(10,8,30,.3)}
-#aim span{background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.2));color:#fff;border:1px solid rgba(255,255,255,.6);box-shadow:0 2px 6px rgba(10,8,30,.3)}
-#aim.on span{background:rgba(255,255,255,.75)}
-#lv option{background:#1b2436;color:#fff;text-shadow:none}
-@media(prefers-reduced-transparency:reduce){nav button,.tools button,#lv,#aim,.diag{background:#2a3446}}
-@media(pointer:coarse) and (orientation:landscape){nav{background:none;border:0}}
-#mute{width:46px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;flex:none}#mute svg{pointer-events:none}#mute .off,#mute[aria-pressed=false] .on{display:none}#mute[aria-pressed=false] .off{display:inline}@media(pointer:coarse) and (orientation:landscape) and (max-width:700px){#mute{width:38px}}
-@media(pointer:coarse) and (orientation:portrait){#lv{flex:1 1 130px;min-width:0}#mute{width:44px}}
-#form{width:44px;padding:0;display:inline-grid;place-items:center;flex:none}#form .human,#form.is-human .soul{display:none}#form.is-human .human{display:inline}@media(max-width:700px){#form,#mute{width:38px!important;padding:0!important}}@media(pointer:coarse) and (orientation:portrait) and (max-width:360px){.tools{gap:4px}}
+button,select,.glass{background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.07) 45%,rgba(255,255,255,.16)),rgba(18,24,44,.2);color:#fff;border:1px solid rgba(255,255,255,.5);box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -1px 2px rgba(255,255,255,.22),0 3px 10px rgba(8,10,26,.28);text-shadow:0 1px 3px rgba(8,10,26,.85);font:inherit}
+button{padding:0;display:grid;place-items:center;touch-action:none;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:4px solid #fff}
+button.on,.diag.on{background:rgba(255,255,255,.5);transform:scale(.95)}
+select option{background:#1b2436;color:#fff;text-shadow:none}
+@media(prefers-reduced-transparency:reduce){button,select,.glass{background:#2a3446}}
+
+/* The settings: a row at the top on a computer, a panel behind the gear on a phone */
+.tools{display:flex;gap:8px;margin-left:auto;align-items:center}
+.tools label,.tools .row{display:flex;gap:8px;align-items:center}
+.tools .name,.tools .touch,#gear,#done{display:none}
+.tools button,.tools select{height:44px;border-radius:12px}
+#lv{width:230px;padding:0 10px}
+#form,#mute{width:46px}
+#mute .off,#mute[aria-pressed=false] .on,#form .human,#form.is-human .soul{display:none}
+#mute[aria-pressed=false] .off,#form.is-human .human{display:inline}
+
+/* The controls of the game */
+nav{display:none}
+#stick,#aim{position:relative;border-radius:50%;touch-action:none}
+#stick span,#aim span{position:absolute;border-radius:50%;display:grid;place-items:center;pointer-events:none;border:1px solid rgba(255,255,255,.65);background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.22));box-shadow:0 2px 6px rgba(8,10,26,.35)}
+#stick span{inset:28%}#aim span{inset:20%;font-size:15px}
+#stick.on span,#aim.on span{background:rgba(255,255,255,.78)}
+#stick svg{position:absolute;width:13%;opacity:.65;pointer-events:none}
+#stick .n{top:5%;left:43.500%}#stick .s{bottom:5%;left:43.500%;transform:rotate(180deg)}#stick .w{left:5%;top:43.500%;transform:rotate(270deg)}#stick .e{right:5%;top:43.500%;transform:rotate(90deg)}
+#pad{grid-template-columns:repeat(3,var(--key));grid-auto-rows:var(--key);touch-action:none}
+#pad>*{pointer-events:none;border-radius:6px;display:grid;place-items:center;width:100%;height:100%}
+#pad svg{width:50%}#pad .diag svg{width:34%;opacity:.85}
+#ul{grid-area:1/1;border-top-left-radius:18px!important}#ur{grid-area:1/3;border-top-right-radius:18px!important}#dl{grid-area:3/1;border-bottom-left-radius:18px!important}#dr{grid-area:3/3;border-bottom-right-radius:18px!important}
+#ur svg{transform:rotate(90deg)}#dr svg{transform:rotate(180deg)}#dl svg{transform:rotate(270deg)}
+#up{grid-area:1/2}#left{grid-area:2/1}#right{grid-area:2/3}#down{grid-area:3/2}
+#stick{display:block;width:var(--stick);height:var(--stick)}#pad{display:none}
+.arrows #stick{display:none}.arrows #pad{display:grid}
+.act{display:flex;flex-direction:column;align-items:center;gap:var(--gap)}
+#jump,#aim{width:var(--jump);height:var(--jump);border-radius:50%;font-size:18px}
+#duck,#sword{width:var(--jump);height:var(--duck);border-radius:16px;font-size:17px}
+#duck,#sword,#aim,.flying #jump{display:none}
+.ducks:not(.flying) #duck,.sword:not(.aim) #sword{display:grid}.aim #aim{display:block}
+
+@media(pointer:coarse){
+#gear{display:grid;width:44px;height:44px;border-radius:14px;margin-left:auto;touch-action:manipulation}
+.tools{display:none}
+.settings .tools{display:flex;touch-action:pan-y;position:fixed;inset:0;margin:auto;z-index:5;width:min(340px,calc(100vw - 24px));height:fit-content;max-height:calc(100dvh - 12px);overflow:auto;padding:14px 16px;flex-direction:column;align-items:stretch;gap:8px;border-radius:22px;background:rgba(20,28,50,.96);border:1px solid rgba(255,255,255,.45);box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
+.settings .tools .name{display:block;flex:1}.settings .tools .touch{display:flex}
+.settings #lv{flex:none;width:190px}.settings #form,.settings #mute{width:64px}
+.settings #ctl{width:190px;font-size:15px}.settings #done{display:grid}
+}
+/* Phone upright: the game on top, the controls under it */
+@media(pointer:coarse) and (orientation:portrait){
+body{--stick:min(42vw,170px);--key:min(15.500vw,62px);--jump:min(25vw,100px);--duck:54px;--gap:12px}
+header{flex-wrap:nowrap;padding:8px 12px}header p{font-size:13px;line-height:1.25;flex:1}
+main{width:100%}
+nav{flex:1;display:flex;justify-content:space-between;align-items:center;padding:0 18px 4vh;border-top:1px solid rgba(255,255,255,.3)}
+#jump{order:1}#duck{order:2}
+}
+/* Phone sideways: controls left and right, the game between them. Nothing lies on the game */
+@media(pointer:coarse) and (orientation:landscape){
+body{--stick:min(17vw,132px,56dvh);--key:min(5.600vw,48px,18dvh);--jump:min(13vw,88px,33dvh);--duck:min(48px,17dvh);--gap:min(10px,2.500dvh);--side:calc(min(17vw,144px) + 12px);justify-content:center}
+header{position:fixed;left:6px;top:6px;padding:0;z-index:2}h1,header p{display:none}
+main{width:min(calc(100vw - 2*var(--side)),calc(100dvh*16/9))}
+nav{position:fixed;inset:0;display:flex;justify-content:space-between;align-items:end;padding:0 6px 8px;pointer-events:none}
+nav>*{pointer-events:auto;width:calc(var(--side) - 12px);display:grid;justify-items:center}
+nav .act{display:flex}
+#gear{width:40px;height:40px}
+#aim span{font-size:14px}#jump{font-size:17px}#duck,#sword{font-size:16px}
+}
 </style>
 </head>
 <body>
-<header><h1>SOULBOUND</h1><p id="tip"></p><div class="tools"><select id="lv" aria-label="Choose a level"><option value="1">1. Skybound Meadows</option><option value="2">2. Winter's Veil</option><option value="3">3. The Burning Core</option><option value="4">4. Abyssal Depths</option><option value="5">5. The Haunted Citadel</option><option value="6">6. Outlaw Express</option><option value="7">7. The Lost Hour</option><option value="8">8. Beyond the Stars</option><option value="9">9. Reality.exe</option><option value="10">10. Sands of Eternity</option></select><button id="form" type="button" aria-label="Change to human or soul"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="soul" d="M12.5 1.5C13 6 19 9 19 15a7 7 0 0 1-14 0C5 9.500 11 8 12.500 1.500zM12 11l-1.200 3-3 1.200 3 1.200L12 19.400l1.200-3 3-1.200-3-1.200z" fill="#fff" fill-rule="evenodd"/><g class="human"><circle cx="12" cy="7" r="5" fill="#ffdead"/><rect x="7" y="13" width="10" height="9.500" rx="2.500" fill="#ff7f50"/></g></svg></button><button id="mute" type="button" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="#ff9c9c" stroke-width="2.4" stroke-linecap="round"/></svg></button></div></header>
+<header><h1>SOULBOUND</h1><p id="tip"></p><button id="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill-rule="evenodd" d="M10.300 2h3.400l.5 2.700 1.900.8 2.300-1.600 2.400 2.400-1.600 2.300.8 1.900 2.700.5v3.400l-2.700.5-.8 1.900 1.600 2.300-2.400 2.400-2.300-1.600-1.900.8-.5 2.700h-3.400l-.5-2.700-1.900-.8-2.300 1.600-2.400-2.400 1.600-2.300-.8-1.900L1.300 14.400V11l2.700-.5.8-1.900-1.600-2.300 2.400-2.400 2.300 1.600 1.900-.8zM12 8.500a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600z"/></svg></button>
+<div class="tools"><label><span class="name">Level</span><select id="lv" aria-label="Choose a level"><option value="1">1. Skybound Meadows</option><option value="2">2. Winter's Veil</option><option value="3">3. The Burning Core</option><option value="4">4. Abyssal Depths</option><option value="5">5. The Haunted Citadel</option><option value="6">6. Outlaw Express</option><option value="7">7. The Lost Hour</option><option value="8">8. Beyond the Stars</option><option value="9">9. Reality.exe</option><option value="10">10. Sands of Eternity</option></select></label><div class="row"><span class="name">Player</span><button id="form" type="button" aria-label="Change to human or soul"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="soul" d="M12.5 1.5C13 6 19 9 19 15a7 7 0 0 1-14 0C5 9.500 11 8 12.500 1.500zM12 11l-1.200 3-3 1.200 3 1.200L12 19.400l1.200-3 3-1.200-3-1.200z" fill="#fff" fill-rule="evenodd"/><g class="human"><circle cx="12" cy="7" r="5" fill="#ffdead"/><rect x="7" y="13" width="10" height="9.500" rx="2.500" fill="#ff7f50"/></g></svg></button></div><div class="row"><span class="name">Sound</span><button id="mute" type="button" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="#ff9c9c" stroke-width="2.4" stroke-linecap="round"/></svg></button></div><label class="touch"><span class="name">Controls</span><select id="ctl" aria-label="Choose the controls"><option value="round">Round button</option><option value="arrows">Arrow buttons</option></select></label><button id="done" type="button">Back to the game</button></div></header>
 <main><div id="p5_loading">Loading the game and sounds…</div></main>
-<nav aria-label="Game controls"><div id="pad">
-<i class="diag" id="ul" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag" id="ur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag" id="dl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag" id="dr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i>
+<nav aria-label="Game controls"><div class="move"><div id="stick" class="glass" role="application" aria-label="Move"><svg class="n" viewBox="0 0 24 24"><path d="M3 18h18L12 5z"/></svg><svg class="s" viewBox="0 0 24 24"><path d="M3 18h18L12 5z"/></svg><svg class="w" viewBox="0 0 24 24"><path d="M3 18h18L12 5z"/></svg><svg class="e" viewBox="0 0 24 24"><path d="M3 18h18L12 5z"/></svg><span></span></div><div id="pad">
+<i class="diag glass" id="ul" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag glass" id="ur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag glass" id="dl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag glass" id="dr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i>
 <button id="up" data-k="38" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M3 17h18L12 4z"/></svg></button>
 <button id="left" data-k="37" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12z"/></svg></button>
 <button id="down" data-k="40" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M3 7h18l-9 13z"/></svg></button>
-<button id="right" data-k="39" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9z"/></svg></button></div>
-<div class="act"><div id="aim" role="application" aria-label="Aim and shoot bubbles"><span>Aim</span></div><button id="sword" data-k="83">Sword</button><button id="jump" data-k="32">Jump</button><button id="duck" data-k="40">Duck</button></div></nav>
+<button id="right" data-k="39" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9z"/></svg></button></div></div>
+<div class="act"><div id="aim" class="glass" role="application" aria-label="Aim and shoot bubbles"><span>Aim</span></div><button id="sword" data-k="83">Sword</button><button id="duck" data-k="40">Duck</button><button id="jump" data-k="32">Jump</button></div></nav>
 <script>
 {
   // On-screen buttons press the same arrow keys the game already listens for.
@@ -96,51 +116,65 @@ nav button.on,.diag.on,.tools button[aria-pressed=true]{background:rgba(255,255,
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, up);
     b.addEventListener('contextmenu', e => e.preventDefault());
   }
-  // The arrows: a thumb can slide from one to another, and the corners between them press two at once.
+  // Moving. The round stick and the corner buttons only guide (see controls.js), so they never jump or duck.
+  let letGo = () => {};
   {
-    const pad = document.getElementById('pad'), fingers = new Map(), held = new Set();
-    let lit = null; // the finger that is shining the lantern from a corner
-    const corner = keys => { // a tap on a top corner also throws the hook or the lasso that way, and shines the lantern there
-      const x = keys.includes(37) ? -100 : 100;
-      if (window.level === 6 && westProgress.hasLasso) throwLasso(Math.atan2(-100, x));
+    const held = new Set();
+    const press = want => { for (const c of [37, 39, 40]) if (want.has(c) !== held.has(c)) { want.has(c) ? held.add(c) : held.delete(c); if (c !== 40 || want.has(c) || !document.getElementById('duck').classList.contains('on')) key(want.has(c) ? 'keydown' : 'keyup', c); } };
+    const listen = (el, down, move, end) => {
+      el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {} down(e); });
+      el.addEventListener('pointermove', move);
+      for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, end);
+      for (const t of ['mousedown', 'touchstart']) el.addEventListener(t, e => e.stopPropagation());
+      el.addEventListener('contextmenu', e => e.preventDefault());
     };
-    const shine = () => {
-      const f = window.level === 5 && castleProgress.hasLantern ? [...fingers].find(([, k]) => k.length === 2) : null;
-      if (f) { lit = f[0]; aim.isMouse = false; aim.isOn = true; aim.x = f[1].includes(37) ? -100 : 100; aim.y = f[1].includes(38) ? -100 : 100; }
-      else if (lit !== null) { lit = null; aim.isOn = false; }
+    // the round stick
+    const stick = document.getElementById('stick'), knob = stick.querySelector('span');
+    let thumb = null;
+    const steer = e => {
+      if (e.pointerId !== thumb) return;
+      const r = stick.getBoundingClientRect(), x = (e.clientX - r.left)/r.width*2 - 1, y = (e.clientY - r.top)/r.height*2 - 1;
+      const d = Math.hypot(x, y), far = Math.min(1, .62/(d || 1)), go = d > .22;
+      knob.style.transform = `translate(${x*far*r.width/2}px,${y*far*r.height/2}px)`;
+      const side = go && Math.abs(x) > d*.4 ? (x < 0 ? 37 : 39) : 0; // eight directions
+      guide.up = go && y < -d*.5; guide.down = go && y > d*.5;
+      press(new Set(side ? [side] : []));
     };
-    const press = () => {
-      const want = new Set([...fingers.values()].flat());
-      const both = (a, b) => [...fingers.values()].some(k => k.includes(a) && k.includes(b));
-      for (const [id, a, b] of [['ul', 38, 37], ['ur', 38, 39], ['dl', 40, 37], ['dr', 40, 39]]) document.getElementById(id).classList.toggle('on', both(a, b));
-      shine();
-      for (const c of [37, 38, 39, 40]) {
-        if (want.has(c) === held.has(c)) continue;
-        want.has(c) ? held.add(c) : held.delete(c);
-        pad.querySelector(`[data-k="${c}"]`).classList.toggle('on', [...fingers.values()].some(k => k.length === 1 && k[0] === c));
-        if (c === 40 && !want.has(c) && document.getElementById('duck').classList.contains('on')) continue; // Duck is still held
-        key(want.has(c) ? 'keydown' : 'keyup', c);
-      }
+    const drop = e => { if (e && e.pointerId !== thumb) return; thumb = null; stick.classList.remove('on'); knob.style.transform = ''; guide.up = guide.down = false; press(new Set()); };
+    listen(stick, e => { if (thumb !== null) return; thumb = e.pointerId; stick.classList.add('on'); steer(e); }, steer, drop);
+
+    // the arrow buttons: a thumb can slide from one to another
+    const pad = document.getElementById('pad'), fingers = new Map(), names = [['ul', 'up', 'ur'], ['left', '', 'right'], ['dl', 'down', 'dr']];
+    let shining = false;
+    const use = () => {
+      const on = [...fingers.values()], has = (...n) => n.some(k => on.includes(k)), want = new Set();
+      for (const row of names) for (const n of row) if (n) document.getElementById(n).classList.toggle('on', on.includes(n));
+      if (has('left', 'ul', 'dl')) want.add(37);
+      if (has('right', 'ur', 'dr')) want.add(39);
+      if (has('down')) want.add(40);
+      guide.up = has('up', 'ul', 'ur'); guide.down = has('dl', 'dr');
+      press(want);
+      const light = window.level === 5 && castleProgress.hasLantern && has('ul', 'ur', 'dl', 'dr'); // a corner also shines the lantern that way
+      if (light) { aim.isMouse = false; aim.isOn = true; aim.x = has('ul', 'dl') ? -100 : 100; aim.y = has('ul', 'ur') ? -100 : 100; }
+      else if (shining) aim.isOn = false;
+      shining = light;
     };
-    const move = e => {
+    const slide = e => {
       if (!fingers.has(e.pointerId)) return;
-      const r = pad.getBoundingClientRect(), x = (e.clientX - r.left)/r.width, y = (e.clientY - r.top)/r.height;
-      const side = x < 1/3 ? [37] : x > 2/3 ? [39] : [];
-      fingers.set(e.pointerId, y < 1/3 ? [38, ...side] : y > 2/3 ? [40, ...side] : side);
-      press();
+      const r = pad.getBoundingClientRect(), at = v => Math.max(0, Math.min(2, Math.floor(v*3)));
+      const now = names[at((e.clientY - r.top)/r.height)][at((e.clientX - r.left)/r.width)];
+      if (now === 'up' && fingers.get(e.pointerId) !== 'up') hopOnce();
+      fingers.set(e.pointerId, now); use();
     };
-    const end = e => { if (fingers.delete(e.pointerId)) press(); };
-    pad.addEventListener('pointerdown', e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch {} fingers.set(e.pointerId, []); move(e); const k = fingers.get(e.pointerId); if (k.length === 2 && k.includes(38)) corner(k); });
-    pad.addEventListener('pointermove', move);
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, end);
-    for (const t of ['mousedown', 'touchstart']) pad.addEventListener(t, e => e.stopPropagation());
-    pad.addEventListener('contextmenu', e => e.preventDefault());
+    listen(pad, e => { fingers.set(e.pointerId, ''); slide(e); const n = fingers.get(e.pointerId);
+      if (window.level === 6 && westProgress.hasLasso && (n === 'ul' || n === 'ur')) throwLasso(Math.atan2(-100, n === 'ul' ? -100 : 100)); }, slide, e => { if (fingers.delete(e.pointerId)) use(); });
+    letGo = () => { drop(); fingers.clear(); use(); };
   }
   // The aiming stick: drag to point the bubble blaster, it shoots while held. A tap shoots forward.
   {
     const pad = document.getElementById('aim'), knob = pad.firstElementChild;
     let finger = null, dragged = false;
-    const held = () => { const k = c => keyIsDown(c) ? 1 : 0, y = k(40) - k(38); return y ? [k(39) - k(37), y] : null; };
+    const held = () => { const k = c => keyIsDown(c) ? 1 : 0, y = (isDownHeld() ? 1 : 0) - (isUpHeld() ? 1 : 0); return y ? [k(39) - k(37), y] : null; };
     const move = e => {
       if (e.pointerId !== finger) return;
       const r = pad.getBoundingClientRect(), x = e.clientX - r.left - r.width/2, y = e.clientY - r.top - r.height/2;
@@ -204,6 +238,19 @@ nav button.on,.diag.on,.tools button[aria-pressed=true]{background:rgba(255,255,
   for (const b of document.querySelectorAll('button,select')) for (const t of ['mousedown', 'touchstart']) b.addEventListener(t, e => e.stopPropagation());
   $('lv').addEventListener('change', () => { if (+$('lv').value) goToLevel(+$('lv').value); $('lv').blur(); sync(); });
   $('form').addEventListener('click', () => { $('form').blur(); changeForm(); sync(); });
+  // The settings on a phone. The game waits while they are open.
+  {
+    const show = on => { letGo(); window.isPaused = on; document.body.classList.toggle('settings', on); };
+    $('gear').addEventListener('click', () => { $('gear').blur(); show(true); });
+    $('done').addEventListener('click', () => { $('done').blur(); show(false); });
+    document.addEventListener('pointerdown', e => { if (document.body.classList.contains('settings') && !e.target.closest('.tools')) { e.preventDefault(); e.stopPropagation(); show(false); } }, true);
+    $('lv').addEventListener('change', () => show(false));
+    let kind = 'round'; try { kind = localStorage.getItem('platformer-controls') || 'round'; } catch {}
+    const choose = k => { letGo(); kind = k === 'arrows' ? 'arrows' : 'round'; $('ctl').value = kind; document.body.classList.toggle('arrows', kind === 'arrows'); };
+    $('ctl').addEventListener('change', () => { choose($('ctl').value); $('ctl').blur(); try { localStorage.setItem('platformer-controls', kind); } catch {} });
+    addEventListener('load', () => choose(kind));
+    addEventListener('blur', () => letGo());
+  }
   // Sound off and on, the same as the M key
   { const m = document.getElementById('mute'); m.addEventListener('click', () => { m.blur(); setMuted(!isMuted); }); addEventListener('load', () => { window.drawMuted = () => {}; }); setInterval(() => m.setAttribute('aria-pressed', String(!window.isMuted)), 150); }
   setInterval(sync, 200);
@@ -229,6 +276,7 @@ nav button.on,.diag.on,.tools button[aria-pressed=true]{background:rgba(255,255,
 <script src="level10draw.js"></script>
 <script src="progress.js"></script>
 <script src="title.js"></script>
+<script src="controls.js"></script>
 <script src="seaanimals.js"></script>
 <script src="spacesky.js"></script>
 <script src="sideplanets.js"></script>
