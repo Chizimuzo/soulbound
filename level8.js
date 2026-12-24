@@ -273,6 +273,8 @@ function moveRunner()
 	c.wasSpace = space;
 	c.wasDown = down;
 	var go = (isRight ? 1 : 0) - (isLeft ? 1 : 0);
+	var isNewGo = go != 0 && go != c.wasGo;
+	c.wasGo = go;
 	c.lock = max(0, c.lock - 1);
 	c.wallWait = max(0, c.wallWait - 1);
 	
@@ -293,7 +295,7 @@ function moveRunner()
 	}
 	if(c.hook.state == 'swing')
 	{
-		swingRunner(newJump, go);
+		swingRunner(newJump, go, isNewGo);
 		return;
 	}
 	if(newUp && c.isGrounded && useCitySwitch())
@@ -679,7 +681,7 @@ function catchWithHook(goal)
 	playSound('twang', 0.25);
 }
 
-function swingRunner(newJump, go)
+function swingRunner(newJump, go, isNewGo)
 {
 	var c = city;
 	var h = c.hook;
@@ -705,11 +707,16 @@ function swingRunner(newJump, go)
 	c.isGrounded = false;
 	c.isDucking = false;
 	isFalling = true;
-	if(newJump || keyIsDown(DOWN_ARROW))
+	var wantsLeap = !newJump && leapsOff(go, isNewGo, h.angle, h.turn, !isFightingRobotKing());
+	if(newJump || wantsLeap || keyIsDown(DOWN_ARROW))
 	{
-		if(newJump)
+		if(newJump || wantsLeap)
 		{
 			c.vx = constrain(c.vx*1.15, -8, 8);
+			if(wantsLeap)
+			{
+				c.vx = go*max(abs(c.vx), 5.5);
+			}
 			if(c.hunter.isOn && c.vx > 3) // a boost to get away from the hunter
 			{
 				c.vx = 9.5;
@@ -2142,7 +2149,7 @@ function drawCityHints()
 	}
 	else if(c.x > 3060 && c.x < 3700)
 	{
-		drawCityHint(3300, 250, c.hook.state == 'swing' ? "Swing right, then press Jump" : "Jump, then throw the hook at the pink ring");
+		drawCityHint(3300, 250, c.hook.state == 'swing' ? "Swing, then tap Right to leap off" : "Jump, then throw the hook at the pink ring");
 	}
 	else if(c.x > 5760 && c.x < 6340 && !cityProgress.towers[0])
 	{

@@ -218,8 +218,11 @@ function moveCowboy()
 	var space = keyIsDown(32);
 	var newUp = up && !west.wasUp;
 	var newSpace = space && !west.wasSpace;
+	var goNow = (isRight ? 1 : 0) - (isLeft ? 1 : 0);
+	var isNewGo = goNow != 0 && goNow != west.wasGo;
 	west.wasUp = up;
 	west.wasSpace = space;
+	west.wasGo = goNow;
 	west.flung = max(0, west.flung - 1);
 	west.leap = max(0, west.leap - 1);
 	
@@ -245,7 +248,7 @@ function moveCowboy()
 	}
 	if(west.rope.state == 'swing')
 	{
-		swingOnRope(newSpace || newUp);
+		swingOnRope(newSpace || newUp, isNewGo);
 		followCowboy(0);
 		return;
 	}
@@ -352,7 +355,21 @@ function checkWestFall()
 	}
 }
 
-function swingOnRope(wantsJump)
+function leapsOff(go, isNew, angle, turn, isHeldOk) // the left and right buttons jump off a swing, in levels 6 and 8.
+{
+	if(go == 0 || turn*go <= 0) // only while swinging that way
+	{
+		return false;
+	}
+	if(isNew && angle*go > 0.1) // a tap, once past the middle
+	{
+		return true;
+	}
+	// still held down near the top of the swing
+	return isHeldOk && (angle*go > 0.62 || (angle*go > 0.3 && turn*go < 0.01));
+}
+
+function swingOnRope(wantsJump, isNewGo)
 {
 	var r = west.rope;
 	var h = r.hook;
@@ -382,11 +399,16 @@ function swingOnRope(wantsJump)
 	west.isGrounded = false;
 	west.isDucking = false;
 	isFalling = true;
-	if(wantsJump || keyIsDown(DOWN_ARROW))
+	var wantsLeap = !wantsJump && leapsOff(go, isNewGo, r.angle, r.turn, true);
+	if(wantsJump || wantsLeap || keyIsDown(DOWN_ARROW))
 	{
-		if(wantsJump)
+		if(wantsJump || wantsLeap)
 		{
 			west.vx = constrain(west.vx*1.1, -7.5, 7.5);
+			if(wantsLeap)
+			{
+				west.vx = go*max(abs(west.vx), 5.5);
+			}
 			west.vy = min(west.vy, 0) - 6.5;
 			jumpSound.play();
 		}
@@ -3048,7 +3070,7 @@ function drawWestHints()
 	{
 		if(x < 3700)
 		{
-			drawWestHint(x, west.rope.hook.y - 40, "Swing right, then jump off");
+			drawWestHint(x, west.rope.hook.y - 40, "Swing, then tap right to leap off");
 		}
 	}
 	else if(west.rope.state == 'hold')
