@@ -402,35 +402,10 @@ function drawBurningPlayer()
 	{
 		return color(red + (30-red)*black, green + (24-green)*black, blue + (28-blue)*black);
 	}
-	stroke(40,20,20);
-	fill(burnt(50,50,60));//legs
-	rect(-9, -20, 7, 20);
-	rect(3, -20, 7, 20);
 	var wave = 0.5*sin(t*0.7); // the arms wave in the air
-	fill(burnt(255,222,173));
-	push();
-	translate(-11, -42);
-	rotate(2.5 + wave);
-	rect(-3, 0, 7, 24, 3);
-	pop();
-	push();
-	translate(11, -42);
-	rotate(-2.5 - wave);
-	rect(-3, 0, 7, 24, 3);
-	pop();
-	fill(burnt(255,127,80));//body
-	rect(-10, -46, 20, 28, 2);
-	fill(burnt(255,222,173));//head
-	ellipse(0, -58, 25, 25);
-	noStroke();
-	fill(255);//big eyes and an open mouth
-	ellipse(-5, -60, 8, 9);
-	ellipse(5, -60, 8, 9);
-	fill(0);
-	ellipse(-5, -60, 3, 3);
-	ellipse(5, -60, 3, 3);
-	fill(90,10,10);
-	ellipse(0, -51, 7, 6 + 2*sin(t*0.9));
+	var ash = burnt(255,255,255);
+	drawSoul(0, 0, {arms:[-2.5 - wave, 2.5 + wave], legs:[-0.2, 0.2], light:[255, floor(190 - 80*black), floor(150 - 110*black)],
+		head:[floor(red(ash)), floor(green(ash)), floor(blue(ash))], face:[floor(12 + 243*black), floor(9 + 111*black), 28], faceSize:1.35 + 0.15*sin(t*0.9), world:t*3});
 	if(black > 0.5) // glowing cracks in the charcoal
 	{
 		stroke(255, 120 + 60*sin(t*0.6), 30, 255*(1 - gone));

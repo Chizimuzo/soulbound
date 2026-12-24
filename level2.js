@@ -455,34 +455,9 @@ function drawFreezingPlayer()
 	
 	push();
 	translate(x + shake, y);
-	stroke(40,50,80);
-	fill(chilled(255,127,80));//body
-	rect(-10, -48, 20, 32, 2);
-	fill(chilled(255,222,173));//arms, hugging the body
-	push();
-	translate(-12, -45);
-	rotate(-0.75);
-	rect(-3, 0, 7, 20, 3);
-	pop();
-	push();
-	translate(12, -45);
-	rotate(0.75);
-	rect(-3, 0, 7, 20, 3);
-	pop();
-	fill(chilled(255,222,173));//head
-	ellipse(0, -60, 25, 25);
-	noStroke();
-	fill(255);//eyes
-	ellipse(-5, -62, 8, 9);
-	ellipse(5, -62, 8, 9);
-	fill(0);
-	ellipse(-5, -62, 3, 3);
-	ellipse(5, -62, 3, 3);
-	fill(255);//chattering teeth
-	stroke(40,50,80);
-	rect(-5, -55 + (ice < 1 ? sin(t*2.4) : 0), 10, 5, 1);
-	line(-2, -55, -2, -50);
-	line(2, -55, 2, -50);
+	var stars = chilled(205,200,255);
+	drawSoul(0, 0, {arms:[0.55, -0.55], legs:[-0.05, 0.05], noFlame:true, faceSize:1 - blue*0.45, world:t*4, // hugging itself
+		light:[floor(window.red(stars)), floor(window.green(stars)), floor(window.blue(stars))], head:[floor(255 - 80*blue), floor(255 - 35*blue), 255]});
 	if(blue > 0.4) // frost on the head
 	{
 		noStroke();
@@ -1897,7 +1872,7 @@ function drawWounds() // scratches and plasters, more of them when the energy is
 	var y = gameChar_y;
 	if(snow.energy <= 80)
 	{
-		stroke(190,24,36);
+		stroke(255,70,90);
 		strokeWeight(2);
 		line(x - 6, y - 42, x - 1, y - 36);
 		line(x - 2, y - 43, x + 3, y - 37);
@@ -1915,11 +1890,11 @@ function drawWounds() // scratches and plasters, more of them when the energy is
 	}
 	if(snow.energy <= 40)
 	{
-		noStroke();
-		fill(120,70,150,150);
-		ellipse(x - 5, y - 60, 9, 7);
-		stroke(190,24,36);
+		stroke(60,40,100); // a crack in the head
 		strokeWeight(2);
+		line(x - 9, y - 70, x - 5, y - 66);
+		line(x - 5, y - 66, x - 8, y - 62);
+		stroke(255,70,90);
 		line(x + 1, y - 30, x + 7, y - 25);
 		strokeWeight(1);
 	}

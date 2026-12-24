@@ -2331,7 +2331,7 @@ function drawHammer()
 // ------------------------------
 // The player, the echo and the evil double
 // ------------------------------
-function drawCopy(m, body, head, eyes, strength) // a person who does what the player did
+function drawCopy(m, light, head, face, strength) // a soul that does what the player did
 {
 	push();
 	translate(m.x, m.y);
@@ -2339,26 +2339,19 @@ function drawCopy(m, body, head, eyes, strength) // a person who does what the p
 	{
 		scale(1, 0.58);
 	}
-	scale(m.facing, 1);
 	drawingContext.globalAlpha = strength;
-	noStroke();
-	var run = m.isGrounded ? (abs(m.vx) > 0.5 ? 9*sin(m.x*0.06) : 0) : 9;
-	fill(body[0]*0.4, body[1]*0.4, body[2]*0.4);
-	quad(-6, -25, 0, -25, -1 + run, 0, -8 + run, 0);
-	quad(2, -25, 9, -25, 9 - run, 0, 2 - run, 0);
-	fill(body[0], body[1], body[2]);
-	rect(-5, -52, 15, 28, 2);
-	fill(head[0], head[1], head[2]);
-	rect(-3, m.isGrounded ? -50 : -80, 7, 26, 4);
-	ellipse(2.5, -64, 25, 25);
-	if(eyes)
+	var pose = getSoulPose(!m.isGrounded || abs(m.vx) > 0.5 ? m.facing : 0, !m.isGrounded, m.x);
+	pose.look = m.facing;
+	pose.light = light;
+	pose.head = head;
+	pose.face = face || [12,30,60];
+	drawSoul(0, 0, pose);
+	if(face) // the evil one has little horns
 	{
-		fill(eyes[0], eyes[1], eyes[2]);
-		triangle(2, -70, 7, -66, 2, -63);
-		triangle(14, -70, 9, -66, 14, -63);
-		fill(60,20,90); // little horns
-		triangle(-7, -73, -1, -77, -8, -86);
-		triangle(12, -73, 6, -77, 13, -86);
+		noStroke();
+		fill(255,60,60);
+		triangle(-11, -68, -4, -73, -13, -85);
+		triangle(11, -68, 4, -73, 13, -85);
 	}
 	drawingContext.globalAlpha = 1;
 	pop();
@@ -2377,7 +2370,7 @@ function drawTimePeople()
 	for(var i=0; i<evils.length; i++)
 	{
 		drawGlow(evils[i].x, evils[i].y - 40, 70, 170, 60, 255, 0.6);
-		drawCopy(evils[i], [96,40,150], [150,110,190], [255,60,60], 0.95);
+		drawCopy(evils[i], [255,70,90], [96,44,140], [255,60,60], 0.95);
 	}
 	if(c.isRewinding) // shadows of where the player was
 	{

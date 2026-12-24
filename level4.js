@@ -2415,43 +2415,16 @@ function drawSwimmer()
 		push();
 		translate(i*4, 14);
 		rotate(sea.dolphin.isRiding ? -0.7 : i*kick*0.42);
-		fill(64,64,64);
-		rect(-3.5, 0, 7, 19);
-		fill(40,190,200);
+		fill(255,190,60);
 		quad(-4, 18, 5, 18, 14, 31, -5, 31);
 		pop();
 	}
 	fill(224,196,70);// air tank
 	rect(-19, -13, 10, 26, 5);
-	fill(255,127,80);// body
-	rect(-9, -13, 18, 28, 3);
-	push();// back arm
-	translate(-2, -7);
-	rotate(sea.dead > 0 ? 2.4 : 0.5 - kick*0.5);
-	fill(255,222,173);
-	rect(-3, 0, 7, 21, 4);
-	pop();
-	push();// front arm, holds the blaster or the dolphin
-	translate(5, -7);
-	rotate(sea.dead > 0 ? -2.4 : (seaProgress.hasBlaster || sea.dolphin.isRiding ? -1.3 : -0.6 + kick*0.6));
-	fill(255,222,173);
-	rect(-3, 0, 7, 21, 4);
-	pop();
-	fill(255,222,173);// head
-	ellipse(1, -25, 25, 25);
-	noStroke();
-	fill(40);
-	if(sea.dead > 0)
-	{
-		stroke(40);
-		line(3, -29, 9, -23);
-		line(9, -29, 3, -23);
-		noStroke();
-	}
-	else
-	{
-		ellipse(7, -26, 4, 5);
-	}
+	var legs = sea.dolphin.isRiding ? [0.7, 0.7] : [kick*0.42, -kick*0.42];
+	var back = sea.dead > 0 ? -2.4 : -0.5 + kick*0.5;
+	var front = sea.dead > 0 ? 2.4 : (seaProgress.hasBlaster || sea.dolphin.isRiding ? 1.3 : 0.6 - kick*0.6);
+	drawSoul(0, 37, {arms:[back, front], legs:legs, look:sea.dead > 0 ? 0 : 0.8, faceSize:sea.dead > 0 ? 0.4 : 1, noFlame:true, world:sea.x*sea.facing});
 	pop();
 	
 	// the helmet and the blaster stay the right way up

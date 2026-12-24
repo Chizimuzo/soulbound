@@ -2045,8 +2045,8 @@ function drawRunner()
 		{
 			noStroke();
 			fill(90,240,255);
-			rect(gameChar_x - 13, y - 5, 11, 7, 3);
-			rect(gameChar_x + 2, y - 5, 11, 7, 3);
+			rect(soulFeet[0].x - 7, soulFeet[0].y - 3, 14, 7, 3);
+			rect(soulFeet[1].x - 7, soulFeet[1].y - 3, 14, 7, 3);
 			fill(20,24,60);
 			rect(gameChar_x - 14, y - 66, 28, 8, 4); // cool glasses
 			fill(255,90,200);
