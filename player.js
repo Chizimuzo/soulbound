@@ -178,6 +178,7 @@ function drawLifeToken(x, y) // a small soul or person for every life
 	{
 		push();
 		stroke(50);
+		strokeWeight(1);
 		fill(255,222,173);
 		ellipse(x, y - 4, 25);
 		fill(255,127,80);

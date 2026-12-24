@@ -132,6 +132,7 @@ function setup()
 
 function draw()
 {
+	strokeWeight(1); // every frame starts with a thin outline, whatever was drawn last
 	if(level == 2 && snow.isInside && gameState == 'playing')
 	{
 		playInCabin();
