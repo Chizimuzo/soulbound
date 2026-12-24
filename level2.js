@@ -455,9 +455,8 @@ function drawFreezingPlayer()
 	
 	push();
 	translate(x + shake, y);
-	var stars = chilled(205,200,255);
-	drawSoul(0, 0, {arms:[0.55, -0.55], legs:[-0.05, 0.05], noFlame:true, faceSize:1 - blue*0.45, world:t*4, // hugging itself
-		light:[floor(window.red(stars)), floor(window.green(stars)), floor(window.blue(stars))], head:[floor(255 - 80*blue), floor(255 - 35*blue), 255]});
+	drawSoul(0, 0, {arms:[0.55, -0.55], legs:[-0.05, 0.05], noFlame:true, world:t*4, // hugging itself, its light goes out
+		core:[floor(255 - 95*blue), floor(255 - 40*blue), 255], light:[floor(110 - 50*blue), floor(160 - 20*blue), 235]});
 	if(blue > 0.4) // frost on the head
 	{
 		noStroke();

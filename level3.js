@@ -403,9 +403,9 @@ function drawBurningPlayer()
 		return color(red + (30-red)*black, green + (24-green)*black, blue + (28-blue)*black);
 	}
 	var wave = 0.5*sin(t*0.7); // the arms wave in the air
-	var ash = burnt(255,255,255);
-	drawSoul(0, 0, {arms:[-2.5 - wave, 2.5 + wave], legs:[-0.2, 0.2], light:[255, floor(190 - 80*black), floor(150 - 110*black)],
-		head:[floor(red(ash)), floor(green(ash)), floor(blue(ash))], face:[floor(12 + 243*black), floor(9 + 111*black), 28], faceSize:1.35 + 0.15*sin(t*0.9), world:t*3});
+	var ash = burnt(255,250,235);
+	drawSoul(0, 0, {arms:[-2.5 - wave, 2.5 + wave], legs:[-0.2, 0.2], world:t*3,
+		core:[floor(red(ash)), floor(green(ash)), floor(blue(ash))], light:[255, floor(150 - 40*black), 50]});
 	if(black > 0.5) // glowing cracks in the charcoal
 	{
 		stroke(255, 120 + 60*sin(t*0.6), 30, 255*(1 - gone));

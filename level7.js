@@ -2331,7 +2331,7 @@ function drawHammer()
 // ------------------------------
 // The player, the echo and the evil double
 // ------------------------------
-function drawCopy(m, light, head, face, strength) // a soul that does what the player did
+function drawCopy(m, light, core, isEvil, strength) // a soul that does what the player did
 {
 	push();
 	translate(m.x, m.y);
@@ -2341,12 +2341,10 @@ function drawCopy(m, light, head, face, strength) // a soul that does what the p
 	}
 	drawingContext.globalAlpha = strength;
 	var pose = getSoulPose(!m.isGrounded || abs(m.vx) > 0.5 ? m.facing : 0, !m.isGrounded, m.x);
-	pose.look = m.facing;
 	pose.light = light;
-	pose.head = head;
-	pose.face = face || [12,30,60];
+	pose.core = core;
 	drawSoul(0, 0, pose);
-	if(face) // the evil one has little horns
+	if(isEvil) // the evil one has little horns
 	{
 		noStroke();
 		fill(255,60,60);
@@ -2364,13 +2362,13 @@ function drawTimePeople()
 	if(e)
 	{
 		drawGlow(e.x, e.y - 40, 60, 120, 230, 255, 0.5);
-		drawCopy(e, [90,200,250], [190,240,255], null, 0.7);
+		drawCopy(e, [40,170,250], [170,236,255], false, 0.75);
 	}
 	var evils = getEvils();
 	for(var i=0; i<evils.length; i++)
 	{
 		drawGlow(evils[i].x, evils[i].y - 40, 70, 170, 60, 255, 0.6);
-		drawCopy(evils[i], [255,70,90], [96,44,140], [255,60,60], 0.95);
+		drawCopy(evils[i], [220,20,50], [70,14,40], true, 0.95);
 	}
 	if(c.isRewinding) // shadows of where the player was
 	{
@@ -2379,7 +2377,7 @@ function drawTimePeople()
 			var m = c.popped[c.popped.length - 1 - i*7];
 			if(m)
 			{
-				drawCopy(m, [120,190,255], [200,230,255], null, 0.45 - i*0.08);
+				drawCopy(m, [90,150,255], [200,225,255], false, 0.45 - i*0.08);
 			}
 		}
 	}

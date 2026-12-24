@@ -2424,7 +2424,7 @@ function drawSwimmer()
 	var legs = sea.dolphin.isRiding ? [0.7, 0.7] : [kick*0.42, -kick*0.42];
 	var back = sea.dead > 0 ? -2.4 : -0.5 + kick*0.5;
 	var front = sea.dead > 0 ? 2.4 : (seaProgress.hasBlaster || sea.dolphin.isRiding ? 1.3 : 0.6 - kick*0.6);
-	drawSoul(0, 37, {arms:[back, front], legs:legs, look:sea.dead > 0 ? 0 : 0.8, faceSize:sea.dead > 0 ? 0.4 : 1, noFlame:true, world:sea.x*sea.facing});
+	drawSoul(0, 37, {arms:[back, front], legs:legs, noFlame:true, world:sea.x*sea.facing});
 	pop();
 	
 	// the helmet and the blaster stay the right way up

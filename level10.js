@@ -23,8 +23,8 @@ var GATES = [4860, 7620, 12640];
 // Pictures made of letters. Every letter is a colour, a dot is empty.
 var PIXEL_COLOURS = {k:[24,20,46], w:[250,250,255], o:[255,130,70], s:[255,224,189], r:[232,60,74], b:[70,130,240], c:[90,230,255], g:[110,210,90],
 					 d:[60,150,70], y:[255,214,70], p:[190,90,230], m:[255,90,200], n:[140,90,60], h:[170,176,206], l:[200,230,255], q:[120,60,170]};
-var PIXEL_MAN = ["...wwww...", "..wwwwww..", "..wwwkww..", "..wwkkkw..", "..wwwkww..", "..wkwwkw..", ".kkwkkwkk.", "kkkkwkkkwk", "k.kkkkkk.k", "k.kwkkkk.k", "..kkkkwk..", "..kk..kk..", "..kw..kk..", ".kk....kk."];
-var PIXEL_MAN_RUN = ["...wwww...", "..wwwwww..", "..wwwwkw..", "..wwwkkk..", "..wwwwkw..", "..wwkwkw..", ".kkwkkwkk.", "kkwkwkkk.k", "k.kkkkkk.k", "..kkkwkkk.", "..wkkkkk..", ".kkk.kk...", "kk....kw..", "......kkk."];
+var PIXEL_MAN = ["....w.....", "...ww.....", "...wwww...", "..wwwwww..", "..wwwwww..", "...wwww...", "..wwwwww..", ".wwwwwwww.", "ww.wwlw.ww", "w..lwww..w", "...wwlw...", "..ww..ww..", "..wl..lw..", "..l....l.."];
+var PIXEL_MAN_RUN = [".w........", "..ww......", "...wwww...", "..wwwwww..", "..wwwwww..", "...wwww...", "..wwwwww..", ".wwwwwwww.", "w..wwlw.w.", "...lwww..w", "...wwlw...", "..ww..ww..", ".wl....wl.", "l........l"];
 var PIXEL_ROBOT = ["..oooooo..", ".oooooooo.", "oowwoowwoo", "oowkoowkoo", "oooooooooo", "oogggggGoo".toLowerCase(), ".oooooooo.", "..k....k.."];
 var PIXEL_GHOST = ["..pppppp..", ".pppppppp.", "ppwwppwwpp", "ppwkppwkpp", "pppppppppp", "pppppppppp", "pppppppppp", "pp.pp.pp.p"];
 var PIXEL_BOSSES = [
@@ -1223,9 +1223,9 @@ function drawPixelMan()
 	}
 	var isRunning = c.isGrounded && !c.board.isRiding && abs(c.vx) > 1 && floor(c.clock/7) % 2 == 0;
 	var picture = isRunning || !c.isGrounded ? PIXEL_MAN_RUN : PIXEL_MAN;
-	for(var i=0; i<4; i++) // a light edge, so the shadow is easy to see in the dark
+	for(var i=0; i<4; i++) // a light edge, so the soul is easy to see everywhere
 	{
-		drawPixels(picture, [-2.5,2.5,0,0][i], [0,0,-2.5,2.5][i], 5, c.facing < 0, [170,160,250]);
+		drawPixels(picture, [-2.5,2.5,0,0][i], [0,0,-2.5,2.5][i], 5, c.facing < 0, [80,130,250]);
 	}
 	drawPixels(picture, 0, 0, 5, c.facing < 0);
 	pop();
