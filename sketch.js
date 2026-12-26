@@ -2199,8 +2199,8 @@ function startGame()
 	gameChar_world_x = gameChar_x - scrollPos;
 
 // Boolean variables to control the movement of the game character.
-	isLeft = false;
-	isRight = false;
+	isLeft = keyIsDown(37); // an arrow that is still held keeps working after a new start.
+	isRight = keyIsDown(39);
 	isFalling = false;
 	isPlummeting = false;
 	isGrounded = true;

@@ -43,6 +43,7 @@ nav{display:none}
 #stick,#aim{position:relative;border-radius:50%;touch-action:none}
 #stick span,#aim span{position:absolute;border-radius:50%;display:grid;place-items:center;pointer-events:none;border:1px solid rgba(255,255,255,.65);background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.22));box-shadow:0 2px 6px rgba(8,10,26,.35)}
 #stick span{inset:28%}#aim span{inset:20%;font-size:15px}
+#stick::before{content:"";position:absolute;inset:-12px} /* a thumb that lands just beside the circle counts too */
 #stick.on span,#aim.on span{background:rgba(255,255,255,.78)}
 #stick svg{position:absolute;width:13%;opacity:.65;pointer-events:none}
 #stick .n{top:5%;left:43.500%}#stick .s{bottom:5%;left:43.500%;transform:rotate(180deg)}#stick .w{left:5%;top:43.500%;transform:rotate(270deg)}#stick .e{right:5%;top:43.500%;transform:rotate(90deg)}
@@ -109,29 +110,42 @@ nav .act{display:flex}
     Object.defineProperty(e, 'keyCode', {value: code});
     window.dispatchEvent(e);
   };
+  // Follows every finger on a button. The list of fingers that are really on the glass (e.touches) decides,
+  // so a button can't stay stuck when the phone forgets to say that a finger was lifted.
+  const tracked = [];
+  const track = (el, start, move, end) => {
+    const on = new Set(), tell = (e, id, type) => ({pointerId: id, clientX: e.clientX, clientY: e.clientY, type});
+    const lift = (e, id, type) => { if (on.delete(id)) end(tell(e, id, type)); };
+    const put = (e, id) => { on.add(id); start(tell(e, id, 'pointerdown')); };
+    tracked.push({check: e => { const now = [...e.touches].map(t => t.identifier); for (const id of [...on]) if (typeof id === 'number' && !now.includes(id)) lift([...e.changedTouches].find(t => t.identifier === id) || {}, id, e.type === 'touchend' ? 'pointerup' : 'pointercancel'); },
+      clear: () => { for (const id of [...on]) lift({}, id, 'pointercancel'); }});
+    el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); for (const t of e.changedTouches) put(t, t.identifier); }, {passive: false});
+    el.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.targetTouches) { if (!on.has(t.identifier) && !window.isPaused) put(t, t.identifier); if (on.has(t.identifier)) move(tell(t, t.identifier, 'pointermove')); } }, {passive: false});
+    // a mouse or a pen
+    el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {} put(e, 'm' + e.pointerId); });
+    el.addEventListener('pointermove', e => { if (on.has('m' + e.pointerId)) move(tell(e, 'm' + e.pointerId, 'pointermove')); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, e => lift(e, 'm' + e.pointerId, t));
+    el.addEventListener('mousedown', e => e.stopPropagation());
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  };
+  for (const t of ['touchstart', 'touchend', 'touchcancel']) addEventListener(t, e => { for (const x of tracked) x.check(e); }, true);
+  const allUp = () => { for (const x of tracked) x.clear(); };
+  addEventListener('blur', allUp); addEventListener('pagehide', allUp); document.addEventListener('visibilitychange', allUp);
   for (const b of document.querySelectorAll('.act button[data-k]')) {
     const code = +b.dataset.k;
     const up = () => { if (b.classList.contains('on')) { b.classList.remove('on'); if (code !== 40 || !document.getElementById('down').classList.contains('on')) key('keyup', code); } };
-    b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} b.classList.add('on'); key('keydown', code); });
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, up);
-    b.addEventListener('contextmenu', e => e.preventDefault());
+    track(b, () => { b.classList.add('on'); key('keydown', code); }, () => {}, up);
   }
   // Moving. The round stick and the corner buttons only guide (see controls.js), so they never jump or duck.
   let letGo = () => {};
   {
     const held = new Set();
     const press = want => { for (const c of [37, 39, 40]) if (want.has(c) !== held.has(c)) { want.has(c) ? held.add(c) : held.delete(c); if (c !== 40 || want.has(c) || !document.getElementById('duck').classList.contains('on')) key(want.has(c) ? 'keydown' : 'keyup', c); } };
-    const listen = (el, down, move, end) => {
-      el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {} down(e); });
-      el.addEventListener('pointermove', move);
-      for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, end);
-      for (const t of ['mousedown', 'touchstart']) el.addEventListener(t, e => e.stopPropagation());
-      el.addEventListener('contextmenu', e => e.preventDefault());
-    };
     // the round stick
     const stick = document.getElementById('stick'), knob = stick.querySelector('span');
     let thumb = null;
     const steer = e => {
+      if (thumb === null) { thumb = e.pointerId; stick.classList.add('on'); } // another finger was lifted, this one goes on
       if (e.pointerId !== thumb) return;
       const r = stick.getBoundingClientRect(), x = (e.clientX - r.left)/r.width*2 - 1, y = (e.clientY - r.top)/r.height*2 - 1;
       const d = Math.hypot(x, y), far = Math.min(1, .62/(d || 1)), go = d > .22;
@@ -141,7 +155,7 @@ nav .act{display:flex}
       press(new Set(side ? [side] : []));
     };
     const drop = e => { if (e && e.pointerId !== thumb) return; thumb = null; stick.classList.remove('on'); knob.style.transform = ''; guide.up = guide.down = false; press(new Set()); };
-    listen(stick, e => { if (thumb !== null) return; thumb = e.pointerId; stick.classList.add('on'); steer(e); }, steer, drop);
+    track(stick, e => { thumb = e.pointerId; stick.classList.add('on'); steer(e); }, steer, drop);
 
     // the arrow buttons: a thumb can slide from one to another
     const pad = document.getElementById('pad'), fingers = new Map(), names = [['ul', 'up', 'ur'], ['left', '', 'right'], ['dl', 'down', 'dr']];
@@ -149,8 +163,8 @@ nav .act{display:flex}
     const use = () => {
       const on = [...fingers.values()], has = (...n) => n.some(k => on.includes(k)), want = new Set();
       for (const row of names) for (const n of row) if (n) document.getElementById(n).classList.toggle('on', on.includes(n));
-      if (has('left', 'ul', 'dl')) want.add(37);
-      if (has('right', 'ur', 'dr')) want.add(39);
+      const way = on.map(n => ({left: 37, ul: 37, dl: 37, right: 39, ur: 39, dr: 39})[n]).filter(Boolean).pop(); // the newest finger decides
+      if (way) want.add(way);
       if (has('down')) want.add(40);
       guide.up = has('up', 'ul', 'ur'); guide.down = has('dl', 'dr');
       press(want);
@@ -166,7 +180,7 @@ nav .act{display:flex}
       if (now === 'up' && fingers.get(e.pointerId) !== 'up') hopOnce();
       fingers.set(e.pointerId, now); use();
     };
-    listen(pad, e => { fingers.set(e.pointerId, ''); slide(e); const n = fingers.get(e.pointerId);
+    track(pad, e => { fingers.set(e.pointerId, ''); slide(e); const n = fingers.get(e.pointerId);
       if (window.level === 6 && westProgress.hasLasso && (n === 'ul' || n === 'ur')) throwLasso(Math.atan2(-100, n === 'ul' ? -100 : 100)); }, slide, e => { if (fingers.delete(e.pointerId)) use(); });
     letGo = () => { drop(); fingers.clear(); use(); };
   }
@@ -200,11 +214,7 @@ nav .act{display:flex}
         }
       }
     };
-    pad.addEventListener('pointerdown', e => { if (finger !== null) return; e.preventDefault(); finger = e.pointerId; dragged = false; try { pad.setPointerCapture(finger); } catch {} pad.classList.add('on'); if (window.level === 7) { aim.isMouse = false; aim.isOn = true; return; } if (window.level === 5) { aim.x = castle.facing; aim.y = 0; aim.isMouse = false; aim.isOn = true; } move(e); });
-    pad.addEventListener('pointermove', move);
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, end);
-    for (const t of ['mousedown', 'touchstart']) pad.addEventListener(t, e => e.stopPropagation());
-    pad.addEventListener('contextmenu', e => e.preventDefault());
+    track(pad, e => { finger = e.pointerId; dragged = false; pad.classList.add('on'); if (window.level === 7) { aim.isMouse = false; aim.isOn = true; return; } if (window.level === 5) { aim.x = castle.facing; aim.y = 0; aim.isMouse = false; aim.isOn = true; } move(e); }, move, end);
   }
   addEventListener('keydown', e => { if (/^(Arrow| )/.test(e.key)) e.preventDefault(); });
   // Show the buttons and tips that fit the level.
@@ -240,7 +250,7 @@ nav .act{display:flex}
   $('form').addEventListener('click', () => { $('form').blur(); changeForm(); sync(); });
   // The settings on a phone. The game waits while they are open.
   {
-    const show = on => { letGo(); window.isPaused = on; document.body.classList.toggle('settings', on); };
+    const show = on => { allUp(); letGo(); window.isPaused = on; document.body.classList.toggle('settings', on); };
     $('gear').addEventListener('click', () => { $('gear').blur(); show(true); });
     $('done').addEventListener('click', () => { $('done').blur(); show(false); });
     document.addEventListener('pointerdown', e => { if (document.body.classList.contains('settings') && !e.target.closest('.tools')) { e.preventDefault(); e.stopPropagation(); show(false); } }, true);
@@ -249,7 +259,6 @@ nav .act{display:flex}
     const choose = k => { letGo(); kind = k === 'arrows' ? 'arrows' : 'round'; $('ctl').value = kind; document.body.classList.toggle('arrows', kind === 'arrows'); };
     $('ctl').addEventListener('change', () => { choose($('ctl').value); $('ctl').blur(); try { localStorage.setItem('platformer-controls', kind); } catch {} });
     addEventListener('load', () => choose(kind));
-    addEventListener('blur', () => letGo());
   }
   // Sound off and on, the same as the M key
   { const m = document.getElementById('mute'); m.addEventListener('click', () => { m.blur(); setMuted(!isMuted); }); addEventListener('load', () => { window.drawMuted = () => {}; }); setInterval(() => m.setAttribute('aria-pressed', String(!window.isMuted)), 150); }
