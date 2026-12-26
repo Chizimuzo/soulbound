@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <title>SOULBOUND</title>
 <meta name="description" content="SOULBOUND: one soul, ten worlds. A platformer made with p5.js.">
+<!-- Change this version, and every ?v= at the bottom, with each update: browsers then load the new files -->
+<meta name="version" content="20261226a">
 <meta name="theme-color" content="#13264d">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -300,29 +302,44 @@ nav .act{display:flex}
   for (const t of ['pointerup', 'touchend', 'keydown']) addEventListener(t, wake);
 }
 </script>
-<script src="p5.min.js"></script>
-<script src="p5.sound.min.js"></script>
-<script src="sounds.js"></script>
-<script src="level2.js"></script>
-<script src="level3.js"></script>
-<script src="player.js"></script>
-<script src="aim.js"></script>
-<script src="level4.js"></script>
-<script src="level5.js"></script>
-<script src="level6.js"></script>
-<script src="level7.js"></script>
-<script src="level8.js"></script>
-<script src="level9.js"></script>
-<script src="level10.js"></script>
-<script src="level10draw.js"></script>
-<script src="progress.js"></script>
-<script src="title.js"></script>
-<script src="controls.js"></script>
-<script src="map.js"></script>
-<script src="seaanimals.js"></script>
-<script src="spacesky.js"></script>
-<script src="sideplanets.js"></script>
-<script src="sketch.js"></script>
+<script>
+{ // A browser can keep an old copy of this page. Ask for the newest version, and open it if the player is not in a level yet.
+  const read = text => (text.match(/<meta name="version" content="(\w+)">/) || [])[1];
+  const mine = document.querySelector('meta[name=version]').content, asked = new URLSearchParams(location.search).get('v');
+  const check = async () => {
+    try {
+      const page = await fetch('./?check=' + Date.now(), {cache: 'no-store'});
+      const newest = page.ok && read(await page.text());
+      if (newest && newest !== mine && newest !== asked && window.isTitle !== false) location.replace('?v=' + newest);
+    } catch {} // no internet: play the saved copy
+  };
+  check();
+  addEventListener('pageshow', e => { if (e.persisted) check(); });
+}
+</script>
+<script src="p5.min.js?v=20261226a"></script>
+<script src="p5.sound.min.js?v=20261226a"></script>
+<script src="sounds.js?v=20261226a"></script>
+<script src="level2.js?v=20261226a"></script>
+<script src="level3.js?v=20261226a"></script>
+<script src="player.js?v=20261226a"></script>
+<script src="aim.js?v=20261226a"></script>
+<script src="level4.js?v=20261226a"></script>
+<script src="level5.js?v=20261226a"></script>
+<script src="level6.js?v=20261226a"></script>
+<script src="level7.js?v=20261226a"></script>
+<script src="level8.js?v=20261226a"></script>
+<script src="level9.js?v=20261226a"></script>
+<script src="level10.js?v=20261226a"></script>
+<script src="level10draw.js?v=20261226a"></script>
+<script src="progress.js?v=20261226a"></script>
+<script src="title.js?v=20261226a"></script>
+<script src="controls.js?v=20261226a"></script>
+<script src="map.js?v=20261226a"></script>
+<script src="seaanimals.js?v=20261226a"></script>
+<script src="spacesky.js?v=20261226a"></script>
+<script src="sideplanets.js?v=20261226a"></script>
+<script src="sketch.js?v=20261226a"></script>
 <script>
 {
   // p5 adds its canvas to the end of the page, so move it into the frame.
