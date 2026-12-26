@@ -515,6 +515,10 @@ function keyPressed() //"key"=keyboard.
        setMuted(!isMuted);
        return;
     }
+    if(isMapOpen) // the map has its own keys, see map.js
+    {
+       return;
+    }
     if(isTitle)
     {
        if(keyCode == 13 || keyCode == 32) // Enter or Space starts the game.
@@ -525,19 +529,12 @@ function keyPressed() //"key"=keyboard.
     }
     if(keyCode == 82 && (gameState == 'gameover' || gameState == 'complete')) // R key retries.
     {
-       if(level == LAST_LEVEL && gameState == 'complete')
-       {
-          goToLevel(1); // the whole game again.
-       }
-       else
-       {
-          retryGame();
-       }
+       retryGame();
        return;
     }
-    if(keyCode == 13 && gameState == 'complete') // Enter key goes on to the next level.
+    if(keyCode == 13 && gameState == 'complete') // Enter key opens the map right away.
     {
-       goToLevel(level < LAST_LEVEL ? level + 1 : 1);
+       openMap(level);
        return;
     }
     if(keyCode == 83) // S key swings the sword or shoots.
@@ -1302,115 +1299,55 @@ function checkCollectable(t_collectable)// Function to check character has colle
 	}	
 }
 
+var completeTime = 0; // how long the level has been complete
+var COMPLETE_WORDS = ['You made it across!', 'You beat the ice monster!', 'You froze the volcano!', 'You saved the sea palace!', 'You beat the vampire!', 'You stopped the train!', 'You saved time itself!', 'You are flying home!', 'You saved the game!'];
+
 function drawMessages()// the words on the screen after a game over or a finished level.
 {
 	drawAimHelp();
 	drawMuted();
 	drawLevelName();
-	if(gameState == 'complete' && !isTesting)
+	if(gameState != 'complete')
 	{
-		unlockLevel(level + 1);
+		completeTime = 0;
 	}
 //// Displays "Game over, press retry
 //// to continue.",when lives finish. 
 	if(gameState == 'gameover')
-	{	
-		noStroke();
-		fill(255);
-/*4*/	push();
-		textAlign(CENTER);
-		textSize(45);
-		textFont("Tahoma");
-		text("Game over, Press R or Click to Retry.", width/2, height/2);
-/*4*/	pop();
+	{
+		drawBigMessage('GAME OVER', isTouchScreen() ? 'Tap the game to try again' : 'Press R or click the game to try again');
 		return;
 	}
 	
-///// Level complete, Press retry,
-//// to continue when flagpole.isReached is true.	
+///// Level complete. After a moment the map opens by itself.
 	if(gameState == 'complete')
 	{
-		noStroke();
-		fill(16,28,62,215); // panel behind the words
-		rect(width/2 - 270, height/2 - 64, 540, 130, 14);
-		fill(245,255,250);
-/*5*/	push();
-		textAlign(CENTER);
-		textSize(30);
-		textFont("Tahoma");
-		if(level == 1)
+		finishLevel(level);
+		completeTime += 1;
+		drawBigMessage(level == LAST_LEVEL ? 'THE END! YOU ARE A LEGEND!' : 'LEVEL ' + level + ' COMPLETE!',
+			level == LAST_LEVEL ? 'You finished the game with ' + game_score + ' coins' : COMPLETE_WORDS[level - 1]);
+		if(completeTime == (level == LAST_LEVEL ? 300 : 160))
 		{
-			text('LEVEL 1 COMPLETE', width/2, height/2 - 20);
-			textSize(20);
-			text('Press Enter or click the game for Level 2: Snowy Night', width/2, height/2 + 16);
-			text('Press R to play Level 1 again', width/2, height/2 + 46);
+			openMap(level);
 		}
-		else if(level == 2)
-		{
-			text('LEVEL 2 COMPLETE', width/2, height/2 - 20);
-			textSize(20);
-			text('Press Enter or click the game for Level 3: Volcano World', width/2, height/2 + 16);
-			text('Press R to play Level 2 again', width/2, height/2 + 46);
-		}
-		else if(level == 3)
-		{
-			text('YOU FROZE THE VOLCANO!', width/2, height/2 - 20);
-			textSize(20);
-			text('Press Enter or click the game for Level 4: Underwater', width/2, height/2 + 16);
-			text('Press R to play Level 3 again', width/2, height/2 + 46);
-		}
-		else if(level == 4)
-		{
-			text('YOU SAVED THE SEA PALACE!', width/2, height/2 - 20);
-			textSize(20);
-			text('Press Enter or click the game for Level 5: Haunted Castle', width/2, height/2 + 16);
-			text('Press R to play Level 4 again', width/2, height/2 + 46);
-		}
-		else if(level == 5)
-		{
-			text('YOU BEAT THE VAMPIRE!', width/2, height/2 - 20);
-			textSize(20);
-			text('Press Enter or click the game for Level 6: Wild West Train', width/2, height/2 + 16);
-			text('Press R to play Level 5 again', width/2, height/2 + 46);
-		}
-		else if(level == 6)
-		{
-			text('YOU STOPPED THE TRAIN!', width/2, height/2 - 20);
-			textSize(20);
-			text('Press Enter or click the game for Level 7: Time Machine', width/2, height/2 + 16);
-			text('Press R to play Level 6 again', width/2, height/2 + 46);
-		}
-		else if(level == 7)
-		{
-			text('YOU SAVED TIME ITSELF!', width/2, height/2 - 20);
-			textSize(20);
-			text('Press Enter or click the game for Level 8: Space', width/2, height/2 + 16);
-			text('Press R to play Level 7 again', width/2, height/2 + 46);
-		}
-		else if(level == 8)
-		{
-			text('YOU ARE FLYING HOME!', width/2, height/2 - 20);
-			textSize(20);
-			text('Press Enter or click the game for Level 9: Inside a video game', width/2, height/2 + 16);
-			text('Press R to play Level 8 again', width/2, height/2 + 46);
-		}
-		else if(level == 9)
-		{
-			text('YOU SAVED THE GAME!', width/2, height/2 - 20);
-			textSize(20);
-			text('Press Enter or click the game for Level 10: Desert Pyramid', width/2, height/2 + 16);
-			text('Press R to play Level 9 again', width/2, height/2 + 46);
-		}
-		else
-		{
-			text('THE END! YOU ARE A LEGEND!', width/2, height/2 - 20);
-			textSize(20);
-			text('You finished the game with ' + game_score + ' coins', width/2, height/2 + 16);
-			text('Press R or click to play again from Level 1', width/2, height/2 + 46);
-		}
-/*5*/	pop();
-		return;
 	}
+}
+
+function drawBigMessage(title, words)
+{
+	var c = drawingContext;
+	push();
+	noStroke();
+	fill(16,28,62,215); // panel behind the words
+	rect(width/2 - 290, height/2 - 66, 580, 126, 18);
+	c.textAlign = 'center';
+	c.fillStyle = 'rgb(255,255,255)';
+	c.font = '900 36px "Trebuchet MS", Verdana, sans-serif';
+	c.fillText(title, width/2, height/2 - 8);
+	c.fillStyle = 'rgb(255,190,150)';
+	c.font = '700 23px "Trebuchet MS", Verdana, sans-serif';
+	c.fillText(words, width/2, height/2 + 32);
+	pop();
 }
 function renderFlagpole()// funtion to draw the flagpole.
 {
@@ -2161,8 +2098,12 @@ function retryGame() // resets lives and restarts the level from gameover or com
 	startGame();
 }
 
-function mousePressed() // click to retry when gameover or complete.
+function mousePressed() // click to retry when gameover, or to open the map when complete.
 {
+	if(isMapOpen)
+	{
+		return;
+	}
 	if(isTitle)
 	{
 		if(isMouseInGame())
@@ -2183,7 +2124,7 @@ function mousePressed() // click to retry when gameover or complete.
 	}
 	else if(gameState == 'complete')
 	{
-		goToLevel(level < LAST_LEVEL ? level + 1 : 1);
+		openMap(level);
 	}
 	else if(gameState == 'gameover')
 	{

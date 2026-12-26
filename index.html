@@ -33,7 +33,7 @@ select option{background:#1b2436;color:#fff;text-shadow:none}
 .tools label,.tools .row{display:flex;gap:8px;align-items:center}
 .tools .name,.tools .touch,#gear,#done{display:none}
 .tools button,.tools select{height:44px;border-radius:12px}
-#lv{width:230px;padding:0 10px}
+#maps{padding:0 18px}
 #form,#mute{width:46px}
 #mute .off,#mute[aria-pressed=false] .on,#form .human,#form.is-human .soul{display:none}
 #mute[aria-pressed=false] .off,#form.is-human .human{display:inline}
@@ -66,7 +66,7 @@ nav{display:none}
 .tools{display:none}
 .settings .tools{display:flex;touch-action:pan-y;position:fixed;inset:0;margin:auto;z-index:5;width:min(340px,calc(100vw - 24px));height:fit-content;max-height:calc(100dvh - 12px);overflow:auto;padding:14px 16px;flex-direction:column;align-items:stretch;gap:8px;border-radius:22px;background:rgba(20,28,50,.96);border:1px solid rgba(255,255,255,.45);box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
 .settings .tools .name{display:block;flex:1}.settings .tools .touch{display:flex}
-.settings #lv{flex:none;width:190px}.settings #form,.settings #mute{width:64px}
+.settings #maps{width:190px}.settings #form,.settings #mute{width:64px}
 .settings #ctl{width:190px;font-size:15px}.settings #done{display:grid}
 }
 /* Phone upright: the game on top, the controls under it */
@@ -88,11 +88,46 @@ nav .act{display:flex}
 #gear{width:40px;height:40px}
 #aim span{font-size:14px}#jump{font-size:17px}#duck,#sword{font-size:16px}
 }
+
+/* The map of the ten worlds */
+#map[hidden],#map button[hidden]{display:none}
+#map{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;padding:10px 12px;background:radial-gradient(1.500px 1.500px at 22% 18%,#fff,transparent 2px) 0 0/170px 150px,radial-gradient(1px 1px at 71% 62%,#cfe0ff,transparent 2px) 0 0/110px 130px,radial-gradient(1.500px 1.500px at 44% 83%,#9fb8ee,transparent 2px) 0 0/230px 210px,linear-gradient(#09102c,#1c3a74 68%,#3a7a9c)}
+.map-top{text-align:center}.map-top h2{margin:0;font-size:26px;line-height:1.2}.map-top p{font-size:15px;color:#c9dcff}
+.map-sky{position:relative;flex:1;min-height:0;width:100%;max-width:1000px;margin:0 auto}
+.map-lines{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-linecap:round}
+.map-lines path{stroke:rgba(190,210,255,.42);stroke-width:5;stroke-dasharray:1 13}
+.map-lines .walked{stroke:#ffb084;stroke-width:6;stroke-dasharray:none}
+.spot{position:absolute;width:0;height:0;border:0;border-radius:50%;background:none;box-shadow:none;overflow:visible;--ball:54px}
+.spot .ball{position:absolute;left:calc(var(--ball)/-2);top:calc(var(--ball)/-2);width:var(--ball);height:var(--ball);border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:900;color:#fff;background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.6),transparent 26%),radial-gradient(ellipse 42% 24% at 34% 40%,var(--land) 96%,transparent),radial-gradient(ellipse 36% 20% at 70% 72%,var(--land) 96%,transparent),var(--sea);box-shadow:inset -6px -7px 12px rgba(0,0,0,.35),0 0 16px rgba(150,190,255,.35);text-shadow:0 0 4px #000,0 1px 3px #000}
+.spot .label{position:absolute;left:-62px;width:124px;top:calc(var(--ball)/2 + 5px);font-size:13px;line-height:1.15;text-align:center;color:#fff;text-shadow:0 1px 3px #000}
+.spot svg{position:absolute;display:none}.spot .lock{fill:#fff;width:24px}
+.spot .tick{width:24px;height:24px;left:calc(var(--ball)/2 - 15px);top:calc(var(--ball)/2 - 17px);fill:#23a455}
+.spot.done .tick{display:block}.spot.closed .lock{display:block}
+.spot.closed{cursor:default}.spot.closed .ball{color:transparent;text-shadow:none;background:#3a4770;box-shadow:inset -6px -7px 12px rgba(0,0,0,.3)}.spot.closed .label{color:#a9b9e0}
+.spot.chosen .ball{outline:3px solid #fff;outline-offset:3px}
+.spot:focus-visible{outline:0}.spot:focus-visible .ball{outline:4px solid #ffb084;outline-offset:3px}
+.spot.new .tick{animation:pop .6s cubic-bezier(.3,1.700,.5,1)}
+@keyframes pop{from{transform:scale(0) rotate(-60deg)}}
+@media(prefers-reduced-motion:reduce){.spot.new .tick{animation:none}}
+.map-player{position:absolute;left:-16px;top:-66px;width:32px;height:43px;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.map-player .soul,.map-player.is-soul .human{display:none}.map-player.is-soul .soul{display:inline}.map-player.is-soul{filter:drop-shadow(0 0 7px #8fc0ff)}
+.map-bottom{display:flex;justify-content:center;gap:12px;padding-top:6px}
+.map-bottom button{position:relative;z-index:1;height:50px;padding:0 20px;border-radius:16px;font-size:17px;white-space:nowrap;touch-action:manipulation}
+.map-play{background:#e8683a;border-color:#ffc3a6;min-width:170px}
+@media(max-width:480px){.spot{--ball:44px}.spot .ball{font-size:19px}.map-player{top:-55px;width:27px;height:37px;left:-13px}.map-bottom button{padding:0 10px;font-size:16px;flex:1 1 auto}.map-play{min-width:0}}
+@media(max-width:480px) and (max-height:600px){.map-player{top:-46px;width:20px;height:27px;left:-10px}}
+@media(max-height:480px){ /* a phone on its side: the words and the buttons share the top */
+#map{display:grid;grid-template:auto 1fr/1fr auto;padding:8px 10px}
+.map-top{text-align:left}.map-top h2{font-size:20px}.map-top p{font-size:13px}
+.map-sky{grid-area:2/1/3/3}.map-bottom{padding:0;gap:8px}.map-bottom button{height:44px;padding:0 14px;font-size:15px;flex:none}.map-play{min-width:120px}
+.spot{--ball:44px}.spot .ball{font-size:19px}.spot .label{font-size:12px;left:-55px;width:110px}.map-player{top:-56px;width:27px;height:37px;left:-13px}
+}
 </style>
 </head>
 <body>
 <header><h1>SOULBOUND</h1><p id="tip"></p><button id="gear" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill-rule="evenodd" d="M10.300 2h3.400l.5 2.700 1.900.8 2.300-1.600 2.400 2.400-1.600 2.300.8 1.900 2.700.5v3.400l-2.700.5-.8 1.900 1.600 2.300-2.400 2.400-2.300-1.600-1.900.8-.5 2.700h-3.400l-.5-2.700-1.900-.8-2.300 1.600-2.400-2.400 1.600-2.300-.8-1.900L1.300 14.400V11l2.700-.5.8-1.900-1.600-2.300 2.400-2.400 2.300 1.600 1.900-.8zM12 8.500a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600z"/></svg></button>
-<div class="tools"><label><span class="name">Level</span><select id="lv" aria-label="Choose a level"><option value="1">1. Skybound Meadows</option><option value="2">2. Winter's Veil</option><option value="3">3. The Burning Core</option><option value="4">4. Abyssal Depths</option><option value="5">5. The Haunted Citadel</option><option value="6">6. Outlaw Express</option><option value="7">7. The Lost Hour</option><option value="8">8. Beyond the Stars</option><option value="9">9. Reality.exe</option><option value="10">10. Sands of Eternity</option></select></label><div class="row"><span class="name">Player</span><button id="form" type="button" aria-label="Change to human or soul"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="soul" d="M12.5 1.5C13 6 19 9 19 15a7 7 0 0 1-14 0C5 9.500 11 8 12.500 1.500zM12 11l-1.200 3-3 1.200 3 1.200L12 19.400l1.200-3 3-1.200-3-1.200z" fill="#fff" fill-rule="evenodd"/><g class="human"><circle cx="12" cy="7" r="5" fill="#ffdead"/><rect x="7" y="13" width="10" height="9.500" rx="2.500" fill="#ff7f50"/></g></svg></button></div><div class="row"><span class="name">Sound</span><button id="mute" type="button" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="#ff9c9c" stroke-width="2.4" stroke-linecap="round"/></svg></button></div><label class="touch"><span class="name">Controls</span><select id="ctl" aria-label="Choose the controls"><option value="round">Round button</option><option value="arrows">Arrow buttons</option></select></label><button id="done" type="button">Back to the game</button></div></header>
+<div class="tools"><div class="row"><span class="name">Worlds</span><button id="maps" type="button">Map</button></div><div class="row"><span class="name">Player</span><button id="form" type="button" aria-label="Change to human or soul"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="soul" d="M12.5 1.5C13 6 19 9 19 15a7 7 0 0 1-14 0C5 9.500 11 8 12.500 1.500zM12 11l-1.200 3-3 1.200 3 1.200L12 19.400l1.200-3 3-1.200-3-1.200z" fill="#fff" fill-rule="evenodd"/><g class="human"><circle cx="12" cy="7" r="5" fill="#ffdead"/><rect x="7" y="13" width="10" height="9.500" rx="2.500" fill="#ff7f50"/></g></svg></button></div><div class="row"><span class="name">Sound</span><button id="mute" type="button" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="#ff9c9c" stroke-width="2.4" stroke-linecap="round"/></svg></button></div><label class="touch"><span class="name">Controls</span><select id="ctl" aria-label="Choose the controls"><option value="round">Round button</option><option value="arrows">Arrow buttons</option></select></label><button id="done" type="button">Back to the game</button></div></header>
+<section id="map" aria-label="Map of the ten worlds" hidden></section>
 <main><div id="p5_loading">Loading the game and sounds…</div></main>
 <nav aria-label="Game controls"><div class="move"><div id="stick" class="glass" role="application" aria-label="Move"><svg class="n" viewBox="0 0 24 24"><path d="M3 18h18L12 5z"/></svg><svg class="s" viewBox="0 0 24 24"><path d="M3 18h18L12 5z"/></svg><svg class="w" viewBox="0 0 24 24"><path d="M3 18h18L12 5z"/></svg><svg class="e" viewBox="0 0 24 24"><path d="M3 18h18L12 5z"/></svg><span></span></div><div id="pad">
 <i class="diag glass" id="ul" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag glass" id="ur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag glass" id="dl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i><i class="diag glass" id="dr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h13L5 18z"/></svg></i>
@@ -184,6 +219,7 @@ nav .act{display:flex}
       if (window.level === 6 && westProgress.hasLasso && (n === 'ul' || n === 'ur')) throwLasso(Math.atan2(-100, n === 'ul' ? -100 : 100)); }, slide, e => { if (fingers.delete(e.pointerId)) use(); });
     letGo = () => { drop(); fingers.clear(); use(); };
   }
+  window.releaseControls = () => { allUp(); letGo(); }; // before the map opens
   // The aiming stick: drag to point the bubble blaster, it shoots while held. A tap shoots forward.
   {
     const pad = document.getElementById('aim'), knob = pad.firstElementChild;
@@ -231,9 +267,6 @@ nav .act{display:flex}
     document.body.classList.toggle('sword', armed);
     document.body.classList.toggle('aim', armed && window.level >= 3 && window.level !== 9);
     document.querySelector('#aim span').textContent = window.level === 5 ? 'Light' : window.level === 6 ? 'Lasso' : window.level === 7 ? 'Time' : window.level === 8 ? 'Laser' : window.level === 10 ? 'Throw' : window.level === 3 ? 'Ice' : 'Aim';
-    if (document.activeElement !== $('lv')) $('lv').value = window.isTitle ? unlockedLevel : window.level;
-    // A level opens after the one before it is complete
-    for (const o of $('lv').options) if (+o.value) { const ok = canPlayLevel(+o.value); o.disabled = !ok; o.textContent = (ok ? '' : '\u{1F512} ') + o.textContent.replace(/^\u{1F512} /u, ''); }
     $('form').classList.toggle('is-human', window.isSoul === false); $('form').title = window.isSoul === false ? 'Human (H changes to soul)' : 'Soul (H changes to human)';
     $('tip').textContent = window.isTitle ? 'One soul. Ten worlds.' : window.level === 4 ? (touch.matches ? (armed ? 'Drag the Aim stick to shoot anywhere.' : 'Swim anywhere. Dash is a quick burst.') : 'Arrow keys swim, Space dashes.' + (armed ? ' Aim with the mouse or the keys around S.' : ''))
       : window.level === 5 ? (touch.matches ? (armed ? 'Drag the Light stick to shine anywhere.' : 'Up uses levers and paintings.') : 'Up uses things, Down ducks, Space jumps.' + (armed ? ' Light: mouse, or the keys around S.' : ''))
@@ -246,7 +279,6 @@ nav .act{display:flex}
   };
   // Taps on the page's own buttons must not count as a click on the game.
   for (const b of document.querySelectorAll('button,select')) for (const t of ['mousedown', 'touchstart']) b.addEventListener(t, e => e.stopPropagation());
-  $('lv').addEventListener('change', () => { if (+$('lv').value) goToLevel(+$('lv').value); $('lv').blur(); sync(); });
   $('form').addEventListener('click', () => { $('form').blur(); changeForm(); sync(); });
   // The settings on a phone. The game waits while they are open.
   {
@@ -254,7 +286,7 @@ nav .act{display:flex}
     $('gear').addEventListener('click', () => { $('gear').blur(); show(true); });
     $('done').addEventListener('click', () => { $('done').blur(); show(false); });
     document.addEventListener('pointerdown', e => { if (document.body.classList.contains('settings') && !e.target.closest('.tools')) { e.preventDefault(); e.stopPropagation(); show(false); } }, true);
-    $('lv').addEventListener('change', () => show(false));
+    $('maps').addEventListener('click', () => { $('maps').blur(); if (!window.frameCount) return; show(false); openMap(!isTitle && gameState === 'complete' ? level : 0); });
     let kind = 'round'; try { kind = localStorage.getItem('platformer-controls') || 'round'; } catch {}
     const choose = k => { letGo(); kind = k === 'arrows' ? 'arrows' : 'round'; $('ctl').value = kind; document.body.classList.toggle('arrows', kind === 'arrows'); };
     $('ctl').addEventListener('change', () => { choose($('ctl').value); $('ctl').blur(); try { localStorage.setItem('platformer-controls', kind); } catch {} });
@@ -286,6 +318,7 @@ nav .act{display:flex}
 <script src="progress.js"></script>
 <script src="title.js"></script>
 <script src="controls.js"></script>
+<script src="map.js"></script>
 <script src="seaanimals.js"></script>
 <script src="spacesky.js"></script>
 <script src="sideplanets.js"></script>

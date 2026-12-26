@@ -15,12 +15,19 @@ var TITLE_WORLDS = [[[92,190,90], [52,128,62]], [[225,240,255], [150,195,235]], 
 
 function getPageColor()
 {
-	return PAGE_COLORS[isTitle ? 0 : level];
+	return PAGE_COLORS[isTitle || isMapOpen ? 0 : level];
 }
 
-function startFromTitle() // goes on where the player stopped
+function startFromTitle() // a new player starts at once, others choose on the map
 {
-	goToLevel(unlockedLevel);
+	if(unlockedLevel > 1)
+	{
+		openMap(0);
+	}
+	else
+	{
+		goToLevel(1);
+	}
 	playSound('powerup', 0.3);
 }
 
@@ -134,7 +141,7 @@ function drawTitle()
 	c.font = '700 22px "Trebuchet MS", Verdana, sans-serif';
 	c.globalAlpha = 0.72 + 0.28*sin(f*0.08);
 	c.fillStyle = 'rgb(255,255,255)';
-	c.fillText((unlockedLevel > 1 ? 'Go on with Level ' + unlockedLevel : 'Start') + ': press Space or tap the picture', width/2, 272);
+	c.fillText(isTouchScreen() ? 'Tap here to play' : 'Press Space or click to play', width/2, 272);
 	c.restore();
 	pop();
 }
