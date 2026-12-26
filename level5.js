@@ -163,7 +163,7 @@ function isFightingVampire()
 
 function followExplorer(speed)
 {
-	var wanted = castle.train.isRiding ? 290 : 512 - castle.facing*70;
+	var wanted = castle.train.isRiding ? 290 : 512 - castle.facing*LOOK_AHEAD;
 	if(isFightingVampire())
 	{
 		wanted = constrain(512 + (castle.x - 9655)*0.55, 200, 820); // the whole room stays in view

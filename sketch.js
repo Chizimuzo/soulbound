@@ -35,6 +35,9 @@ var gameChar_x;
 var gameChar_y;
 var floorPos_y;
 var scrollPos;
+var camera_x; // where on the screen the camera holds the player
+var cameraWay = 1; // the way the camera looks. 1 is right, -1 is left
+var LOOK_AHEAD = 112; // how far the camera moves aside to show what is coming
 var gameChar_world_x;
 
 var isLeft;
@@ -373,21 +376,11 @@ function draw()
 	}
 	else if(isLeft && !isFlying && !isInPit && canWalk(-5, 0) && gameChar_world_x > outOfReach.x_pos + 20) //moving to the left, stopped by the boundary.
 	{
-		if(gameChar_x > width * 0.2){
-			gameChar_x -= 4*slow;
-		}
-		else{
-			scrollPos += 5*slow;
-		}
+		moveWorld(-5*slow);
 	}
 	if(level == 1 && isRight && !isFlying && !isInPit && canWalk(5, 0)) //moving to the right.
 	{
-		if(gameChar_x < width * 0.8){
-			gameChar_x  += 4*slow;
-		}
-		else{	// negative for moving against the background.
-			scrollPos -= 5*slow;		
-		}
+		moveWorld(5*slow);
 	}
 	
 	///////////////// OlD CODE, "i don't want to get rid of it" /////////////
@@ -400,12 +393,7 @@ function draw()
 	var boatMoved = boat.update();
 	if(boat.hasPlayer && !isFlying) // the boat carries the player.
 	{
-		if((boatMoved > 0 && gameChar_x < width * 0.8) || (boatMoved < 0 && gameChar_x > width * 0.2)){
-			gameChar_x += boatMoved;
-		}
-		else{
-			scrollPos -= boatMoved;
-		}
+		moveWorld(boatMoved);
 	}
 	
 	if(isFlying)
@@ -471,10 +459,44 @@ function draw()
 		updateLevel3();
 	}
 	checkPlayerDie();
+	followPlayer(boat.hasPlayer ? boatMoved : 0);
 	
 ///// Update real position of gameChar for collision detection.
 	gameChar_world_x = gameChar_x - scrollPos;
 }
+function moveWorld(x) // the player stays in place on the screen, the background moves the other way.
+{
+	scrollPos -= x;
+}
+
+// The camera of levels 1 to 3. It looks the way the player goes, so enemies and holes can be seen in time.
+function followPlayer(carried)
+{
+	if(level == 2 && snow.isInside) // the player just went through a door
+	{
+		return;
+	}
+	if(isLeft != isRight)
+	{
+		cameraWay = isLeft ? -1 : 1;
+	}
+	else if(carried != 0) // on the boat
+	{
+		cameraWay = carried < 0 ? -1 : 1;
+	}
+	var wanted = width/2 - cameraWay*LOOK_AHEAD;
+	if(level == 2 && snow.sled.isRiding)
+	{
+		cameraWay = 1;
+		wanted = 300; // the sled is fast
+	}
+	var world_x = gameChar_x - scrollPos;
+	camera_x += (wanted - camera_x)*0.05;
+	camera_x = min(camera_x, world_x - outOfReach.x_pos + 205); // the camera stops at the left end of the level
+	gameChar_x = camera_x;
+	scrollPos = camera_x - world_x;
+}
+
 function drawEnemies()
 {
 	for(var i=0; i<enemies.length; i++)
@@ -1898,21 +1920,11 @@ function updateFlying()// testing mode: arrow keys fly, only falling in water co
 	var speed = 10;
 	if(isLeft && gameChar_world_x > outOfReach.x_pos + 20)
 	{
-		if(gameChar_x > width * 0.2){
-			gameChar_x -= speed;
-		}
-		else{
-			scrollPos += speed;
-		}
+		moveWorld(-speed);
 	}
 	if(isRight)
 	{
-		if(gameChar_x < width * 0.8){
-			gameChar_x += speed;
-		}
-		else{
-			scrollPos -= speed;
-		}
+		moveWorld(speed);
 	}
 	var oldY = gameChar_y;
 	if(isUpHeld())
@@ -2185,6 +2197,8 @@ function startGame()
 	var oldScore = game_score;
 	
 	gameChar_x = width/2;
+	camera_x = gameChar_x;
+	cameraWay = 1;
 	gameChar_y = floorPos_y;
 	
 // Variable to control the background scrolling.

@@ -202,7 +202,7 @@ function isOnTrain()
 
 function followCowboy(speed)
 {
-	var wanted = 512 - west.facing*70;
+	var wanted = 512 - west.facing*LOOK_AHEAD;
 	if(west.horse.isRiding)
 	{
 		wanted = 270;

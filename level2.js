@@ -219,18 +219,6 @@ function createLevel2Coins()
 // ------------------------------
 // Moving
 // ------------------------------
-function moveWorld(x) // moves the character, or the background near the edge of the screen.
-{
-	if((x > 0 && gameChar_x < width * 0.8) || (x < 0 && gameChar_x > width * 0.2))
-	{
-		gameChar_x += x;
-	}
-	else
-	{
-		scrollPos -= x;
-	}
-}
-
 function isOnLake()
 {
 	return gameChar_world_x > LAKE_LEFT && gameChar_world_x < LAKE_RIGHT;
@@ -247,9 +235,7 @@ function moveLevel2()
 	
 	if(snow.sled.isRiding) // the sled drives by itself.
 	{
-		world_x += 7;
-		gameChar_x += (300 - gameChar_x) * 0.05; // look further ahead.
-		scrollPos = gameChar_x - world_x;
+		moveWorld(7);
 		return;
 	}
 	

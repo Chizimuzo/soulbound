@@ -173,7 +173,7 @@ function isInPyramid(x)
 function followInDesert(speed)
 {
 	var c = desert;
-	var wanted = 512 - c.facing*60;
+	var wanted = 512 - c.facing*LOOK_AHEAD;
 	if(c.camel.isRiding)
 	{
 		wanted = 290; // more to see ahead

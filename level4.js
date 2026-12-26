@@ -205,7 +205,7 @@ function playUnderwater()
 
 function followSwimmer(speed) // the camera moves sideways and up and down.
 {
-	var wanted = sea.dolphin.isRiding ? 300 : 512 - sea.facing*60;
+	var wanted = sea.dolphin.isRiding ? 300 : 512 - sea.facing*LOOK_AHEAD;
 	if(isFightingKraken())
 	{
 		wanted = 330; // more room to see him

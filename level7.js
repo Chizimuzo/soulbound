@@ -186,7 +186,7 @@ function zigzag(u) // goes from -1 to 1 and back, always at the same speed.
 function followTraveller(speed)
 {
 	var c = chrono;
-	var wanted = 512 - c.facing*60;
+	var wanted = 512 - c.facing*LOOK_AHEAD;
 	if(isFightingEvil())
 	{
 		wanted = 512 + c.x - HAMMER_X;

@@ -146,7 +146,7 @@ function isFightingGlitch()
 function followPixelMan(speed)
 {
 	var c = arcade;
-	var wanted = c.board.isRiding ? 260 : 512 - c.facing*60;
+	var wanted = c.board.isRiding ? 260 : 512 - c.facing*LOOK_AHEAD;
 	if(isFightingGlitch())
 	{
 		wanted = c.x - GLITCH_LEFT; // the whole room fits on the screen

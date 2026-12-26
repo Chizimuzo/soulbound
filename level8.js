@@ -205,7 +205,7 @@ function isAmongPlanets() // here the gravity comes from the nearest planet
 function followSpaceman(speed)
 {
 	var c = space;
-	var wanted = 512 - c.facing*60;
+	var wanted = 512 - c.facing*LOOK_AHEAD;
 	var wanted_y = min(c.y - 400, 600);
 	if(isAmongPlanets())
 	{
